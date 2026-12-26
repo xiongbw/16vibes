@@ -1,7 +1,12 @@
-# Working on 16Vibes
+# Contributing to 16Vibes
 
-- Work from this repository root. Keep private drafts and archives in `.local/`.
-- Keep scoring deterministic and usable offline. An optional agent may explain a result or write a roast. It must not silently transmit session content.
-- Use synthetic test data. Never read personal agent histories for development without explicit permission. Never commit real sessions, generated personal reports or credentials.
-- Classic is the default site style. Roast is the default share card. The images under `docs/design/` are concept references. Use real, verified values in production.
-- Review staged paths and diffs before committing. Track dependency lockfiles with their manifests. Avoid committing build output and duplicate assets.
+- Read the [documentation](docs/README.md) and the relevant design decisions. Keep public behavior and documentation aligned.
+- Keep scoring deterministic, explainable and usable offline. No account, API key or telemetry is required for the core experience. Optional commentary must not alter scores.
+- Follow the [privacy requirements](docs/architecture/privacy.md). Use synthetic fixtures. Never access personal histories without explicit permission or include real sessions, credentials, private paths or personal reports in commits, CI or issues.
+- Use English for technical documentation and commit messages. Keep English and Simplified Chinese user-facing content aligned. Separate localized copy from logic.
+- Keep changes focused. Review staged files and diffs. Track dependency lockfiles alongside manifests. Exclude builds, local drafts and duplicate exports.
+- Validate documentation links and run applicable checks defined by the project. Cover adapters with synthetic inputs and scoring with repeatable cases. Report checks that could not run.
+
+## Optional local guidance
+
+If `.local/AGENTS.md` exists, read it for workspace-specific guidance. The repository is self-contained without it.

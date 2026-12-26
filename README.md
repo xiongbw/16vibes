@@ -21,3 +21,5 @@ These profiles are for fun. They describe coding habits and have no clinical mea
 ## Contributing safely
 
 Use invented examples for tests and bug reports. Keep private histories, credentials and personal reports out of the repository and issue tracker.
+
+[简体中文](README.zh-CN.md) · [Documentation](docs/README.md)
