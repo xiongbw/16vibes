@@ -19,6 +19,7 @@
 /reports/
 /exports/
 *.jsonl
+*.jsonl.zst
 *.ndjson
 *.sqlite*
 *.log
@@ -32,3 +33,4 @@ coverage/
 .turbo/
 *.tsbuildinfo
 *.tgz
+/.pnpm-store/

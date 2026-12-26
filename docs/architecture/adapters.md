@@ -1,18 +1,18 @@
 # Adapter contract
 
-This is the design baseline for the first implementation. The [architecture](overview.md) defines observable behavior. The names below describe internal types, with no public serialization guarantee.
+See [offline validation](adapter-validation.md) for the implemented subset, reproduction steps, measured results and limitations. The [architecture](overview.md) defines observable behavior. The names below describe internal types, with no public serialization guarantee.
 
 ## Package and boundaries
 
 Start with one pnpm package. Compile strict TypeScript to ESM with a project-local compiler. Run the compiled tests with Node's built-in test runner. Pin the package manager and commit the lockfile with the manifest. Record the tested Node versions when the package is created. Revisit workspaces when a second independently delivered application needs shared modules.
 
-| Planned path | Responsibility |
+| Module path | Responsibility |
 | --- | --- |
 | `src/contracts/` | Observation, verification, coverage and evidence types, with no platform imports |
 | `src/reader/` | Selected files, byte limits, record framing, file verification and optional bounded decoding |
 | `src/adapters/claude/`, `src/adapters/codex/` | Format recognition, structural validation, ordered fragments and native relationships |
-| `src/analysis/` | Resolve effective history across selected inputs, attribute choices, group goals and grade evidence |
-| `src/scoring/` | Pure [scoring rules](../algorithm/scoring.md) over finalized evidence |
+| `src/analysis/` | Planned for shared extraction. Use retained history from the adapters, attribute choices, group goals and grade evidence |
+| `src/scoring/` | Planned pure [scoring rules](../algorithm/scoring.md) over finalized evidence |
 | `tests/fixtures/`, `tests/expected/` | Invented input generators and independently written expectations |
 | `tests/integration/` | Offline reader, adapter, cross-source, privacy and interruption tests |
 
@@ -49,7 +49,7 @@ Use fixed reason codes with a scope and optional run-local references. Multiple 
 | Scope | Example codes |
 | --- | --- |
 | File | `unreadable`, `unused_sibling`, `unsupported_compression`, `decode_failed`, `decoded_limit`, `file_changed`, `verification_failed` |
-| Row | `invalid_json`, `unparsed_tail`, `size_limit`, `depth_limit`, `structure_limit`, `unknown_event`, `unsupported_mode` |
+| Row | `invalid_json`, `invalid_utf8`, `duplicate_key`, `unparsed_tail`, `size_limit`, `depth_limit`, `structure_limit`, `unknown_event`, `unsupported_mode` |
 | Fragment or link | `unknown_origin`, `unlinked_view`, `missing_parent`, `identity_conflict`, `order_uncertain`, `withdrawn`, `date_unresolved` |
 | Batch | `run_limit`, `incomplete_verification` |
 

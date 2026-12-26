@@ -8,7 +8,7 @@ What does the way you work with AI say about your coding style? 16Vibes is a pla
 
 ## Project status
 
-Design stage. There is no installable release yet. The commands, address and statistics in the [homepage concept](docs/design/homepage-en.png) and [Roast card](docs/design/roast-zh.png) are illustrative.
+The first [offline adapters](docs/architecture/adapter-validation.md) are tested with synthetic transcripts. There is no installable release or scoring CLI yet. The commands, address and statistics in the [homepage concept](docs/design/homepage-en.png) and [Roast card](docs/design/roast-zh.png) are illustrative.
 
 ## How it will work
 

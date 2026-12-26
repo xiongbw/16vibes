@@ -199,3 +199,27 @@ A late decoder failure can invalidate a file and a later withdrawal can change e
 ## 0049 · Accepted · Generate temporary synthetic histories
 
 Keep history files ignored. Track reproducible synthetic generators and independent expectations to exercise valid formats, damaged bytes and late failures without admitting personal logs into version control. See [first fixture suite](../architecture/adapters.md#first-fixture-suite).
+
+## 0050 · Accepted · Reject duplicate object keys
+
+Conflicting mode declarations can change the meaning of every later input. Reject the entire row on any duplicate decoded object key, including repeated values and escape aliases. Report `duplicate_key` and continue at the next boundary. See [parser controls](../architecture/adapter-validation.md#safety-and-limitations).
+
+## 0051 · Accepted · Keep clock reliability separate from candidate coverage
+
+For the initial [profiles](../architecture/adapter-validation.md#supported-observations), keep Claude timestamps provisional. Use original Codex writes as a reported fallback. Prefer paginated event start, then completion when start is absent. Preserve clock conflicts and exclude copy clocks. The same collaboration can have different observable date coverage across formats.
+
+## 0052 · Accepted · Keep attribution unconfirmed in the first profiles
+
+An input channel or role can also carry automated input. None of the current profiles establishes the interactive precondition of decision 0046. Keep native candidates and gaps. Test authorship assumptions only in the [separate ledger](../architecture/adapter-validation.md#paired-results).
+
+## 0053 · Accepted · Bound the initial reader experiments
+
+Limit bytes, nesting, values, file count, cumulative I/O and retained state under [shared experimental ceilings](../architecture/adapter-validation.md#safety-and-limitations). The same content can cross a limit in just one format. Keep per-format diagnostics. Revisit defaults before deployment.
+
+## 0054 · Accepted · Require verifiable retained history
+
+Count complete user turns for confirmed rollback, including steers within the same turn. Compare the retained state as well as the supported fields across common prefixes. Multiple entries for the same verified identity can differ in object order or unrelated envelope fields. Preserve conflicts and withhold disputed content. See [history checks](../architecture/adapter-validation.md#safety-and-limitations).
+
+## 0055 · Accepted · Validate plain transcripts first
+
+Keep the compression gate in decision 0039 closed for this implementation. Explicitly report missing compressed coverage. Maintain plain sibling precedence with no fallback until decoder memory, cumulative output and late failure behavior are independently verified.

@@ -164,4 +164,4 @@ This check asks about missing information. Removing an observed goal asks about 
 
 ## Limits before implementation
 
-Adapters still need to establish which provenance, timing and continuity signals survive in each tool. Define and version the rules for reliable dates, shared choices across goals, partially known handoff coverage and automated language recognition. Avoid guessing missing chronology or multiplying evidence. The [case suite](cases.md) specifies known inputs and expected outputs separately from language recognition.
+The [first adapter tests](../architecture/adapter-validation.md) cover selected synthetic provenance, timing and continuity signals. Real-world coverage remains unknown. Define and version the rules for reliable dates, shared choices across goals, partially known handoff coverage and automated language recognition. Avoid guessing missing chronology or multiplying evidence. The [case suite](cases.md) specifies known inputs and expected outputs separately from language recognition.

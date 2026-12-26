@@ -1,10 +1,10 @@
 # 16Vibes documentation
 
-16Vibes is in the design stage. These documents describe the intended behavior. There is no installable release yet.
+The first transcript adapters have [offline synthetic tests](architecture/adapter-validation.md). Scoring and reports remain design specifications. There is no installable release yet.
 
 - [Glossary](../GLOSSARY.md) distinguishes sessions, goals, steps and behavior events.
 - [Architecture](architecture/overview.md) defines the initial input scope and explains how source records become a profile.
-- [Adapter contract](architecture/adapters.md) defines the planned package, observation stream, verification and first fixture suite.
+- [Adapter contract](architecture/adapters.md) defines the package, observation stream, verification and first fixture suite.
 - [Scoring specification](algorithm/scoring.md) defines observations, weights, thresholds and report states.
 - [Profile key](algorithm/profiles.md) maps all 16 codes to English and Simplified Chinese names.
 - [Synthetic cases](algorithm/cases.md) provide reproducible examples and evaluation criteria.

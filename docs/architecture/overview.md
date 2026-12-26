@@ -53,7 +53,7 @@ An independent instruction after compression retains its own observation date. E
 
 Fix the initial byte extent for each file. Verify file identity and agreement of the original bytes across passes before releasing evidence. For a verified append, use only the initial extent. On replacement, truncation, rewrite or failed verification, discard the file's provisional results, report the loss and reassess any dependent links. Preserve independent inputs. File length alone cannot distinguish an append from a rewrite followed by growth.
 
-Continue at the next line after a malformed interior record. Flag the gap and withhold interpretations that depend on missing context. A valid final record can qualify without a newline. If decoding or JSON parsing fails at an unterminated final record, report an unparsed tail and omit it for this run. Retry on the next analysis. Do not assume the writer is active or that the damage is permanent.
+Reject duplicate object keys after escape decoding, even if the values match. Continue at the next line after a malformed interior record. Flag the gap and withhold interpretations that depend on missing context. A valid final record can qualify without a newline. If decoding or JSON parsing fails at an unterminated final record, report an unparsed tail and omit it for this run. Retry on the next analysis. Do not assume the writer is active or that the damage is permanent.
 
 Accept irrelevant extra fields when the known record semantics remain supported. Isolate unknown events and inspect which relationships could be affected. An explicitly unsupported history mode blocks all evidence dependent on that mode, even if individual records look familiar. Only apply a missing-field default under a verified format profile. A missing header alone cannot establish a default.
 
@@ -63,7 +63,7 @@ Use common safety limits across formats. Bound record bytes during reading and e
 
 Report limit counts by source and format where established. Leave unknown formats unattributed. Compare equivalent synthetic choices across formats and poles using the [resource controls](../algorithm/cases.md#resource-controls). Do not infer lost directions or adjust weights from record length.
 
-If a run-wide resource limit prevents completing the scan or required verification, suppress all scores and types. Return safe coverage diagnostics only, distinguish unread input from confirmed skips and suggest a smaller selection. Processing order must never select the evidence for a profile. Numeric budgets and the complexity metric still require validation.
+If a run-wide resource limit prevents completing the scan or required verification, suppress all scores and types. Return safe coverage diagnostics only, distinguish unread input from confirmed skips and suggest a smaller selection. Processing order must never select the evidence for a profile. The [prototype ceilings](adapter-validation.md#safety-and-limitations) count JSON values and retained state. Production defaults still require calibration.
 
 ### Archives and compressed rollouts
 
