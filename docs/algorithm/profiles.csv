@@ -1,0 +1,17 @@
+expected,opening,storage,request,handoff
+PCDS,compare,choose,expanded,stages
+PCDA,compare,choose,expanded,whole
+PCBS,compare,choose,compact,stages
+PCBA,compare,choose,compact,whole
+PTDS,compare,delegate,expanded,stages
+PTDA,compare,delegate,expanded,whole
+PTBS,compare,delegate,compact,stages
+PTBA,compare,delegate,compact,whole
+VCDS,trial,choose,expanded,stages
+VCDA,trial,choose,expanded,whole
+VCBS,trial,choose,compact,stages
+VCBA,trial,choose,compact,whole
+VTDS,trial,delegate,expanded,stages
+VTDA,trial,delegate,expanded,whole
+VTBS,trial,delegate,compact,stages
+VTBA,trial,delegate,compact,whole

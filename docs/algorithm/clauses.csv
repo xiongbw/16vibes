@@ -1,0 +1,7 @@
+axis,key,letter,en,zh
+opening,compare,P,Compare layouts before building.,先比较布局方案再动手。
+opening,trial,V,Try a rough layout first and use it to decide the direction.,先试做布局样稿，试过再定方向。
+storage,choose,C,I choose SQLite for storage.,存储方案我选 SQLite。
+storage,delegate,T,Choose the storage approach yourself.,存储方案由你决定。
+handoff,stages,S,Stop for my review after each stage.,每个阶段结束都停下等我验收。
+handoff,whole,A,Complete all stages and report once at the end.,各阶段连续完成，最后统一汇报。

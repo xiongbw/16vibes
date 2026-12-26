@@ -1,0 +1,5 @@
+day,goal,request_en,request_zh,details_en,details_zh
+1,reading,Build a reading list app.,做一个阅读清单应用。,Allow offline reading. Merge duplicate links. Retain notes on archive. Make deletion reversible.,支持离线阅读。合并重复链接。归档时保留笔记。删除后可以撤销。
+1,budget,Build a household budgeting app.,做一个家庭记账应用。,Use two decimal places. List refunds separately. Use local dates for month boundaries. Show zero for empty months.,金额保留两位小数。退款单列。按本地日期划分月份。空月份显示零。
+2,habits,Build a habit tracker.,做一个习惯追踪器。,Allow one entry per day. Allow backdating. Preserve streaks on rest days. Keep original dates across time zones.,每天最多打卡一次。允许补签。休息日不打断连续记录。跨时区保留原日期。
+2,recipes,Build a recipe organizer.,做一个食谱管理应用。,Scale quantities by servings. Highlight allergens. Ignore case in search. Keep filters after an empty result.,用量按人数缩放。高亮过敏原。搜索忽略大小写。没有结果时保留筛选。

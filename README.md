@@ -12,11 +12,14 @@ Design stage. There is no installable release yet. The commands, address and sta
 
 ## How it will work
 
-- Score four habits locally — planning, delegation, prompt detail and revision. Show the evidence behind each result and flag insufficient history.
-- Generate a report and a share card without a model API key. Use only the dates covered by available sessions.
+- Explore how you start a task, who makes decisions, how much detail you give and when you review the work. See the evidence behind each result.
+- Analyze the last 90 days by default or select a period. Show actual coverage and distinguish balanced habits from missing evidence.
+- Generate a complete, partial or exploratory report locally without a model API key. Preview a share card before exporting it.
 - Offer optional agent-written commentary. Preview the summary before sending it to the user's configured model provider. This may consume the user's model allowance.
 
 These profiles are for fun. They describe coding habits and have no clinical meaning.
+
+Browse the [16 profiles](docs/algorithm/profiles.md) or try the [synthetic examples](docs/algorithm/cases.md) in the [scoring specification](docs/algorithm/scoring.md).
 
 ## Contributing safely
 

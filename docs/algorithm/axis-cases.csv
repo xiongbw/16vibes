@@ -1,0 +1,17 @@
+case,day_1,day_2,left,right,state
+empty,-,-,0,0,INSUFFICIENT
+weak_only,wwww,wwww,0,0,INSUFFICIENT
+missing_day,LLLL,-,4,0,INSUFFICIENT
+few_goals,LL,L,3,0,INSUFFICIENT
+medium_below,llll,lll,3.5,0,INSUFFICIENT
+medium_at,llll,llll,4,0,LEFT
+mixed,LLX,RRX,3,3,BALANCED
+equal,LR,RL,2,2,BALANCED
+rounding,LLLLL,RRRR,5,4,BALANCED
+left_edge,LLLLLLLLLL,RRRRRRRR,10,8,LEFT
+right_edge,LLLLLLLL,RRRRRRRRRR,8,10,RIGHT
+sensitive,LLLRR,LLLRR,6,4,LEFT
+full_p,LLLLLL,LLR,8,1,LEFT
+full_t,LRRR,RRRRR,1,8,RIGHT
+full_d,LLX,LLR,4.5,1.5,LEFT
+full_s,LL,LR,3,1,LEFT
