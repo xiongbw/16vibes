@@ -1,0 +1,34 @@
+# Private working files, design drafts and original exports
+/.local/
+*.zip
+.DS_Store
+.idea/
+.vscode/
+
+# Local credentials and agent state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/.claude/
+/.codex/
+
+# User histories, reports and local analysis data
+/histories/
+/reports/
+/exports/
+*.jsonl
+*.ndjson
+*.sqlite*
+*.log
+
+# Dependencies, builds and caches
+node_modules/
+dist/
+build/
+coverage/
+.cache/
+.turbo/
+*.tsbuildinfo
+*.tgz

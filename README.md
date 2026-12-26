@@ -1,0 +1,23 @@
+# 16Vibes
+
+**16 personalities. Zero questions.**
+
+What does the way you work with AI say about your coding style? 16Vibes is a planned local tool that turns Claude Code and Codex session history into a playful coding profile and a shareable roast.
+
+![The Architect, the CEO, the Debugger and the Vibe Wizard](docs/design/classic-lineup.png)
+
+## Project status
+
+Design stage. There is no installable release yet. The commands, address and statistics in the [homepage concept](docs/design/homepage-en.png) and [Roast card](docs/design/roast-zh.png) are illustrative.
+
+## How it will work
+
+- Score four habits locally — planning, delegation, prompt detail and revision. Show the evidence behind each result and flag insufficient history.
+- Generate a report and a share card without a model API key. Use only the dates covered by available sessions.
+- Offer optional agent-written commentary. Preview the summary before sending it to the user's configured model provider. This may consume the user's model allowance.
+
+These profiles are for fun. They describe coding habits and have no clinical meaning.
+
+## Contributing safely
+
+Use invented examples for tests and bug reports. Keep private histories, credentials and personal reports out of the repository and issue tracker.
