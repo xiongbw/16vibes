@@ -25,3 +25,177 @@ The same outcome can take one session or many. Counting session boundaries can r
 ## 0006 · Accepted · Preserve unresolved directions
 
 Sparse observations and evenly divided evidence call for different explanations. Use complete, partial and exploratory reports for four, three and fewer than three directed axes respectively. Show a group only when positions one and two are both resolved. Only a complete code selects a [character](../algorithm/profiles.md). Evaluate missed observations by direction and language before drawing conclusions about coverage.
+
+## 0007 · Accepted · Limit initial analysis to selected main session transcripts
+
+Standalone prompt histories can repeat a request while omitting the question that prompted it. Treating a reply as a fresh opening could change both strategy and detail scores. Start with user-selected local Claude Code and Codex main session transcripts only. Exclude independent prompt histories and subagent transcripts. Accept narrower [coverage](../architecture/overview.md#initial-input-scope) and explain gaps when transcripts are missing.
+
+## 0008 · Accepted · Require attribution for structured choices
+
+An option can express the same preference as a written instruction, but software can also supply an answer. Require a linked question, an unambiguous selection among known options and evidence that the user answered. Preserve unresolved reasons and measure selection gaps separately. Apply the [ordinary axis rules](../algorithm/scoring.md#choices-made-through-a-prompt) once attribution is established.
+
+## 0009 · Accepted · Separate source observations from behavior events
+
+Filtering to plain user text loses the context needed to distinguish a fresh instruction from an answer or a replay. Tool-specific scoring would let equivalent choices receive different treatment. Keep [source interpretation in adapters and behavior rules in a shared extractor](../architecture/overview.md#from-source-observations-to-choices). Limit transcript text to transient local processing through extraction.
+
+## 0010 · Accepted · Explain sensitivity to known gaps separately
+
+Losing one choice near a cutoff can turn a balanced sample into a directed one. Retain the observed result and [flag when a known gap could change it](../algorithm/scoring.md#sensitivity-to-known-gaps). Keep hypothetical choices out of scoring and eligibility. This preserves a reproducible report while exposing limitations of the source.
+
+## 0011 · Accepted · Use one calendar for selection and evidence dates
+
+Two observations around midnight can fall on one or two dates depending on the time zone. Use the system time zone by default and allow an override. Fix that zone and the analysis instant across sources. The [default window](../algorithm/scoring.md#inputs-and-boundaries) includes today through that instant and the preceding 89 local dates. This keeps the date gate consistent across tools and clock changes.
+
+Choices without a reliable evidence date can also change eligibility by adding weight or support. Exclude them from scoring in every mode, even for all available history. Report their loss separately so users can see where this rule reduces coverage.
+
+## 0012 · Accepted · Date choices by original observation
+
+A tool can process an input before it emits a user event and write the record later. Use the original user event time when reliable. If only the original write time is available, allow it and report that fallback separately. A delay across midnight can change the [evidence dates](../algorithm/scoring.md#inputs-and-boundaries). Neither clock proves when the user pressed send. Copy times never qualify.
+
+## 0013 · Accepted · Keep inherited history as context
+
+A fork can copy an earlier decision under a new identifier and date, or refer to history elsewhere. Count the original once only when selected and eligible. Never follow a reference beyond the selection. This can reduce coverage when users select only a fork. Preserve independently attributable new choices after the fork. See [input scope](../architecture/overview.md).
+
+## 0014 · Accepted · Resolve the opening against work on the goal
+
+Lock the requested opening when substantive work on that goal starts. A read-only diagnosis can be the work itself, while a baseline test can be preparation. A first-write rule could leave a requested comparison open to revision longer than a trial. Where order is unresolved, retain only choices that survive every supported ordering. Report disputed evidence separately. See [timing and attribution](../algorithm/scoring.md#timing-and-attribution).
+
+## 0015 · Accepted · Use the first review opportunity for schedule changes
+
+Starting work and handing it over can occur far apart. An explicit change to the same review schedule before the first actual handoff replaces the old schedule. If a handoff separates the choices, retain both under the goal cap. A concrete result must be presented for review. Requiring a reply would lose deliveries with no recorded response. Assistant activity alone supplies no user choice. See [examples](../algorithm/cases.md#execution-order-and-review).
+
+## 0016 · Accepted · Resolve repeated schedule changes between reviews
+
+Extend 0015 to each relevant handoff. Keep the last effective instruction for the same scope in each interval, including the open one. Merge consecutive identical schedules before applying the goal cap. This prevents temporary reversals and extra checkpoints from multiplying evidence. Returning to a prior schedule after a different effective schedule remains a distinct choice. See [repeated changes](../algorithm/cases.md#repeated-schedule-changes).
+
+## 0017 · Accepted · Match schedule changes to the work reviewed
+
+A local exception leaves the shared instruction in force elsewhere. Count that instruction once. Only a handoff covering the changed work separates its old and new schedules. This prevents unrelated reviews and arbitrary module counts from changing the score. Keep the [goal cap](../algorithm/scoring.md#schedule-scope-and-dates).
+
+## 0018 · Accepted · Preserve the first effective day of a merged schedule
+
+Within the selected period, date a merged schedule by its first effective choice. Reaffirmation can show persistence, but counting additional dates would make eligibility depend on how often a tool invites or records confirmations. See [date controls](../algorithm/cases.md#local-exceptions-and-dates).
+
+## 0019 · Accepted · Check use of a decision when authority changes
+
+An explicit delegation suffices on its own. When authority over the same choice changes, retain the earlier choice only if work already relied on it or the requested decision itself was delivered. This distinguishes a completed selection from an assistant announcing intentions. Retain the new choice and report unresolved prior use separately. See [replacement cases](../algorithm/cases.md#replacing-a-decision).
+
+## 0020 · Accepted · Count authority within genuine decision scopes
+
+A single broad delegation survives a local exception when it still covers a real decision. Counting every implied subdecision would give complex projects more weight. A user can also choose a boundary and delegate a narrower choice. Require viable alternatives and attributable authority at each level. This preserves explicit delegation without treating external mandates as personal choices. See [scope controls](../algorithm/cases.md#delegation-scope).
+
+## 0021 · Accepted · Separate volunteered conditions within a reply
+
+Compare the meaning of each added requirement with the question it answers. A single message can answer a question and independently introduce other requirements. Counting the entire reply would reward tools that elicit more detail. Discarding it would penalize users who combine their instructions. Combine qualifying additions with the opening request once per goal. See [mixed replies](../algorithm/cases.md#mixed-replies-and-initial-detail).
+
+## 0022 · Accepted · Test dependence on broad requirements questions
+
+A general question can elicit details before a user has time to volunteer them. Keep independently supported opening evidence. For a separate D/B check, remove all goals with a substantive answer to a broad requirements question before execution, regardless of direction. Removing only B would bias the comparison toward D. Including every narrow clarification could obscure the specific effect under study. Report lost eligibility separately from direction changes. See [comparison cases](../algorithm/cases.md#broad-follow-up-comparison).
+
+## 0023 · Accepted · Resolve question links at the individual question
+
+Allow an explicit reference with one supported match as well as a reliable native question link. Requiring native identifiers would lose clear text replies. Choosing a nearby question would misattribute answers. When reliable links conflict, withhold the dependent selection. Under decision 0008 an option still requires unambiguous mapping. Independently expressed authority can survive a missing option order. See [linkage cases](../algorithm/cases.md#question-linkage-and-authority).
+
+## 0024 · Accepted · Count affected answers separately from reasons
+
+Several views may represent one answer, and one answer may have multiple gaps. Count confirmed identities once, retain overlapping reasons and report unresolved duplicate candidates separately. This preserves information about simultaneous failures without penalizing more verbose formats. See [answer coverage](../architecture/overview.md#question-and-answer-links).
+
+## 0025 · Accepted · Separate source identity from repeated decisions
+
+A model-facing message can accompany a user event without a verifiable link. Keep it as context and reserve duplicate counts for established copies. Conversely, two separately supported user events can express one decision. Preserve both observations and resolve repetition against goals in shared extraction. Otherwise transcript verbosity or repeated reminders can alter weighting. See [multiple views](../algorithm/cases.md#multiple-views-of-an-input).
+
+## 0026 · Accepted · Reconcile matching records and isolate conflicting evidence
+
+Within a verified message identity scope, collapse equivalent occurrences and retain their references. Flag conflicting variants together. A later line alone does not establish a correction. Keep a choice once only if every supported version independently establishes it and the conflict leaves its provenance trustworthy. This preserves unrelated evidence while avoiding arbitrary choices from file order. See [identity rules](../architecture/overview.md#multiple-views-and-repeated-inputs).
+
+## 0027 · Accepted · Score the retained conversation at analysis time
+
+Use the effective conversation at the fixed run instant, then apply the requested interval. A later rollback can change a report for an earlier month. This avoids rewarding formats that leave withdrawn turns readable and makes no claim to reconstruct an earlier snapshot. Exclude withdrawn choices and their supporting context. Preserve ordinary replacement rules when the conversation remains intact. See [rollback cases](../algorithm/cases.md#retained-conversation-after-rollback).
+
+## 0028 · Accepted · Preserve agreement across plausible retained histories
+
+When the active history is uncertain, keep only the same trustworthy choices under every supported version. Choosing the newest file can silently restore discarded turns. Excluding the whole thread loses verifiable common history. Flag uncertainty separately from known removals. See [conversation rollback](../architecture/overview.md#conversation-rollback).
+
+## 0029 · Accepted · Exclude generated summaries from behavioral inference
+
+A generated account can introduce conditions or omit a reservation of authority. Allow structural detection of compaction and possible missing context. Never complete a vague acknowledgment using summary claims. Assess independent later instructions on their own. See [summary controls](../algorithm/cases.md#summary-and-restatement-controls).
+
+## 0030 · Accepted · Date reaffirmations within the selected interval
+
+Apply decision 0018 across a gap when original evidence establishes the same goal, scope and schedule. Require independent evidence of an intervening effective change before splitting a reaffirmation. Count the first independently qualified observation inside the selection. This can move the date when the interval changes and avoids importing earlier text. See [schedule rules](../algorithm/scoring.md#schedule-scope-and-dates).
+
+## 0031 · Accepted · Preserve independent evidence across damaged lines
+
+Continue after a malformed line and track missing context. Accept complete final records without a newline. An unparseable unterminated tail could be a partial write or lasting damage. Exclude it for this run without guessing why. See [damaged inputs](../algorithm/cases.md#damaged-and-evolving-inputs).
+
+## 0032 · Accepted · Verify the original extent of changing files
+
+Use the initial extent only when identity and original bytes can be verified. Pure appends can wait for the next run. Reject provisional contributions from changed or unverifiable files. The extra verification prevents combining interpretations from different contents of a single file. See [reader behavior](../architecture/overview.md#reading-changing-or-damaged-transcripts).
+
+## 0033 · Accepted · Limit compatibility failures to affected semantics
+
+A new field can be harmless while a change in history mode can alter the meaning of every candidate in a file. Preserve compatible observations and isolate failures at the scope that depends on the unknown semantics. Avoid version-only acceptance or rejection. See [format controls](../algorithm/cases.md#damaged-and-evolving-inputs).
+
+## 0034 · Accepted · Reject over-limit records as units
+
+A truncated instruction can reverse an interpretation. Limit bytes, nesting and aggregate structure before full object construction. Discard the entire offending record, report the specific limit and resume at the next record. A shallow collection can consume substantial memory. See [resource limits](../architecture/overview.md#resource-limits).
+
+## 0035 · Accepted · Check differential loss under shared limits
+
+Use shared safety limits. Different envelopes can still admit different subsets of identical instructions. Report losses by known source and format and investigate pole-specific differences on paired synthetic cases. Length cannot establish missing intent. See [resource controls](../algorithm/cases.md#resource-controls).
+
+## 0036 · Accepted · Withhold profiles after resource exhaustion interrupts a run
+
+Unread inputs could change which choices remain effective. If a run-wide limit prevents completing required work, provide safe coverage diagnostics and suggest a smaller selection. A profile from the first files would depend on processing order. See [resource limits](../architecture/overview.md#resource-limits).
+
+## 0037 · Accepted · Respect the selected archive scope
+
+Archive status can be independent of a transcript's observable content. Allow selected archived main transcripts without expanding the selection or claiming knowledge of an unobservable UI filter. See [archive scope](../architecture/overview.md#archives-and-compressed-rollouts).
+
+## 0038 · Accepted · Fix the selected rollout representation
+
+Prefer plain over compressed only for a selected canonical sibling pair. Do not count the unused representation as a verified duplicate by name alone. Automatic fallback could reintroduce withdrawn history. See [selection controls](../algorithm/cases.md#archive-and-compression-controls).
+
+## 0039 · Accepted · Validate compressed inputs before releasing evidence
+
+Target bounded offline decoding subject to validation. Report unsupported compressed files explicitly. Even complete JSON lines can precede a late decoder error. Discard provisional contributions on stream failure or file-wide decoding limit and reassess affected links. See [compression controls](../algorithm/cases.md#archive-and-compression-controls).
+
+## 0040 · Accepted · Separate known fixture loss from observed gaps
+
+A synthetic deletion can leave only an unlinked model view. Count the view in analysis without claiming a missing human decision. Keep the known loss in the evaluation ledger. See [adapter acceptance](../architecture/overview.md#adapter-acceptance).
+
+## 0041 · Accepted · Require exact core cases at each layer
+
+A false positive can hide an omission in a matching score. Verify provenance and normalized observations independently of evidence and scoring. Specify what must survive and what must be withheld in ambiguous cases. Require zero discrepancies per deterministic core case. See [paired controls](../algorithm/cases.md#paired-source-acceptance).
+
+## 0042 · Accepted · Measure observability and report loss separately
+
+A correct reader can still lose end-to-end coverage when upstream history is incomplete. Measure both against their own denominators and track changes in report eligibility and direction. Leave broader language and fairness thresholds open pending validation. See [paired controls](../algorithm/cases.md#paired-source-acceptance).
+
+## 0043 · Accepted · Recognize explicit adoption within its scope
+
+A user may define acceptance criteria by selecting individual conditions or adopting an unambiguous complete list. Count the selected conditions once. A uniquely referenced decision among viable alternatives can establish authority without repeating the option name. Do not transfer adoption to unrelated instructions. See [adoption rules](../algorithm/scoring.md#adopting-referenced-material).
+
+## 0044 · Accepted · Preserve uncertainty about missing requirements
+
+A missing incorporated specification can hide qualifying detail. Withhold D/B when the missing content matters, retain independent decisions and keep the selected input boundary intact. See [referenced material controls](../algorithm/cases.md#referenced-material-controls).
+
+## 0045 · Accepted · Preserve meaning across mixed message boundaries
+
+Flattening can create an instruction across an unknown block. Preserve fragment references and require compatible origin, order and continuity for joint interpretation. Withhold disputed judgments even when simply removing a fragment would leave an apparently valid brief. Keep independent choices. See [mixed messages](../architecture/overview.md#mixed-messages-and-user-attribution).
+
+## 0046 · Accepted · Disclose presumed authorship for ordinary interactive input
+
+A verified interactive profile can support a limited presumption for ordinary native inputs. Keep this basis visible because hidden automation can look identical. Mixed or conflicting origins and structured answers require separate evidence. See [attribution rules](../algorithm/scoring.md#ordinary-input-and-mixed-origin).
+
+## 0047 · Accepted · Start with one strict TypeScript package
+
+Use Node.js, pnpm, compiled ESM and the built-in Node test runner. A single package keeps initial build and test configuration small. Isolate filesystem code so future consumers can reuse pure analysis and scoring. Reconsider workspaces with a second independent deliverable. See [package boundaries](../architecture/adapters.md#package-and-boundaries).
+
+## 0048 · Accepted · Separate provisional observations from verified results
+
+A late decoder failure can invalidate a file and a later withdrawal can change earlier evidence. Stream provisional observations, close each file explicitly and require a complete batch before scoring. This requires dependency tracking and bounded temporary state. See [three stages](../architecture/adapters.md#three-stages).
+
+## 0049 · Accepted · Generate temporary synthetic histories
+
+Keep history files ignored. Track reproducible synthetic generators and independent expectations to exercise valid formats, damaged bytes and late failures without admitting personal logs into version control. See [first fixture suite](../architecture/adapters.md#first-fixture-suite).

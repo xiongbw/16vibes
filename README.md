@@ -13,7 +13,8 @@ Design stage. There is no installable release yet. The commands, address and sta
 ## How it will work
 
 - Explore how you start a task, who makes decisions, how much detail you give and when you review the work. See the evidence behind each result.
-- Analyze the last 90 days by default or select a period. Show actual coverage and distinguish balanced habits from missing evidence.
+- By default, include today up to the time of analysis and the previous 89 calendar days. Change the period or time zone as needed. The default is your system time zone.
+- See which dates are covered and where evidence is balanced or missing.
 - Generate a complete, partial or exploratory report locally without a model API key. Preview a share card before exporting it.
 - Offer optional agent-written commentary. Preview the summary before sending it to the user's configured model provider. This may consume the user's model allowance.
 
