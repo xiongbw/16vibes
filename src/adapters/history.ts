@@ -17,7 +17,9 @@ function identities(rows: Row[]) {
   for (const group of groups.values()) {
     if (group.length === 1) continue
     const first = group[0]!
-    if (group.every(r => r.identity === first.identity)) {
+    // A fork cutoff can change origin even when all message fields match.
+    if (group.every(r => r.identity === first.identity && r.o.disposition === first.o.disposition &&
+        r.o.clock.basis === first.o.clock.basis)) {
       for (const copy of group.slice(1)) {
         copy.o.disposition = 'duplicate'
         add(copy.o, 'repeated_identity')
@@ -36,14 +38,33 @@ function identities(rows: Row[]) {
 // not advance the rollback count. A gap prevents proof across that boundary.
 function turns(rows: Row[], asOf: number) {
   const anchors = new Map<string, Row>()
+  const started = new Set<string>()
   const stack: Row[][] = []
   let active: Row[] | undefined
   let unresolvedThrough = -1
   let lastEnd = -1
   for (const [i, r] of rows.entries()) {
     const o = r.o
+    // Ordinal-free streams can still have complete physical turns. A hole or
+    // a change of numbering inside a sequence breaks proof across that edge.
+    const previous = rows[i - 1]?.o.ordinal
+    const expected = previous === undefined ? undefined : previous + 1
+    if (o.ordinal !== expected) {
+      stack.length = 0
+      active = undefined
+    }
     if (o.disposition === 'duplicate') continue
     if (r.turn) {
+      if (r.action === 'start') {
+        if (started.has(r.turn)) {
+          r.link('turn', undefined, undefined, true)
+          add(o, 'ambiguous_history')
+          stack.length = 0
+          active = undefined
+          continue
+        }
+        started.add(r.turn)
+      }
       if (!anchors.has(r.turn)) anchors.set(r.turn, r)
       r.link('turn', anchors.get(r.turn))
     }

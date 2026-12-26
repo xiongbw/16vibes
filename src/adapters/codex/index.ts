@@ -92,6 +92,24 @@ export class Codex {
     if (this.profile === 'unknown') return unsupported(o, this.thread ? 'unsupported_mode' : 'missing_header')
     if (this.subagent) return exclude(o, 'subagent')
     o.channel = this.channel
+    const kind = label(bytes, p.type)
+    const item = type === 'event_msg' && kind === 'item_completed' ? fields(p.item) : undefined
+    const itemType = label(bytes, item?.type)
+    const completedMessage = itemType === 'UserMessage' || itemType === 'AgentMessage'
+    const scoped = type === 'event_msg' || type === 'turn_context' || type === 'response_item'
+    if (scoped && (completedMessage || p.thread_id !== undefined) &&
+        label(bytes, p.thread_id) !== this.thread) return invalid(o)
+    if (type === 'turn_context' && p.turn_id != null) {
+      const turn = label(bytes, p.turn_id)
+      if (!turn) return invalid(o)
+      r.turn = turn
+    }
+    // Keep the scoped key even when origin flags below suppress the body.
+    // Otherwise a later copy or generated variant cannot dispute an original.
+    if (this.profile === 'paginated' && itemType === 'UserMessage') {
+      const key = label(bytes, item?.id)
+      if (key) r.key = key
+    }
     const meta = fields(data.metadata)
     if (natural(meta?.user_input_order)) o.inputOrder = meta.user_input_order
     if (data.metadata != null && !meta) return invalid(o)
@@ -110,7 +128,6 @@ export class Codex {
       return add(o, 'summary')
     }
     if (type === 'turn_context') return
-    const kind = label(bytes, p.type)
     if (!kind) return invalid(o)
     if (type === 'response_item') {
       if (kind === 'function_call' || kind === 'function_call_output') {
@@ -162,8 +179,6 @@ export class Codex {
         if (Array.isArray(items)) for (const _ of items) r.block('boundary')
       }
     } else if (kind === 'item_completed') {
-      const item = fields(p.item)
-      const itemType = label(bytes, item?.type)
       if (!item || !itemType) return invalid(o)
       if (itemType !== 'UserMessage') {
         if (itemType === 'AgentMessage' && Array.isArray(item.content)) {
@@ -178,10 +193,7 @@ export class Codex {
         return
       }
       if (this.profile !== 'paginated') return unsupported(o)
-      const key = label(bytes, item.id)
-      if (label(bytes, p.thread_id) !== this.thread || !key || !turn ||
-          !Array.isArray(item.content) || !item.content.length) return invalid(o)
-      r.key = key
+      if (!r.key || !turn || !Array.isArray(item.content) || !item.content.length) return invalid(o)
       eventClock(o, p)
       for (const part of item.content) {
         const b = fields(part)

@@ -34,6 +34,15 @@ Codex requires first-row session metadata with a thread ID and version. Recogniz
 
 All three profiles leave human attribution unresolved. CLI and editor channels provide context only. Known automation and inherited input are excluded. Tool-result text, nested replacement history, generated summaries and model-facing user text never enter the text callback. Question group slots and option counts can survive without a verified respondent or single-question target. Neither goal inference nor automatic author identification is tested here.
 
+## History regression controls
+
+The [history tests](../../tests/integration/history.test.ts) check both withheld content and surviving observations.
+
+- Codex rollback requires distinct turn starts, matching explicit turn contexts and uninterrupted boundaries. If ordinals are present, they must advance by one across the sequence being withdrawn, including the rollback edge. Fully unnumbered turns can still qualify. A gap breaks proof across that edge. A later independent input can still survive.
+- Claude branches compete when multiple children of the same parent lead to candidate input. Withhold each divergent path from its first edge, including assistant text before the next input. Preserve shared assistant context. A parallel tool-only path does not establish a competing input.
+- Codex completed user and assistant messages must match the header thread. Reject conflicting explicit thread IDs on events, response items and turn contexts before interpreting content or applying a rollback.
+- Register scoped paginated user item IDs before filtering inherited or generated content. Same-key variants with conflicting origins remain disputed even when their text matches. Check the origin implied by the fork cutoff as well as metadata. The decoder tests check that disputed bodies remain unread.
+
 ## Safety and limitations
 
 - [scan](../../src/reader/index.ts) accepts a fixed selection and reference instant. One calendar uses the supplied zone or system default. The default interval includes the current local day through the reference instant and 89 prior dates. The caller can supply inclusive date labels or `from: 'all'`. Reproduction across machines also depends on their time zone data.

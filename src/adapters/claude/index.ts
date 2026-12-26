@@ -106,34 +106,30 @@ export function chains(rows: Row[]) {
     }
   }
 
-  // Collapse machine-only edges to the nearest input. Mark divergent subtrees
-  // without quadratic parent walks. A summary can restart an independent chain.
-  const nearest = new Map<Row, Row | null>()
-  const children = new Map<Row, Row[]>()
+  // Mark each ancestor once. A competing continuation starts at the first
+  // distinct edge, even when several assistant rows precede its next input.
+  const leadsToInput = new Set<Row>()
   for (const r of rows) {
     if (r.o.disposition !== 'candidate') continue
-    let p = parents.get(r)
-    const via: Row[] = []
-    while (p && p.o.disposition !== 'candidate' && !nearest.has(p) && !p.o.reasons.includes('order_uncertain')) {
-      via.push(p)
+    let p: Row | undefined = r
+    while (p && !leadsToInput.has(p)) {
+      leadsToInput.add(p)
       p = parents.get(p)
     }
-    const root = p && p.o.disposition === 'candidate' ? p : p && nearest.get(p)
-    for (const v of via) nearest.set(v, root ?? null)
-    if (!root) continue
-    const list = children.get(root) ?? []
-    list.push(r)
-    children.set(root, list)
   }
-  // Quarantine assistant context below a contested input as well. Otherwise a
-  // generated reply in one branch could appear to prove adoption in another.
   const descendants = new Map<Row, Row[]>()
   for (const [child, parent] of parents) {
     const list = descendants.get(parent) ?? []
     list.push(child)
     descendants.set(parent, list)
   }
-  const disputed = [...children.values()].filter(list => list.length > 1).flat()
+  const disputed: Row[] = []
+  for (const list of descendants.values()) {
+    if (list.length < 2) continue
+    const branches = list.filter(child => leadsToInput.has(child))
+    if (branches.length < 2) continue
+    for (const branch of branches) disputed.push(branch)
+  }
   for (const r of rows) if (r.o.reasons.includes('identity_conflict')) disputed.push(r)
   for (const r of disputed) {
     if (r.o.reasons.includes('ambiguous_history')) continue
