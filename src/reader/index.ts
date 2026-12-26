@@ -1,0 +1,182 @@
+import { basename, resolve as absolute } from 'node:path'
+import type { BatchResult, Coverage, FileResult, Observation, Reason, Ref, Run, Selection } from '../contracts/index.js'
+import { Claude } from '../adapters/claude/index.js'
+import { Codex } from '../adapters/codex/index.js'
+import { resolve, type History } from '../adapters/history.js'
+import { Row, add, exclude, invalid, ref } from '../adapters/row.js'
+import { calendar, instant } from './calendar.js'
+import { Budget, digest, Extent, Stop } from './extent.js'
+import { identity } from './identity.js'
+import { fields, Gap, label, parse } from './json.js'
+
+interface Hooks {
+  // Internal test seam for deterministic concurrent writer scenarios.
+  beforeVerify?: (file: number) => void
+  observation?: (o: Observation) => void
+  // Local, synchronous and provisional. Neither an attribution nor an export.
+  text?: (row: Ref, position: number, value: string) => void
+}
+interface Pending extends History {
+  result: FileResult
+  extent?: Extent
+}
+
+function empty(): Coverage {
+  return { rows: { candidate: 0, context: 0, duplicate: 0, excluded: 0, invalid: 0, unsupported: 0 },
+    fragments: 0, links: 0, reasons: {} }
+}
+function count(c: Coverage, o: Observation) {
+  c.rows[o.disposition]++
+  c.fragments += o.fragments.length
+  c.links += o.links.length
+  for (const reason of o.reasons) c.reasons[reason] = (c.reasons[reason] ?? 0) + 1
+}
+
+function skip({ path, source }: Selection, selected: Set<string>, seen: Set<string>): Reason | undefined {
+  if (seen.has(path)) return 'repeated_selection'
+  seen.add(path)
+  const name = basename(path)
+  const lower = name.toLowerCase()
+  if (lower === 'history.jsonl' || path.toLowerCase().split('/').includes('subagents') || lower.startsWith('agent-')) {
+    return 'out_of_scope'
+  }
+  if (source === 'codex' && name.endsWith('.jsonl.zst')) {
+    const sibling = path.slice(0, -4)
+    return /^rollout-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-[\da-f-]{36}(?:-[\da-f-]{36})?\.jsonl\.zst$/i.test(name)
+      && selected.has(sibling) ? 'unused_sibling' : 'unsupported_compression'
+  }
+  if (!name.endsWith('.jsonl')) return 'out_of_scope'
+}
+
+function read(p: Pending, input: Selection, budget: Budget, hooks: Hooks) {
+  const { result, rows } = p
+  const adapter = input.source === 'claude' ? new Claude() : new Codex()
+  result.profile = adapter.profile
+  let failure: Reason = 'unreadable'
+  try {
+    p.extent = new Extent(input.path, budget)
+    p.extent.scan((bytes, offset, tail) => {
+      const r = new Row(result.file, rows.length + 1, input.source, adapter.profile, offset, bytes?.length ?? 0, budget)
+      try {
+        if (!bytes) throw new Gap('size_limit')
+        const data = fields(parse(bytes, budget.limits))
+        if (!data) throw new Gap('invalid_shape')
+        r.signature = digest(bytes)
+        r.identity = identity(input.source, data, bytes)
+        const time = instant(label(bytes, data.timestamp))
+        if (time !== undefined) {
+          r.o.clock = input.source === 'claude' ? { basis: 'candidate', instant: time }
+            : { basis: 'write', instant: time, write: time }
+        }
+        adapter.read(r, data, bytes)
+        result.profile = adapter.profile
+        p.thread = adapter.thread
+      } catch (e) {
+        if (!(e instanceof Gap)) throw e
+        invalid(r.o, tail && ['invalid_json','invalid_utf8'].includes(e.reason) ? 'unparsed_tail' : e.reason)
+      }
+      rows.push(r)
+    })
+    if (adapter instanceof Codex) adapter.finish(rows)
+    failure = 'verification_failed'
+    hooks.beforeVerify?.(result.file)
+    result.verification = p.extent.scan() ? 'appended' : 'matched'
+    result.status = 'verified'
+    if (!rows.length) result.reasons.push('empty_file')
+  } catch (e) {
+    if (e instanceof Stop) throw e
+    if (!(e instanceof Gap) && !(e instanceof Error && 'code' in e)) throw e
+    result.status = 'rejected'
+    result.verification = 'failed'
+    result.reasons.push(e instanceof Gap ? e.reason : failure)
+  }
+}
+
+function deliver(p: Pending, inside: ReturnType<typeof calendar>, hooks: Hooks) {
+  for (const r of p.rows) {
+    const o = r.o
+    if (o.disposition === 'candidate' || o.disposition === 'context') {
+      const inWindow = inside(o.clock)
+      if (o.clock.basis === 'candidate' || o.clock.basis === 'unknown') add(o, 'date_unresolved')
+      if (!inWindow && o.clock.instant !== undefined) exclude(o, 'outside_window')
+      if (inWindow && !o.reasons.includes('order_uncertain') && r.bodies.size && (hooks.text || r.ranges.size)) {
+        p.extent!.visit(r.offset, r.length, r.signature, bytes => {
+          for (const [n, token] of r.bodies) {
+            const body = token.decode(bytes)
+            const ranges = r.ranges.get(n)
+            if (ranges) {
+              const encoded = Buffer.from(body)
+              const boundary = (i: number) => i <= encoded.length && ((encoded[i] ?? 0) & 0xc0) !== 0x80
+              o.fragments[n]!.spans = ranges.filter(([a,b]) => boundary(a) && boundary(b))
+              if (o.fragments[n]!.spans!.length !== ranges.length) add(o, 'invalid_span')
+            }
+            hooks.text?.(ref(o), n, body)
+          }
+        })
+      }
+    }
+    o.reasons.sort()
+    if (hooks.observation) hooks.observation(structuredClone(o))
+  }
+}
+
+// The batch is the sole commit point. Consumers must discard provisional callbacks
+// on interruption. M2 normalizes observations only and emits no behavior events.
+export function scan(selection: readonly Selection[], run: Run, hooks: Hooks = {}): BatchResult {
+  const files: Pending[] = []
+  const base = { type: 'batch_result' as const, selected: selection.length, files: [] as FileResult[], coverage: empty() }
+  let stopped: 'run_limit' | 'incomplete_verification' | undefined
+  try {
+    const budget = new Budget(run.limits)
+    if (selection.length > budget.limits.files) throw new Stop()
+    if (!selection.every(s => (s.source === 'codex' || s.source === 'claude') &&
+        typeof s.path === 'string' && s.path.length > 0)) throw new Error('invalid_selection')
+    const asOf = run.asOf
+    const inside = calendar(run)
+    const inputs = selection.map(s => ({ source: s.source, path: absolute(s.path) }))
+    const selected = new Set(inputs.filter(s => s.source === 'codex').map(s => s.path))
+    const seen = new Set<string>()
+    for (const input of inputs) {
+      const result: FileResult = { type: 'file_result', file: files.length + 1, source: input.source,
+        profile: 'unknown', status: 'skipped', verification: 'not_checked', coverage: empty(), reasons: [] }
+      const p: Pending = { result, rows: [], thread: undefined }
+      files.push(p)
+      const reason = skip(input, selected, seen)
+      if (reason) result.reasons.push(reason)
+      else read(p, input, budget, hooks)
+    }
+    const verified = files.filter(p => p.result.status === 'verified')
+    resolve(verified, asOf)
+    for (const p of verified) {
+      try {
+        deliver(p, inside, hooks)
+      } catch (e) {
+        if (!(e instanceof Gap)) throw e
+        p.result.status = 'rejected'
+        p.result.verification = 'failed'
+        p.result.reasons.push(e.reason)
+        // A late change after cross-file resolution can invalidate a previously
+        // delivered common prefix. Never commit a partial interpretation.
+        if (verified.some(other => other !== p && other.thread === p.thread &&
+            other.result.source === p.result.source)) throw e
+      }
+    }
+  } catch (e) {
+    stopped = e instanceof Stop ? 'run_limit' : 'incomplete_verification'
+  }
+  for (const { result, rows } of files) {
+    if (result.status === 'skipped' && !result.reasons.length) {
+      result.status = 'rejected'
+      result.verification = 'failed'
+      result.reasons.push(stopped ?? 'incomplete_verification')
+    }
+    for (const { o } of rows) {
+      count(result.coverage, o)
+      if (!stopped && result.status === 'verified') count(base.coverage, o)
+    }
+    base.files.push(result)
+  }
+  if (stopped) return { ...base, status: 'interrupted', reason: stopped,
+    action: stopped === 'run_limit' ? 'narrow_selection' : 'retry' }
+  return { ...base, status: 'complete', evidence: [] }
+}

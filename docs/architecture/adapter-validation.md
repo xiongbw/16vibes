@@ -1,0 +1,63 @@
+# Offline adapter validation
+
+This internal prototype covers explicitly selected plain JSONL files. It has no history discovery, CLI, scoring engine, exports or network dependency. Run it only with invented inputs during development. [Source boundaries](overview.md) and the [contract](adapters.md) describe the intended downstream use.
+
+## Reproduce
+
+Tested with Node.js 22.20.0 and pnpm 11.22.0. Use the committed lockfile and the project-local TypeScript compiler.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm typecheck
+pnpm test
+```
+
+The test script builds ESM with `pnpm build` and runs the compiled tests with `node:test`. With the dependencies available locally, add `--offline` to the install. To repeat the network-denied check on macOS after building, run the following from the repository root.
+
+```sh
+sandbox-exec -p '(version 1)(allow default)(deny network*)' node --test dist/tests/integration/*.test.js
+```
+
+[Generators](../../tests/fixtures/sessions.ts) write temporary owner-only files in unique directories. Tests register cleanup per directory. [Expectations](../../tests/expected/sessions.ts) are maintained separately. No annotations enter the reader.
+
+## Supported observations
+
+These are narrow projections of versioned readers and writers. The fixtures include synthetic session metadata, IDs, timestamps and message envelopes. They exercise fields needed for normalization. They have not been replayed through the vendors' clients.
+
+| Profile | Required cues and interpretation | Limits |
+| --- | --- | --- |
+| Claude project | [Python SDK v0.2.205 reader](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.205/src/claude_agent_sdk/_internal/sessions.py). Match session, UUID, message type and role. Keep parent edges, string or ordered block content, parallel call links and missing parents. | [Fork copies](https://github.com/anthropics/claude-agent-sdk-python/blob/v0.2.205/src/claude_agent_sdk/_internal/session_mutations.py) cannot supply dates. Original timestamps are candidate days only. Exclude detected sidechains, team entries and meta input. Summaries are context. |
+| Codex legacy | [0.104.0 policy](https://github.com/openai/codex/blob/rust-v0.104.0/codex-rs/core/src/rollout/policy.rs) and [0.180.0 policy](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/rollout/src/policy.rs). Read native `event_msg` user messages. Report original [write time](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/rollout/src/recorder.rs) separately. | A flattened message cannot restore lost block order. Preserve attached media boundaries. A user-role response item alone is an unlinked model view. |
+| Codex paginated | [0.180.0 completed items](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/protocol/src/protocol.rs) require matching thread, turn, [UserMessage](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/protocol/src/items.rs) ID and ordered content. Validate [UTF-8 ranges](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/protocol/src/user_input.rs) on eligible text. | Prefer valid start, then completion if start is absent, then original write if no event clock exists. Zero completion is missing. Invalid or reversed event clocks leave the date unresolved. |
+
+Codex requires first-row session metadata with a thread ID and version. Recognized explicit modes are checked against record shapes. An absent mode defaults to legacy only for the two studied versions with timestamp, originator and working-directory fields. A later header blocks interpretation. Track physical ordinal separately from input order. Preserve a fork cutoff only when the parent and exclusive ordinal are available. Never substitute line numbers for ordinals. Unresolved lineage stays local to the selection.
+
+All three profiles leave human attribution unresolved. CLI and editor channels provide context only. Known automation and inherited input are excluded. Tool-result text, nested replacement history, generated summaries and model-facing user text never enter the text callback. Question group slots and option counts can survive without a verified respondent or single-question target. Neither goal inference nor automatic author identification is tested here.
+
+## Safety and limitations
+
+- [scan](../../src/reader/index.ts) accepts a fixed selection and reference instant. One calendar uses the supplied zone or system default. The default interval includes the current local day through the reference instant and 89 prior dates. The caller can supply inclusive date labels or `from: 'all'`. Reproduction across machines also depends on their time zone data.
+- The [reader](../../src/reader/extent.ts) checks a regular file, fixes its extent and verifies identity and original-range bytes across reads. Transient digests stay internal. A pure append waits for the next run. A changed file loses provisional work. If a late reread invalidates a dependency already resolved across files, the run stops. This is a consistency check across passes, without filesystem snapshot guarantees.
+- The [parser](../../src/reader/json.ts) validates UTF-8, syntax, depth and total JSON values before building containers. Reject repeated decoded keys at every level, even equal values. A scalar, object or array counts as one value. Keys do not count. The line budget excludes LF and includes CR. A broken unterminated encoding or syntax becomes an unparsed tail. Size, depth, structure and duplicate-key failures retain their specific codes.
+- Experimental ceilings are 4 MiB per line, depth 64, 65,536 values, 256 files, 256 MiB cumulative reads including verification and optional rereads, and 100,000 state units. Count each row, fragment, link, question slot and stored span. Tests can lower limits. Structural labels and identifiers are bounded to 512 encoded bytes including quotes. Oversized labels cannot establish identity. These limits require calibration before release.
+- [Identity](../../src/reader/identity.ts) compares supported fields within a source thread and message family. Object order and unrelated envelope fields do not matter. Compare string tokens as encoded bytes to avoid decoding excluded bodies. Different string escape spellings can conservatively cause a conflict. Preserve physical references. Distinct legacy inputs have no verified per-message key. A matching model view never establishes identity.
+- [History](../../src/adapters/history.ts) resolves explicit complete user turns, including multiple inputs within one turn. Missing boundaries, gaps and ambiguous continuations withhold dependent content. Multiple files for one thread must agree on a common prefix and its retained state. Unresolved variants remain structural. This cannot reconstruct every native rewind, resume, detached branch or revert.
+- Text is transient, limited to in-window native candidates and assistant context. All callbacks are provisional. Consumers must discard rejected files and interrupted batches. File counts include processed rows even when rejected. Batch coverage includes verified rows only on completion. Overlapping reasons count once per affected row. Dates on observations are meaningful only with their clock basis. M2 always returns an empty evidence array on completion. Interrupted runs carry diagnostics alone.
+- No directory traversal or compressed decoding. Select files individually, including any archive files. Selected canonical siblings prefer plain even if it fails. A compressed-only selection reports `unsupported_compression`. This does not establish UI archive state. See [privacy controls](../../tests/integration/privacy.test.ts).
+
+## Paired results
+
+[Paired tests](../../tests/integration/paired.test.ts) run eight batches independently per format. Each has four goals over two dates. Exact agreement checks include row and block positions, observed days, provenance, losses and retained content. [Format tests](../../tests/integration/adapters.test.ts) also check clock basis, links, reasons and terminal counts.
+
+| Per format, both directions combined | Expected and matched native candidates | Retained annotated choices | Conditional masks |
+| --- | ---: | ---: | --- |
+| Intact | 16/16 | 32/32 | PTDS, VCBA |
+| Fourth opening unavailable | 14/14 | 28/32 | ?T?S, ?C?A |
+| Fourth answer unavailable | 14/14 | 28/32 | P?D?, V?B? |
+| Fourth alternatives unavailable | 16/16 | 30/32 | P?DS, V?BA |
+
+Each format matches 60 of 60 observable native candidates and 60 of 60 emitted candidates. Missing, extra and misattributed candidate counts are all zero in these controls. The test ledger retains 118 of 128 annotated choices per format. Each C and T direction retains 14/16, each other direction 15/16. The masks show the expected eligibility effect **assuming** reliable authorship, dates, independent goals and strong choices, using the [paired case assumptions](../algorithm/cases.md#paired-source-acceptance). They are not product scores or evidence of general language accuracy.
+
+The multilingual round-trip control preserves all 576 synthetic request bodies across 16 profiles, four goals, three language combinations and three envelopes. It checks text integrity only.
+
+At an intentionally small 830-byte line budget the same padded UTF-8 test input survives in legacy only, for every pole. Normal boundary tests accept exactly the limit. Equal ceilings can produce different losses because envelope sizes differ. Do not extrapolate from these controlled examples to population fairness.

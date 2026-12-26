@@ -8,7 +8,7 @@
 
 ## 项目状态
 
-目前处于设计阶段，尚无可安装版本。[首页](docs/design/homepage-en.png)和[分享卡片](docs/design/roast-zh.png)中的命令、网址与数据仅供演示。
+首版[离线适配器](docs/architecture/adapter-validation.md)已使用合成会话测试，尚无可安装版本或评分命令行工具。[首页](docs/design/homepage-en.png)和[分享卡片](docs/design/roast-zh.png)中的命令、网址与数据仅供演示。
 
 ## 使用体验
 

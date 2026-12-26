@@ -1,0 +1,112 @@
+import { type BigIntStats, constants, openSync, fstatSync, lstatSync, readSync, closeSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import type { Limits } from '../contracts/index.js'
+import { Gap } from './json.js'
+
+export const defaults: Limits = {
+  lineBytes: 4 * 1024 ** 2, depth: 64, values: 65536,
+  files: 256, readBytes: 256 * 1024 ** 2, units: 100000
+}
+export class Stop extends Error {}
+export class Budget {
+  readonly limits: Limits
+  private bytes = 0
+  private units = 0
+  constructor(options: Partial<Limits> = {}) {
+    this.limits = { ...defaults, ...options }
+    for (const k of Object.keys(defaults) as (keyof Limits)[]) {
+      const n = this.limits[k]
+      if (!Number.isSafeInteger(n) || n < 1 || n > defaults[k]) throw new Stop()
+    }
+  }
+  charge(n: number) {
+    if ((this.units += n) > this.limits.units) throw new Stop()
+  }
+  read(fd: number, buffer: Buffer, size: number, offset: number) {
+    if ((this.bytes += size) > this.limits.readBytes) throw new Stop()
+    let done = 0
+    while (done < size) {
+      const n = readSync(fd, buffer, done, size - done, offset + done)
+      if (!n) throw new Gap('file_changed')
+      done += n
+    }
+  }
+}
+
+export function digest(data: Buffer) {
+  return createHash('sha256').update(data).digest('hex')
+}
+
+export class Extent {
+  private readonly initial: BigIntStats
+  private hash = ''
+  constructor(private path: string, private budget: Budget) {
+    this.initial = lstatSync(path, { bigint: true })
+    if (!this.initial.isFile() || this.initial.size > BigInt(Number.MAX_SAFE_INTEGER)) throw new Gap('out_of_scope')
+  }
+  private check(current: typeof this.initial) {
+    const s = this.initial
+    if (!current.isFile() || current.dev !== s.dev || current.ino !== s.ino ||
+        current.birthtimeNs !== s.birthtimeNs || current.size < s.size) throw new Gap('file_changed')
+    return current.size > s.size
+  }
+  private withFile<T>(work: (fd: number) => T) {
+    const fd = openSync(this.path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+    try {
+      this.check(fstatSync(fd, { bigint: true }))
+      return work(fd)
+    } finally { closeSync(fd) }
+  }
+
+  scan(accept?: (bytes: Buffer | null, offset: number, tail: boolean) => void) {
+    return this.withFile(fd => {
+      const hash = createHash('sha256')
+      const chunk = Buffer.allocUnsafe(64 * 1024)
+      const size = Number(this.initial.size)
+      const max = this.budget.limits.lineBytes
+      const line = Buffer.allocUnsafe(accept ? Math.min(size, max) : 0)
+      let used = 0, start = 0
+      const emit = (tail: boolean) => {
+        accept!(used > max ? null : line.subarray(0, used), start, tail)
+        start += used + 1
+        used = 0
+      }
+      for (let pos = 0; pos < size; pos += chunk.length) {
+        const n = Math.min(chunk.length, size - pos)
+        this.budget.read(fd, chunk, n, pos)
+        const data = chunk.subarray(0, n)
+        hash.update(data)
+        if (!accept) continue
+        let i = 0
+        while (i < n) {
+          const newline = data.indexOf(10, i)
+          const end = newline < 0 ? n : newline
+          if (used + end - i <= max) data.copy(line, used, i, end)
+          used += end - i
+          if (newline >= 0) emit(false)
+          i = end + 1
+        }
+      }
+      if (used) emit(true)
+      const sum = hash.digest('hex')
+      if (accept) this.hash = sum
+      else if (sum !== this.hash) throw new Gap('file_changed')
+      return this.check(lstatSync(this.path, { bigint: true }))
+    })
+  }
+
+  visit(offset: number, length: number, expected: string, accept: (line: Buffer) => void) {
+    const line = Buffer.allocUnsafe(length)
+    try {
+      this.withFile(fd => {
+        this.budget.read(fd, line, length, offset)
+        if (digest(line) !== expected) throw new Gap('file_changed')
+        this.check(lstatSync(this.path, { bigint: true }))
+      })
+    } catch (e) {
+      if (e instanceof Stop || e instanceof Gap) throw e
+      throw new Gap('verification_failed')
+    }
+    accept(line)
+  }
+}
