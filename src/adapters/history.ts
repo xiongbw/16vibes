@@ -8,6 +8,7 @@ export interface History {
   rows: Row[]
   rollout?: NonNullable<ReturnType<typeof rolloutName>>
   expected?: number
+  unchecked?: boolean
   unterminated?: boolean
 }
 

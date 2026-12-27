@@ -4,7 +4,7 @@ import type { demoReport } from '../report/example.js'
 import type { CoverageReport } from '../local/coverage.js'
 import type { Fraction } from '../scoring/fraction.js'
 import { Character, roles } from './Character.js'
-import { axesCopy, balanceTips, habits, lines, words } from './words.js'
+import { axesCopy, balanceTips, habits, issueSummary, lines, words } from './words.js'
 
 type Example = ReturnType<typeof demoReport>
 type Result = Example['score']['results'][number]
@@ -210,6 +210,7 @@ export function Coverage({ data, lang, edit }: L & { data: CoverageReport; edit?
     checked.issues.outside_window === Object.values(checked.rows).reduce((sum,n) => sum + n,0)
   const offerDates = outside && checked.window.from !== 'all'
   const versionGap = !!checked?.issues.unresolved_version
+  const rowIssues = checked && issueSummary(lang,checked.issues,false)
   const title = !checked ? t.noFiles : versionGap && !checked.candidates ? t.versionTitle : outside ? t.outside : checked.candidates ? t.recordsFound : t.noInput
   const hint = !checked ? t.checkFiles : outside ? (offerDates ? t.changeDates : t.cutoff) : checked.candidates
     ? t.detected.replace('{n}',String(checked.candidates)) : versionGap ? t.versionGap : t.reviewDetails
@@ -220,6 +221,7 @@ export function Coverage({ data, lang, edit }: L & { data: CoverageReport; edit?
       {t.omitted} {omitted.length} · {t.unrecognized} {unknown.length} {changed && t.changedFile}
     </p>}
     {versionGap && !!checked?.candidates && <p className="notice">{t.versionGap}</p>}
+    {checked?.issues.version_unchecked && <p>{t.versionSelection}</p>}
     {offerDates && edit ? <div className="actions">
       <button className="primary" onClick={() => edit(true)}>{t.adjustDates}</button>
       <button onClick={() => edit()}>{t.adjustFiles}</button>
@@ -237,7 +239,9 @@ export function Coverage({ data, lang, edit }: L & { data: CoverageReport; edit?
       })}</div>
       <h3>{t.candidates} {data.candidates} · {t.days} {data.days.length}</h3>
       <p>{t.coverageNote}</p>
-      <p className="notice">{t.damaged} {data.rows.invalid} · {t.unsupported} {data.rows.unsupported} · {t.excluded} {data.rows.excluded} · {t.duplicate} {data.rows.duplicate}</p>
+      <p>{t.context} {data.rows.context} · {t.excluded} {data.rows.excluded} · {t.duplicate} {data.rows.duplicate} · {t.unsupported} {data.rows.unsupported} · {t.unprocessed} {data.rows.invalid}</p>
+      {versionGap && <p className="notice"><b>{t.affectedFiles}</b><br/>{issueSummary(lang,data.issues,true)}</p>}
+      {rowIssues && <p><b>{t.rowIssues}</b><br/>{rowIssues}</p>}
       <p>{t.provisional} {t.unknown}</p>
       <details><summary>{t.days}</summary><p>{t.asOf} {data.window.asOf}</p>{data.observations.map(o =>
         <p key={o.file}>F{o.file} · {t.candidates} {o.candidates} · {t.unknownAuthor} {o.unknownAuthor} · {t.unresolvedDay} {o.unresolvedDay} · {t.writeFallback} {o.writeFallback} · {t.answers} {o.unresolvedAnswerFragments}<br/>{o.days.join(', ')}</p>)}</details>

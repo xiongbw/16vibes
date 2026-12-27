@@ -43,7 +43,7 @@ Keep only the bounded state needed for verification and extraction. Defer access
 
 ## Coverage and diagnostics
 
-Assign each processed row one primary disposition from `candidate`, `context`, `excluded`, `duplicate`, `invalid` or `unsupported`. A mixed row with candidate text can also have excluded fragments. Count files, rows, fragments and choices separately. Keep provisional row counts from rejected files distinguishable from accepted coverage. Never count unread input as processed.
+Assign each processed row one primary disposition from `candidate`, `context`, `excluded`, `duplicate`, `invalid` or `unsupported`. A mixed row with candidate text can also have excluded fragments. Count files, rows, fragments and choices separately. The internal `invalid` total counts unprocessed records. Preserve specific parsing, tail, field and limit reasons. An unknown record type is unsupported. Metadata can be excluded or serve as structural context. Keep provisional row counts from rejected files distinguishable from accepted coverage. Never count unread input as processed.
 
 Use fixed reason codes with a scope and optional run-local references. Multiple reasons can describe the same unit. Initial examples follow.
 

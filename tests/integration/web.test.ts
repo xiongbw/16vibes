@@ -292,3 +292,22 @@ test('only a fully date-excluded check suggests widening the window', ctx => {
     assert.ok(!mixed.includes(t.outside) && !mixed.includes(t.adjustDates) && mixed.includes(t.reviewDetails))
   }
 })
+
+test('diagnostic totals separate parse failures, structure, budgets and excluded records', t => {
+  const rows = ordinary('claude-project')
+  const selection = [fixture(t,'claude-project',lines([...rows,'{}','{','{"k":0,"k":0}',
+    {type:'tag',tag:marker},{type:'future'}, {text:'x'.repeat(2000)},'{']))]
+  const data = coverageReport({selection,run:{...run,limits:{lineBytes:1024}}},()=>{})
+  assert.equal(data.status,'coverage')
+  assert.equal(data.rows.invalid,5)
+  for (const lang of ['en','zh-CN'] as const) {
+    const html = renderToStaticMarkup(createElement(Coverage,{data,lang}))
+    assert.doesNotMatch(html,/损坏行|Damaged/)
+    for (const label of lang === 'en'
+      ? ['JSON syntax','Unparsed last line','Duplicate keys','Incompatible fields','Line size limit','Metadata']
+      : ['JSON 语法错误','末行未解析','键名重复','字段结构不兼容','单行超限','元数据']) {
+      assert.ok(html.includes(label + ' 1'),label)
+    }
+    assert.ok(!html.includes(marker))
+  }
+})

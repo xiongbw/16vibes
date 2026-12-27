@@ -83,7 +83,7 @@ The former standalone report is now a developer diagnostic only. Present a short
 
 Keep material gaps and the reason a profile is unavailable visible in the summary. Return to the selection for any retry. Do not suggest adding records to resolve an attribution limit. Interrupted runs retain the diagnostic treatment above.
 
-Collapse technical details by default. Include file verification and format status, observed candidate dates, duplicate, damaged, unsupported and excluded records, unresolved authorship, date limitations, scoring rules and run parameters. Explain when reason counts overlap. Use run-local references and omit raw text. See the [current coverage fields](../algorithm/report-validation.md#resolution).
+Collapse technical details by default. Include file verification and format status, observed candidate dates, context, duplicate, unprocessed, unsupported and excluded records, unresolved authorship, date limitations, scoring rules and run parameters. Distinguish parse errors, unparsed tails, duplicate keys, incompatible fields, resource limits and intentional exclusions. Show [version blockers](adapter-validation.md#codex-session-versions) by affected file separately from overlapping row reasons. Suggest reviewing unchecked versions only when discovery and selection establish the difference. Use run-local references and omit raw text. See the [current coverage fields](../algorithm/report-validation.md#resolution).
 
 ### Complete profile report
 

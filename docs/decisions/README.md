@@ -407,3 +407,7 @@ A single character during a [local check](../architecture/overview.md#experiment
 ## 0101 · Accepted · Preserve history across verified auxiliary records
 
 Classify [known metadata](../architecture/adapter-validation.md#auxiliary-records-and-compatibility) according to the persisted envelope. A token count must not erase independent input during rollback. Require compatible identifiers and ordering, never infer a human choice from metadata and keep disputed histories withheld. Extend missing-mode recognition only to individually verified header versions.
+
+## 0102 · Accepted · Explain skipped records and version checks separately
+
+A verified file can contain valid records outside the adapter's projection or budget. Keep the [diagnostic summary](../architecture/overview.md#standalone-coverage-report) compact, distinguish reasons in details and reserve selection guidance for known unchecked versions. Preserve the underlying row dispositions and the conservative treatment of disputed history. Expose no paths, native identifiers or transcript content.

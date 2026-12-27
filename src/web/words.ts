@@ -1,3 +1,4 @@
+import type { Reason } from '../contracts/index.js'
 import { copy, type Language } from '../report/copy.js'
 
 const pairs = {
@@ -42,7 +43,10 @@ const pairs = {
   metadata: ['Discovery checks only file names and metadata.', '查找时只查看文件名和元数据。'],
   versions: ['Session versions', '会话版本'],
   versionTitle: ['Could not verify session versions', '无法确认会话版本'],
-  versionGap: ['Some Codex history could not be verified and was skipped. Check that all versions of each session are selected.', '部分 Codex 会话的版本关系无法确认，已跳过。请检查同一会话的文件是否都已勾选。'],
+  versionGap: ['Some Codex history was skipped because its version links could not be verified.', '部分 Codex 会话的版本关系无法确认，已跳过相关记录。'],
+  versionSelection: ['Some listed versions are unchecked. Review the session versions before retrying.', '同组中有未勾选的版本。可返回核对后重新检查。'],
+  affectedFiles: ['Version checks · affected files', '版本核查 · 受影响文件数'],
+  rowIssues: ['Reasons by row (may overlap)', '按行统计原因（可重叠）'],
   unchecked: ['Other JSONL names','其他 JSONL 文件名'], standard: ['Standard names','标准命名'],
   oneFile: ['1 file, {n} selected','共 1 个文件，已选 {n} 个'],
   eligible: ['{total} files, {n} selected','共 {total} 个文件，已选 {n} 个'],
@@ -106,7 +110,7 @@ const pairs = {
   insufficient: ['There are too few eligible choices to name a style.', '可用的选择还不够，暂时无法判断协作风格。'],
   even: ['A mix across all four preferences','四个维度都呈现混合偏好'],
   several: ['What stands out so far','已经能看出的偏好'], caveat: ['The two profiles differ on the balanced preference. Both fit equally.', '两个角色只在平衡的维度上不同，目前同等符合。'],
-  duplicate: ['Duplicates','重复行'], excluded: ['Excluded','已排除'], unsupported: ['Unsupported','不支持'], damaged: ['Damaged','损坏行'],
+  duplicate: ['Duplicates','重复行'], excluded: ['Excluded','已排除'], unsupported: ['Unsupported','暂不支持'], unprocessed: ['Unprocessed','未能处理'], context: ['Context','上下文'],
   provisional: ['Scanned files and tentative dates are separate from eligible evidence.', '核验文件和候选日期均不能等同于有效证据。'],
   updated: ['Copy version','文案版本'], example: ['Example','示例'], noScore: ['No personal score','不生成人格评分']
 } as const
@@ -178,4 +182,34 @@ export const balanceTips = {
     DB: '扩展我的简述前，先问清哪些约束最重要。',
     SA: '请列出中途检查和最终一次验收两种安排，供我选择。'
   }
+}
+
+
+const reasons = {
+  invalid_json: ['JSON syntax','JSON 语法错误'], invalid_utf8: ['Invalid UTF-8','UTF-8 编码错误'],
+  unparsed_tail: ['Unparsed last line','末行未解析'], duplicate_key: ['Duplicate keys','键名重复'],
+  invalid_shape: ['Incompatible fields','字段结构不兼容'], size_limit: ['Line size limit','单行超限'],
+  depth_limit: ['Nesting limit','嵌套深度超限'], structure_limit: ['Value count limit','结构数量超限'],
+  unknown_record: ['Unsupported record type','暂不支持的记录类型'], unknown_event: ['Unsupported event','暂不支持的事件'],
+  unsupported_mode: ['Unsupported history mode','不支持的历史模式'], missing_header: ['Header unavailable','缺少可用文件头'],
+  metadata: ['Metadata','元数据'], generated: ['Generated context','自动生成的上下文'],
+  subagent: ['Subagent','子代理'], automation: ['Automated input','自动化输入'],
+  inherited: ['Inherited','继承记录'], withdrawn: ['Withdrawn','已撤回'],
+  outside_window: ['Outside dates','时段外'], identity_conflict: ['Conflicting identities','标识冲突'],
+  ambiguous_history: ['Ambiguous history','历史关系不确定'], unresolved_version: ['Unverified versions','版本关系未核实'],
+  version_unchecked: ['Unchecked versions','同组有未勾选版本'],
+  version_incomplete: ['Incomplete or disconnected history','版本链不完整或未连通'],
+  version_header: ['Incompatible version header or filename','版本文件头或命名不兼容'],
+  version_fork: ['Fork with a separate history base','分叉会话引用其他历史'],
+  version_conflict: ['Conflicting copies','同一版本的副本不一致'],
+  version_branch: ['Multiple continuations','同一版本存在多个后续分支'],
+  version_order: ['Inconsistent record boundaries or order','记录边界或序号不一致'],
+  version_offset: ['Prefix byte offset mismatch','历史前缀字节偏移不符'],
+  version_record: ['Unprocessed or unsupported version record','版本中含未处理或不支持的记录']
+} as const satisfies Partial<Record<Reason,readonly [string,string]>>
+
+export function issueSummary(lang: Language, issues: Partial<Record<Reason,number>>, versions: boolean) {
+  return (Object.keys(reasons) as (keyof typeof reasons)[])
+    .filter(key => key.startsWith('version_') === versions && issues[key])
+    .map(key => reasons[key][lang === 'en' ? 0 : 1] + ' ' + issues[key]).join(' · ')
 }

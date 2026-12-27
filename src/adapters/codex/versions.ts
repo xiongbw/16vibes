@@ -1,9 +1,13 @@
+import type { Reason } from '../../contracts/index.js'
 import type { History } from '../history.js'
-import { exclude, ref, type Row } from '../row.js'
+import { add, exclude, ref, type Row } from '../row.js'
 
 // Resolve one selected linear lineage. Neither a filename timestamp nor the
 // order of the selection establishes which of several leaves is active.
-function recover(group: History[], asOf: number): History | undefined {
+function recover(group: History[], asOf: number): History | Extract<Reason, `version_${string}`> {
+  if (group.some(f => f.unchecked)) return 'version_unchecked'
+  if (group.some(f => f.rows[0]?.forked)) return 'version_fork'
+  if (group.some(f => f.expected !== group.length)) return 'version_incomplete'
   const versions = new Map<string, History>()
   const copies: [History,History][] = []
   const next = new Map<string, History>()
@@ -12,30 +16,35 @@ function recover(group: History[], asOf: number): History | undefined {
     const name = file.rollout
     const header = file.rows[0]!
     const base = header.base
-    if (!name || name.thread !== file.thread || file.expected !== group.length ||
-        header.o.profile !== 'paginated' || header.o.disposition !== 'context' || header.forked ||
-        header.o.clock.write === undefined || header.o.clock.write > asOf) return
+    if (!name || name.thread !== file.thread ||
+        header.o.profile !== 'paginated' || header.o.disposition !== 'context' ||
+        header.o.clock.write === undefined || header.o.clock.write > asOf) return 'version_header'
     const id = name.version ?? name.thread
     const prior = versions.get(id)
     if (prior) {
       if (file.unterminated !== prior.unterminated || file.rows.length !== prior.rows.length ||
-          file.rows.some((r,i) => !r.signature || r.signature !== prior.rows[i]!.signature)) return
+          file.rows.some((r,i) => !r.signature || r.signature !== prior.rows[i]!.signature)) return 'version_conflict'
       copies.push([file,prior])
       continue
     }
     versions.set(id, file)
     if (name.version) {
-      if (!base || next.has(base.id)) return
+      if (!base) return 'version_header'
+      if (next.has(base.id)) return 'version_branch'
       next.set(base.id, file)
     } else {
-      if (root || base !== undefined) return
+      if (root || base !== undefined) return 'version_header'
       root = file
     }
     const start = base?.end ?? 0
-    if (file.rows.some((r,i) => r.o.ordinal !== start + i || r.o.disposition === 'invalid' ||
-      r.o.reasons.includes('order_uncertain') || r.o.reasons.includes('unknown_record'))) return
+    if (file.rows.some(r => r.o.disposition === 'invalid' || r.o.reasons.includes('unknown_record'))) {
+      return 'version_record'
+    }
+    if (file.rows.some((r,i) => r.o.ordinal !== start + i || r.o.reasons.includes('order_uncertain'))) {
+      return 'version_order'
+    }
   }
-  if (!root) return
+  if (!root) return 'version_incomplete'
   const chain: { file: History; keep: number; child?: Row }[] = []
   let file = root
   for (;;) {
@@ -47,13 +56,13 @@ function recover(group: History[], asOf: number): History | undefined {
     const header = child.rows[0]!
     const base = header.base!
     const keep = base.end - file.rows[0]!.o.ordinal!
-    if (keep < 1 || keep > file.rows.length || (keep === file.rows.length && file.unterminated)) return
+    if (keep < 1 || keep > file.rows.length || (keep === file.rows.length && file.unterminated)) return 'version_order'
     const last = file.rows[keep - 1]!
-    if (last.offset + last.length + 1 !== base.offset) return
+    if (last.offset + last.length + 1 !== base.offset) return 'version_offset'
     chain.push({ file, keep, child:header })
     file = child
   }
-  if (chain.length !== versions.size) return
+  if (chain.length !== versions.size) return 'version_incomplete'
   for (const [copy,original] of copies) {
     for (const [i,row] of copy.rows.entries()) {
       if (row.o.disposition !== 'context' && row.o.disposition !== 'candidate') continue
@@ -69,7 +78,6 @@ function recover(group: History[], asOf: number): History | undefined {
   for (const { file, keep, child } of chain) {
     for (let i = 0; i < keep; i++) rows.push(file.rows[i]!)
     if (!child) continue
-    child.o.reasons = child.o.reasons.filter(r => r !== 'missing_parent')
     const link = child.o.links.find(l => l.kind === 'inheritance')!
     link.state = 'confirmed'
     link.target = ref(file.rows[keep-1]!.o)
@@ -98,7 +106,11 @@ export function* recoverVersions(files: History[], asOf: number) {
       continue
     }
     const restored = recover(group, asOf)
-    if (restored) yield restored
-    else for (const f of group) for (const r of f.rows) exclude(r.o, 'unresolved_version')
+    if (typeof restored !== 'string') yield restored
+    else for (const f of group) {
+      // One blocker per affected file, separate from the number of withheld rows.
+      add(f.rows[0]!.o, restored)
+      for (const r of f.rows) exclude(r.o, 'unresolved_version')
+    }
   }
 }

@@ -21,6 +21,8 @@ export type Reason =
   | 'invalid_json' | 'invalid_utf8' | 'unparsed_tail' | 'duplicate_key' | 'invalid_shape'
   | 'size_limit' | 'depth_limit' | 'structure_limit' | 'unknown_event' | 'unknown_record' | 'unsupported_mode' | 'metadata'
   | 'missing_header' | 'unknown_origin' | 'automation' | 'subagent' | 'generated' | 'summary'
+  | 'version_unchecked' | 'version_incomplete' | 'version_header' | 'version_fork'
+  | 'version_conflict' | 'version_branch' | 'version_order' | 'version_offset' | 'version_record'
   | 'unlinked_view' | 'inherited' | 'missing_parent' | 'missing_call' | 'order_uncertain'
   | 'identity_conflict' | 'repeated_identity' | 'withdrawn' | 'ambiguous_history' | 'unresolved_version'
   | 'date_unresolved' | 'outside_window' | 'write_fallback' | 'invalid_span'

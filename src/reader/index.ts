@@ -232,6 +232,13 @@ function batch(selection: readonly Input[], run: Run, hooks: Hooks, grouped: boo
     const inputs = selection.map(s => ({ ...s, path: absolute(s.path) }))
     const selected = new Set(inputs.filter(s => s.source === 'codex').map(s => s.path))
     const versions = versionCounts(Array.from(selected, path => ({ source:'codex', name:basename(path) })))
+    // Count selected names before verification. A failed or unreadable
+    // selection is not an unchecked file.
+    const selectedCounts = new Map<string, number>()
+    for (const path of selected) {
+      const name = rolloutName(basename(path))
+      if (name) selectedCounts.set(name.thread, (selectedCounts.get(name.thread) ?? 0) + 1)
+    }
     const seen = new Set<string>()
     for (const input of inputs) {
       const result: FileResult = { type: 'file_result', file: files.length + 1, source: input.source,
@@ -247,6 +254,7 @@ function batch(selection: readonly Input[], run: Run, hooks: Hooks, grouped: boo
           if (name) {
             p.rollout = name
             p.expected = input.expectedVersions ?? versions.get(name.thread) ?? 0
+            p.unchecked = p.expected > (selectedCounts.get(name.thread) ?? 0)
           }
         }
         if (!grouped) {

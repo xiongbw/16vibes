@@ -108,6 +108,7 @@ test('version discovery is metadata-only and partial consent cannot revive the o
   assert.equal(result.status,'coverage')
   assert.equal(result.files.length,1)
   assert.equal(result.candidates,0)
+  assert.equal(result.issues.version_unchecked,1)
   const full = coverageReport({selection:selected.map(f=>({source:f.source,path:join(dir,f.name)})),run},()=>{})
   assert.equal(full.status,'coverage')
   assert.equal(full.candidates,2)
@@ -117,6 +118,42 @@ test('version discovery is metadata-only and partial consent cannot revive the o
       request:async()=>assert.fail(),advance:()=>assert.fail()}))
     assert.ok(html.includes(t.versions+' (2/2)'))
     assert.ok(renderToStaticMarkup(createElement(Coverage,{lang,data:result})).includes(t.versionGap))
+    assert.ok(renderToStaticMarkup(createElement(Coverage,{lang,data:result})).includes(t.versionSelection))
     assert.ok(!renderToStaticMarkup(createElement(Coverage,{lang,data:full})).includes(t.versionGap))
+  }
+})
+
+test('all-selected version failures explain the blocked history without blaming selection', t => {
+  const a = file(t,original)
+  const b = file(t,update,id(8))
+  const offset = child()
+  offset.payload.history_base.end_byte_offset--
+  const independent = fixture(t,'claude-project',lines(ordinary('claude-project')))
+  const fork = child()
+  const withFork = { ...fork,payload:{ ...fork.payload,forked_from_id:id(16),forked_from_ordinal_exclusive:2 } }
+  const cases: [Input[],string][] = [
+    [[a,file(t,[withFork],id(8))],'version_fork'],
+    [[a,file(t,ordinary('legacy'),id(8))],'version_header'],
+    [[a,b,file(t,update,id(9))],'version_branch'],
+    [[a,file(t,[offset],id(8))],'version_offset'],
+    [[a,file(t,[child(),input(4,'gap')],id(8))],'version_order'],
+    [[a,file(t,[child(),'{'],id(8))],'version_record'],
+    [[a,file(t,['{'],id(8))],'version_incomplete'],
+    [[a,b,file(t,[child(),input(3,'different')],id(8))],'version_conflict'],
+    [[b],'version_incomplete']
+  ]
+  for (const [group,reason] of cases) for (const selection of [group,group.toReversed(),[...group,independent]]) {
+    const data = coverageReport({selection,run},()=>{})
+    assert.equal(data.status,'coverage')
+    assert.equal(data.candidates,selection.includes(independent) ? 2 : 0)
+    assert.ok(Object.keys(data.issues).includes(reason))
+    assert.ok(!Object.keys(data.issues).includes('version_unchecked'))
+    assert.equal(data.issues.missing_parent,undefined)
+    for (const lang of ['en','zh-CN'] as const) {
+      const html = renderToStaticMarkup(createElement(Coverage,{data,lang}))
+      assert.ok(html.includes(words(lang).versionGap))
+      assert.doesNotMatch(html,/是否都已勾选|未勾选|Check that all versions|unchecked version/i)
+      assert.ok(!html.includes(marker))
+    }
   }
 })

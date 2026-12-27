@@ -83,7 +83,7 @@ export class Codex {
     }
     if (this.fork || p.history_base != null) {
       r.link('inheritance')
-      add(o, 'missing_parent')
+      if (p.history_base == null) add(o, 'missing_parent')
     }
   }
 
