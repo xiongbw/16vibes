@@ -9,6 +9,7 @@ export class Claude {
     const o = r.o
     const type = label(bytes, data.type)
     if (!type) return invalid(o)
+    if (type === 'custom-title' || type === 'tag' || type === 'agent_metadata') return exclude(o, 'metadata')
     if (!['user', 'assistant', 'progress', 'system', 'attachment'].includes(type)) return unsupported(o)
     const key = label(bytes, data.uuid)
     const thread = label(bytes, data.sessionId)

@@ -94,6 +94,11 @@ function turns(rows: Row[], asOf: number) {
       || o.reasons.some(reason => ['identity_conflict','order_uncertain','inherited','summary'].includes(reason))) {
       stack.length = 0
       active = undefined
+    } else if (!active && o.reasons.includes('metadata') && lastEnd === i - 1 &&
+        (!r.turn || r.turn === stack.at(-1)?.[0]?.turn)) {
+      // Verified accounting after a turn is not a new turn. Ordinal gaps
+      // and conflicting turn IDs must still prevent a rollback across it.
+      lastEnd = i
     } else if (r.action === 'start') {
       if (active || lastEnd !== i - 1) stack.length = 0
       active = [r]

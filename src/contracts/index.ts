@@ -19,7 +19,7 @@ export type Reason =
   | 'unreadable' | 'out_of_scope' | 'unused_sibling' | 'unsupported_compression'
   | 'file_changed' | 'verification_failed' | 'empty_file' | 'repeated_selection'
   | 'invalid_json' | 'invalid_utf8' | 'unparsed_tail' | 'duplicate_key' | 'invalid_shape'
-  | 'size_limit' | 'depth_limit' | 'structure_limit' | 'unknown_event' | 'unsupported_mode'
+  | 'size_limit' | 'depth_limit' | 'structure_limit' | 'unknown_event' | 'unknown_record' | 'unsupported_mode' | 'metadata'
   | 'missing_header' | 'unknown_origin' | 'automation' | 'subagent' | 'generated' | 'summary'
   | 'unlinked_view' | 'inherited' | 'missing_parent' | 'missing_call' | 'order_uncertain'
   | 'identity_conflict' | 'repeated_identity' | 'withdrawn' | 'ambiguous_history' | 'unresolved_version'

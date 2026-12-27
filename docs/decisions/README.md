@@ -403,3 +403,7 @@ Replacing the initial controls with add and change actions made combined selecti
 ## 0100 · Accepted · Keep local check progress neutral
 
 A single character during a [local check](../architecture/overview.md#experimental-analysis-and-progress) can look like a prediction. Use the four-color brand mark with optional motion. Let the worker determine the stage and file counts. Never hold a result for the animation to finish.
+
+## 0101 · Accepted · Preserve history across verified auxiliary records
+
+Classify [known metadata](../architecture/adapter-validation.md#auxiliary-records-and-compatibility) according to the persisted envelope. A token count must not erase independent input during rollback. Require compatible identifiers and ordering, never infer a human choice from metadata and keep disputed histories withheld. Extend missing-mode recognition only to individually verified header versions.

@@ -33,7 +33,7 @@ function recover(group: History[], asOf: number): History | undefined {
     }
     const start = base?.end ?? 0
     if (file.rows.some((r,i) => r.o.ordinal !== start + i || r.o.disposition === 'invalid' ||
-      r.o.reasons.includes('order_uncertain'))) return
+      r.o.reasons.includes('order_uncertain') || r.o.reasons.includes('unknown_record'))) return
   }
   if (!root) return
   const chain: { file: History; keep: number; child?: Row }[] = []

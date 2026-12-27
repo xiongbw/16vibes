@@ -54,7 +54,7 @@ export class Codex {
     if (!thread || !version) return invalid(o)
     this.thread = thread
     if (mode === 'legacy' || mode === 'paginated') this.profile = mode
-    else if (p.history_mode === undefined && ['0.104.0', '0.180.0'].includes(version)
+    else if (p.history_mode === undefined && ['0.104.0', '0.120.0', '0.180.0'].includes(version)
       && p.timestamp instanceof Token && p.originator instanceof Token && p.cwd instanceof Token) {
       this.profile = 'legacy'
     } else return unsupported(o, 'unsupported_mode')
@@ -62,7 +62,9 @@ export class Codex {
     const src = label(bytes, p.source)
     const category = label(bytes, p.thread_source)
     this.subagent = fields(p.source)?.subagent != null || src === 'subagent' || category === 'subagent'
-      || p.parent_thread_id != null || p.subagent_history_start_ordinal != null || p.agent_role != null
+      || p.parent_thread_id != null || p.subagent_history_start_ordinal != null
+      || p.agent_role != null || p.agent_type != null
+      || p.agent_path != null || p.agent_nickname != null
     if (this.subagent) return exclude(o, 'subagent')
     this.channel = src === 'exec' || src === 'mcp' || fields(p.source)?.internal != null
       || (p.thread_source != null && category !== 'user') ? 'automated'
@@ -135,6 +137,21 @@ export class Codex {
       return add(o, 'summary')
     }
     if (type === 'turn_context') return
+    // Only event and response payloads require a nested discriminator.
+    // Accounting records can occur inside a turn. Keep their physical
+    // ordinal and turn constraint without projecting any text or totals.
+    if (type === 'token_usage_record' || type === 'dynamic_tools_updated') {
+      if (label(bytes, p.thread_id) !== this.thread) return invalid(o)
+      if (type === 'dynamic_tools_updated') {
+        if (!Array.isArray(p.tools)) return invalid(o)
+      } else {
+        const turn = label(bytes, p.turn_id)
+        if (!turn || !fields(p.usage) || !fields(p.turn_token_usage) || !fields(p.thread_token_usage)) return invalid(o)
+        r.turn = turn
+      }
+      return add(o, 'metadata')
+    }
+    if (type !== 'event_msg' && type !== 'response_item') return unsupported(o, 'unknown_record')
     if (!kind) return invalid(o)
     if (type === 'response_item') {
       if (kind === 'function_call' || kind === 'function_call_output') {
@@ -160,9 +177,12 @@ export class Codex {
       }
       return
     }
-    if (type !== 'event_msg') return unsupported(o)
     const turn = label(bytes, p.turn_id)
     if (turn) r.turn = turn
+    if (kind === 'token_count') {
+      if (p.info != null && !fields(p.info) || p.rate_limits != null && !fields(p.rate_limits)) return invalid(o)
+      return add(o, 'metadata')
+    }
     if (kind === 'thread_rolled_back') {
       r.action = 'rollback'
       if (!natural(p.num_turns) || !p.num_turns) return invalid(o)
