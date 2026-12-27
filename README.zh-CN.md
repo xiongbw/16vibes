@@ -10,13 +10,19 @@
 
 首版[离线适配器](docs/architecture/adapter-validation.md)已使用合成会话测试，[本地命令行原型](docs/algorithm/report-validation.md)可以为内置合成案例评分。当前格式无法确认输入者身份，所选会话只展示覆盖情况和证据缺口。尚无可安装版本。[首页](docs/design/homepage-en.png)和[分享卡片](docs/design/roast-zh.png)中的命令、网址与数据仅供演示。
 
-在已缓存依赖的本地仓库中试跑合成报告。
+在源码目录首次运行时，使用 Node.js 22.20.0 和 pnpm 11.22.0 安装依赖并构建。已缓存依赖时可在安装命令中加上 `--offline`。
 
 ```sh
-pnpm install --offline --frozen-lockfile --ignore-scripts
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
-node dist/src/cli.js demo complete --lang zh-CN
+pnpm start
 ```
+
+构建后执行 **`pnpm start`**，自动打开本机浏览器。点击「体验合成报告」即可切换五种案例，查看四维画像、行为依据、协作建议和可靠性，或主动保存独立 HTML。启动和演示都不会查找会话。
+
+「查看本地覆盖情况」是实验入口。先指定工具，再查找或手动选择文件。只有点击「开始分析」才会读取勾选的文件，每次运行都需重新确认。开发和测试只用合成数据。请勿分享终端中的启动链接或含有个人信息的报告。点击「结束体验」或按 Ctrl+C 退出。
+
+仍可执行 `node dist/src/cli.js demo complete --lang zh-CN` 查看终端版。参阅[本地运行与验收](docs/algorithm/report-validation.md#browser-workflow)。
 
 ## 使用体验
 

@@ -12,10 +12,10 @@ pnpm typecheck
 pnpm test
 ```
 
-The test script builds ESM with `pnpm build` and runs the compiled tests with `node:test`. With the dependencies available locally, add `--offline` to the install. To repeat the network-denied check on macOS after building, run the following from the repository root.
+The test script builds ESM with `pnpm build` and runs the compiled tests with `node:test`. With the dependencies available locally, add `--offline` to the install. For a fully network-denied check on macOS after building, omit the two tests that listen on loopback. Run those separately with the [browser service checks](../algorithm/report-validation.md#browser-workflow).
 
 ```sh
-sandbox-exec -p '(version 1)(allow default)(deny network*)' node --test dist/tests/integration/*.test.js
+sandbox-exec -p '(version 1)(allow default)(deny network*)' node --test --test-skip-pattern='^(loopback launch|disconnected service)' dist/tests/integration/*.test.js
 ```
 
 [Generators](../../tests/fixtures/sessions.ts) write temporary owner-only files in unique directories. Tests register cleanup per directory. [Expectations](../../tests/expected/sessions.ts) are maintained separately. No annotations enter the reader.

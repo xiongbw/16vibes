@@ -9,9 +9,27 @@
 
 ## Planned local browser experience
 
-The default launch command will open a local page in the user's browser. The user selects sources and a date range, reviews the scope, authorizes analysis, follows progress and reads the report there. Launching the page grants no access to personal history. The page and core analysis must work offline after installation. Keep the public demo limited to synthetic data.
+After a build, `pnpm start` opens a local page in the user's browser. The user selects sources and a date range, reviews the scope, authorizes analysis, follows progress and reads the report there. Launching the page grants no access to personal history. The page and core analysis must work offline after installation. Keep the public demo limited to synthetic data.
 
 The [current CLI prototype](../algorithm/report-validation.md#local-command) supports explicit commands with terminal or JSON output. Preserve that path for scripts and advanced use without opening a browser. Both interfaces must use the same evidence rules and explain incomplete results.
+
+### Local service and browser
+
+The target launcher starts a temporary Node.js service on an ephemeral port on `127.0.0.1` and opens the default browser. Follow the [local access rules](privacy.md). Keep explicit CLI commands independent of the service. Bundle all required assets. Core operation needs no external network, database, account, API key or third-party service.
+
+- **Service.** Own the active session, discovery scope, selection, one-use consent and job lifecycle. Resolve reviewed file references to paths inside the service. Send only the metadata required for selection to the selection view. Refuse overlapping runs.
+- **Analysis worker.** Use the existing reader, adapters and attribution rules. Report the current input number during checks and verification, then the applicable history, evaluation and reporting stages. File position is not a count of verified files. Keep results provisional until a clean worker exit. On cancellation ignore queued messages, stop the worker and wait for exit before accepting another job.
+- **Report.** Use one privacy-filtered presentation model and the same rendering rules for live and [saved reports](#standalone-html-report). Reuse the existing scoring engine for eligible evidence. Current transcript runs yield coverage or diagnostics only. Keep demo facts separate. Never serialize the service state into a report.
+
+The [browser workflow and verification notes](../algorithm/report-validation.md#browser-workflow) describe current implementation limits. The [analysis worker and coverage projection](../algorithm/report-validation.md#local-analysis-worker) have separate tests. Use loopback only for service checks and reopen exports offline after shutdown.
+
+### Frontend and report rendering
+
+Build the browser application with React and TypeScript. Use Vite at build time and serve the built assets locally. Follow the [Classic design guide](../design/design-system.md) with native CSS, custom properties and SVG. Keep English and Simplified Chinese resources separate from scoring and presentation logic.
+
+Render the live report and [standalone HTML](#standalone-html-report) from shared React report components and the same filtered model. Keep service controls outside the exportable report. Prefer native HTML for expandable details and navigation, embedding only the assets and offline interactions the saved file needs. Verify equivalent content, labels and limitations in both modes and languages.
+
+Keep the initial dependency set small and the repository in one package. Use React state for the interface. Defer external state management, database and monorepo tooling.
 
 ### Source selection
 
@@ -20,6 +38,8 @@ After users select one or more tools and request discovery, look for candidate f
 ### Manual selection
 
 For each manual selection, users specify Claude Code or Codex and choose one or more files or a folder. Apply the selected tool’s discovery rules within the authorized folder. Do not follow symbolic links or cross the folder boundary. Keep the same restrictions when opening files for analysis.
+
+Use a native file or folder picker launched by the local service. If unavailable, offer explicit interactive terminal input. Cancellation leaves the selection unchanged. Inspect only the selected directory by default. Require explicit opt-in for bounded recursion. Use temporary references and check identity from discovery through opening. Test platform behavior separately with synthetic files.
 
 After confirmation, validate the selected files with the designated adapter. Skip unsupported inputs with an explanation. Never switch adapters automatically. Show file verification, format recognition and evidence eligibility separately. A readable file can contain an unsupported format, and a recognized transcript can still lack attributable choices.
 

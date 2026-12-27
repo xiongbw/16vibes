@@ -10,13 +10,19 @@ What does the way you work with AI say about your coding style? 16Vibes is a pla
 
 The first [offline adapters](docs/architecture/adapter-validation.md) are tested with synthetic transcripts. A [local CLI](docs/algorithm/report-validation.md) scores built-in synthetic examples. Selected transcript files show coverage and missing evidence only. The current formats cannot verify who authored an input. There is no installable release yet. The commands, address and statistics in the [homepage concept](docs/design/homepage-en.png) and [Roast card](docs/design/roast-zh.png) are illustrative.
 
-Try a synthetic report from this checkout with cached dependencies.
+From a checkout, install and build once with Node.js 22.20.0 and pnpm 11.22.0. Add `--offline` to the install command when dependencies are cached.
 
 ```sh
-pnpm install --offline --frozen-lockfile --ignore-scripts
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
-node dist/src/cli.js demo complete --lang en
+pnpm start
 ```
+
+After building, **`pnpm start`** opens your local browser. Choose **Explore a sample report** to switch among five examples, inspect preferences, evidence, guidance and limitations, or save a standalone HTML file. Launching and exploring samples do not search for transcripts.
+
+**Check local coverage** is experimental. Choose a tool, then find or select files. Only **Start analysis** reads checked files. Confirm each run separately. Develop and test with synthetic data only. Keep the terminal launch link and personal reports private. Choose **End session** or press Ctrl+C to exit.
+
+The terminal version remains available via `node dist/src/cli.js demo complete --lang en`. See the [browser workflow and checks](docs/algorithm/report-validation.md#browser-workflow).
 
 ## How it will work
 

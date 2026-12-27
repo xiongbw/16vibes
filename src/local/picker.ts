@@ -1,0 +1,70 @@
+import { execFile } from 'node:child_process'
+import { createInterface } from 'node:readline/promises'
+import { join } from 'node:path'
+
+export type Pick = { kind: 'files' | 'folder'; terminal: boolean }
+export type Picker = (options: Pick, signal: AbortSignal) => Promise<string[] | null>
+
+// Fixed programs only. No transcript name or browser string goes into a script.
+export function dialog(platform: string, folder: boolean) {
+  if (platform === 'darwin') {
+    const script = [
+      "ObjC.import('AppKit')", '$.NSApplication.sharedApplication.activateIgnoringOtherApps(true)',
+      'const panel = $.NSOpenPanel.openPanel', 'panel.resolvesAliases = false',
+      'panel.canChooseFiles = ' + !folder, 'panel.canChooseDirectories = ' + folder,
+      'panel.allowsMultipleSelection = ' + !folder,
+      'const paths = []', 'if (panel.runModal === 1) {', '  const urls = panel.URLs',
+      '  for (let i = 0; i < urls.count; i++) paths.push(ObjC.unwrap(urls.objectAtIndex(i).path))',
+      '}', 'JSON.stringify(paths)'
+    ].join('\n')
+    return { file: '/usr/bin/osascript', args: ['-l', 'JavaScript', '-e', script] }
+  }
+  if (platform === 'win32') {
+    const script = [
+      "$ErrorActionPreference='Stop'", '[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)',
+      'Add-Type -AssemblyName System.Windows.Forms',
+      folder ? '$d=New-Object Windows.Forms.FolderBrowserDialog; $d.ShowNewFolderButton=$false'
+        : '$d=New-Object Windows.Forms.OpenFileDialog; $d.Multiselect=$true; $d.DereferenceLinks=$false',
+      'if ($d.ShowDialog() -eq "OK") { ConvertTo-Json -Compress -InputObject @(' +
+        (folder ? '$d.SelectedPath' : '$d.FileNames') + ') } else { "[]" }'
+    ].join('; ')
+    return { file: join(process.env.SystemRoot || 'C:\\Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe'),
+      args: ['-NoProfile', '-NonInteractive', '-STA', '-Command', script] }
+  }
+  if (platform === 'linux') {
+    // Use the native GTK dialog with JSON framing. A filename may contain any delimiter.
+    const program = [
+      'import gi, json', 'gi.require_version("Gtk", "3.0")', 'from gi.repository import Gtk',
+      'dialog = Gtk.FileChooserNative.new(None, None, Gtk.FileChooserAction.' +
+        (folder ? 'SELECT_FOLDER' : 'OPEN') + ', None, None)',
+      'dialog.set_select_multiple(' + (folder ? 'False' : 'True') + ')',
+      'dialog.set_local_only(True)',
+      'print(json.dumps(dialog.get_filenames() if dialog.run() == Gtk.ResponseType.ACCEPT else []))'
+    ].join('\n')
+    return { file: '/usr/bin/python3', args: ['-I', '-c', program] }
+  }
+}
+
+export const picker: Picker = async ({ kind, terminal }, signal) => {
+  if (terminal) {
+    if (!process.stdin.isTTY || !process.stdout.isTTY) return null
+    const input = createInterface({ input: process.stdin, output: process.stdout, historySize: 0 })
+    try {
+      input.on('SIGINT', () => { input.close(); process.emit('SIGINT', 'SIGINT') })
+      const path = await input.question('Absolute path · 绝对路径 (Enter to cancel / 回车取消) > ', { signal })
+      return path ? [path] : []
+    } finally { input.close(); process.stdin.pause() }
+  }
+  const command = dialog(process.platform, kind === 'folder')
+  if (!command) return null
+  return new Promise(resolve => {
+    execFile(command.file, command.args, { signal, timeout: 120000, windowsHide: true, maxBuffer: 256 * 1024 },
+      (err, stdout) => {
+        if (err) return resolve(null)
+        try {
+          const paths: unknown = JSON.parse(stdout)
+          resolve(Array.isArray(paths) && paths.every(p => typeof p === 'string') ? paths : null)
+        } catch { resolve(null) }
+      })
+  })
+}

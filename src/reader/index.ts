@@ -6,10 +6,18 @@ import { resolve, type History } from '../adapters/history.js'
 import { Row, add, exclude, invalid, ref } from '../adapters/row.js'
 import { calendar, instant } from './calendar.js'
 import { Budget, digest, Extent, Stop } from './extent.js'
+import type { Review } from './review.js'
 import { identity } from './identity.js'
 import { fields, Gap, label, parse } from './json.js'
 
+export type ScanProgress =
+  | { stage: 'checking' | 'verifying'; file: number; total: number }
+  | { stage: 'resolving' | 'evaluating' }
+
+export type Input = Selection & { reviewed?: Review }
+
 interface Hooks {
+  progress?: ((p: ScanProgress) => void) | undefined
   // Internal test seam for deterministic concurrent writer scenarios.
   beforeVerify?: (file: number) => void
   observation?: (o: Observation) => void
@@ -37,7 +45,7 @@ function skip({ path, source }: Selection, selected: Set<string>, seen: Set<stri
   seen.add(path)
   const name = basename(path)
   const lower = name.toLowerCase()
-  if (lower === 'history.jsonl' || path.toLowerCase().split('/').includes('subagents') || lower.startsWith('agent-')) {
+  if (lower === 'history.jsonl' || path.toLowerCase().split(/[\\/]/).includes('subagents') || lower.startsWith('agent-')) {
     return 'out_of_scope'
   }
   if (source === 'codex' && name.endsWith('.jsonl.zst')) {
@@ -48,13 +56,13 @@ function skip({ path, source }: Selection, selected: Set<string>, seen: Set<stri
   if (!name.endsWith('.jsonl')) return 'out_of_scope'
 }
 
-function read(p: Pending, input: Selection, budget: Budget, hooks: Hooks) {
+function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: number) {
   const { result, rows } = p
   const adapter = input.source === 'claude' ? new Claude() : new Codex()
   result.profile = adapter.profile
   let failure: Reason = 'unreadable'
   try {
-    p.extent = new Extent(input.path, budget)
+    p.extent = new Extent(input.path, budget, input.reviewed)
     p.extent.scan((bytes, offset, tail) => {
       const r = new Row(result.file, rows.length + 1, input.source, adapter.profile, offset, bytes?.length ?? 0, budget)
       try {
@@ -79,6 +87,7 @@ function read(p: Pending, input: Selection, budget: Budget, hooks: Hooks) {
     })
     if (adapter instanceof Codex) adapter.finish(rows)
     failure = 'verification_failed'
+    hooks.progress?.({ stage: 'verifying', file: result.file, total })
     hooks.beforeVerify?.(result.file)
     result.verification = p.extent.scan() ? 'appended' : 'matched'
     result.status = 'verified'
@@ -122,7 +131,7 @@ function deliver(p: Pending, inside: ReturnType<typeof calendar>, hooks: Hooks) 
 
 // The batch is the sole commit point. Consumers must discard provisional callbacks
 // on interruption. M2 normalizes observations only and emits no behavior events.
-export function scan(selection: readonly Selection[], run: Run, hooks: Hooks = {}): BatchResult {
+export function scan(selection: readonly Input[], run: Run, hooks: Hooks = {}): BatchResult {
   const files: Pending[] = []
   const base = { type: 'batch_result' as const, selected: selection.length, files: [] as FileResult[], coverage: empty() }
   let stopped: 'run_limit' | 'incomplete_verification' | undefined
@@ -133,7 +142,7 @@ export function scan(selection: readonly Selection[], run: Run, hooks: Hooks = {
         typeof s.path === 'string' && s.path.length > 0)) throw new Error('invalid_selection')
     const asOf = run.asOf
     const inside = calendar(run)
-    const inputs = selection.map(s => ({ source: s.source, path: absolute(s.path) }))
+    const inputs = selection.map(s => ({ ...s, path: absolute(s.path) }))
     const selected = new Set(inputs.filter(s => s.source === 'codex').map(s => s.path))
     const seen = new Set<string>()
     for (const input of inputs) {
@@ -141,12 +150,17 @@ export function scan(selection: readonly Selection[], run: Run, hooks: Hooks = {
         profile: 'unknown', status: 'skipped', verification: 'not_checked', coverage: empty(), reasons: [] }
       const p: Pending = { result, rows: [], thread: undefined }
       files.push(p)
+      hooks.progress?.({ stage: 'checking', file: result.file, total: inputs.length })
       const reason = skip(input, selected, seen)
       if (reason) result.reasons.push(reason)
-      else read(p, input, budget, hooks)
+      else read(p, input, budget, hooks, inputs.length)
     }
     const verified = files.filter(p => p.result.status === 'verified')
-    resolve(verified, asOf)
+    if (verified.length) {
+      hooks.progress?.({ stage: 'resolving' })
+      resolve(verified, asOf)
+      hooks.progress?.({ stage: 'evaluating' })
+    }
     for (const p of verified) {
       try {
         deliver(p, inside, hooks)

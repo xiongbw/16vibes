@@ -25,6 +25,25 @@ The test command includes the build. Use `pnpm build` to compile separately. The
 - Use `--lang en` (default) or `--lang zh-CN`. Use `--json` for language-independent output. Status 0 means a completed run, including sparse or partially covered input. Status 1 means no verified file or an interrupted run, with diagnostics only. Status 2 indicates a rejected request. Errors omit argument values.
 - Output goes to the terminal. JSON is an internal format. Exact fractions are strings. An empty axis has null shares. With positive weight below a gate, read the failed conditions before interpreting the ratio. In text, insufficient axes omit percentages. The code uses unrounded values. Run-local file numbers follow selection order. A reference such as F1.2 identifies a file and row within the run. Dates and counts can be sensitive even without text. Keep redirected reports private.
 
+## Browser workflow
+
+After building, run `pnpm start`. The [launcher](../../src/local/launch.ts) starts a temporary service and opens the default browser. Keep the terminal link private. Its fragment carries a per-launch secret that the page removes from the address bar. The page keeps this key in memory. After refresh, reopen the original terminal link within 90 seconds to reconnect. Reconnecting never starts a read. The service ends on explicit exit, terminal interruption, 90 seconds without a heartbeat or 30 minutes idle with a warning in the last minute. A fresh launch starts empty.
+
+- Choose **Explore a sample report**. Switch among all five examples in the selector. The [shared report components](../../src/web/Report.tsx) show deterministic bilingual descriptions, goal contributions, contrary choices and sensitivity results. The synthetic label stays visible. The examples supply semantic facts, without testing automatic inference.
+- **Check local coverage** opens a separate experimental flow. For development use invented transcripts only. Set `CLAUDE_CONFIG_DIR` and `CODEX_HOME` to absolute synthetic roots before using standard discovery. Claude checks one project directory level below `projects`. Codex checks `sessions/YYYY/MM/DD`. Choosing another tool adds a separate selection. No discovery runs on launch.
+- Alternatively pick files or a folder for the specified adapter. The [picker](../../src/local/picker.ts) uses macOS AppKit, Windows PowerShell with Windows Forms or Linux Python 3 with PyGObject and GTK 3 when available. No helper is installed automatically. If unavailable, choose the terminal fallback and type one absolute path without shell quoting. Repeat to add more files. Cancel with an empty line. A noninteractive terminal cannot supply a path.
+- Review names, counts, sizes and dates. Standard names and direct file picks start checked. Other eligible names require opt-in. Only an explicit request includes subfolders of a custom location. Discovery checks at most 20,000 entries and directory operations, 12 nested levels and 4,096 candidates. Narrow an oversized search. The reader accepts at most 256 selected files and enforces [resource limits](../architecture/overview.md#resource-limits).
+- **Start analysis** consumes one grant bound to the reviewed IDs and resolved dates. Only the service maps IDs to paths. Symlinks, multiply linked files, subagent transcripts and prompt histories are excluded. Recheck ancestors, file identity, size and timestamps before reading. A change since review, including an append, can require clearing the selection and finding the files again. The CLI retains its original append rules. A verified file may still contain no recognized rows. Ordinary transcripts cannot supply a personal profile. Do not substitute sample data.
+- Switch language without rescanning. **Save offline HTML** requires confirmation. A clean render includes only report data, bundled styles, inline artwork and a clipboard handler for visible examples. Keep dates, counts and preferences private. Clipboard access may depend on the browser. **Analyze again** returns to review. **Home** clears the selection and result. **End session** stops the service.
+
+[Service tests](../../tests/integration/local.test.ts) use synthetic roots, injected choices, real worker execution and loopback HTTP. [Rendering tests](../../tests/integration/web.test.ts) exercise both languages, boundary rounding and sensitive markers in exports. To run all compiled tests with loopback available and external networking denied on macOS, use the following after building.
+
+```sh
+sandbox-exec -p '(version 1)(allow default)(deny network*)(allow network-bind network-inbound (local ip "localhost:*"))(allow network-outbound (remote ip "localhost:*"))' node --test dist/tests/integration/*.test.js
+```
+
+For a browser check, use an isolated profile with external page requests blocked and synthetic roots only. Inspect desktop and narrow layouts. Cancel a save, then save each sample and a coverage result. Check the full files for markers, source names and credentials. End the service, disable networking and reopen each file. Expand the evidence and verify any copy action with a mock clipboard. These flows were exercised in headless Chrome on macOS. Native panel configuration and synthetic URL conversion were checked separately on macOS. Interactive system dialogs, Windows reparse point behavior, Linux desktop availability and other browsers still require platform validation.
+
 ## Resolution
 
 [Analysis](../../src/analysis/index.ts) counts candidate dates, unverified authors, unreliable dates, original writes and unresolved answer fragments per verified file. These categories overlap. A candidate date can be provisional. No eligible event follows from a native role, channel, assistant output or apparent instruction alone. A missing author cannot be recovered with text matching. Rejected files lose provisional counts from the accepted coverage. Interruptions suppress the score. The analysis path requests no text callback.
@@ -38,6 +57,12 @@ The [scorer](../../src/scoring/axis.ts) expects finalized events. It accepts nei
 For each directed axis, the terminal summarizes the [four removal outcomes](scoring.md#explain-sensitivity-separately). JSON exposes them under `sensitivity.goal.outcomes` and `sensitivity.session.outcomes` as `same`, `balanced`, `opposite` and `insufficient`. Each check keeps `total`, raw direction retention (`retained`) and `lostEligibility`. An unavailable check is null.
 
 For example, group seven independent review choices into three sessions on separate days, with SS, SAAA and S in order. The original S share is 5/9. Dropping the first session yields A, dropping the second leaves insufficient evidence and dropping the third yields balance. Only the second removal keeps the raw S direction. None retains an eligible S result.
+
+## Local analysis worker
+
+The internal [runner](../../src/local/runner.ts) takes a service-owned selection and run parameters. Its caller must enforce scope and consent before starting work. It exposes no HTTP endpoints. The [coverage projection](../../src/local/coverage.ts) sends structured counts, diagnostic categories, dates and run-local file references. An interrupted run returns its reason, suggested action and selection and attempt counts only.
+
+[Worker tests](../../tests/integration/runner.test.ts) compare all three synthetic transcript formats with the CLI, including same-day candidates and damaged tails. They check progress order, privacy markers, cancellation on the first check and at the reporting stage, single-job exclusion, restart, skipped files, run limits and failure handling. These checks do not establish browser authorization or UI behavior.
 
 ## Checks
 

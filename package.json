@@ -3,14 +3,24 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.22.0",
-  "engines": { "node": ">=22.20.0" },
+  "engines": {
+    "node": ">=22.20.0"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "tsc",
+    "build": "tsc && vite build src/web --outDir ../../dist/web --emptyOutDir",
+    "start": "node dist/src/local/launch.js",
     "test": "pnpm build && node --test dist/tests/integration/*.test.js"
   },
   "devDependencies": {
     "@types/node": "22.18.10",
-    "typescript": "5.9.3"
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "5.9.3",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

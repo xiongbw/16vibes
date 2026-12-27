@@ -311,3 +311,15 @@ A balanced axis and an axis with insufficient evidence can produce identical cod
 ## 0077 · Accepted · Keep reports temporary unless the reader saves one
 
 Use an [in-memory session](../architecture/overview.md#report-actions-and-session-lifetime) with explicit and automatic shutdown. Returning home clears the current analysis. Reanalysis requires fresh consent. Language changes reuse the result. Offer a [standalone HTML report](../architecture/overview.md#standalone-html-report) for private offline use on request. Explain the sensitivity of the saved file and preserve limitations and demo labels. Omit automatic history, trend comparisons, PDF and share cards from this milestone.
+
+## 0078 · Accepted · Run local analysis behind a temporary browser interface
+
+Use a [loopback Node.js service](../architecture/overview.md#local-service-and-browser) with authenticated local requests and an independent analysis worker. Synchronous verification must leave the service responsive to cancellation. Reuse the existing contracts, adapters and scoring rules. Keep the CLI available independently and share a filtered presentation model between browser and offline HTML. Bundle core resources for operation without external services.
+
+## 0079 · Accepted · Share React report components between browser and export
+
+Use [React, TypeScript and Vite](../architecture/overview.md#frontend-and-report-rendering) to build the local interface. Shared report components keep behavior explanations and limitations consistent across live and saved views. Use native CSS, custom properties and SVG for Classic styling, and separate localized resources for English and Simplified Chinese. Ship prebuilt assets and avoid unnecessary runtime dependencies.
+
+## 0080 · Accepted · Keep path selection outside the browser
+
+Use a tool-specific [native picker](../architecture/overview.md#manual-selection) for files or a folder, with interactive terminal input if unavailable. Browsers receive review metadata and temporary references. Only inspect subfolders of a custom location on explicit request. Bind each one-run authorization to reviewed file identities, tools and dates. Keep discovery and analysis separate and verify exclusions, cancellation and replacement on synthetic inputs.

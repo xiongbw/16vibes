@@ -1,9 +1,9 @@
 import type { Run, Selection } from '../contracts/index.js'
-import { demo, type Demo } from '../analysis/demo.js'
+import { demoReport } from './example.js'
+export { demoReport }
 import { analyze } from '../analysis/index.js'
 import { windowFor } from '../reader/calendar.js'
 import { score, version } from '../scoring/index.js'
-import { gapEffect } from '../scoring/axis.js'
 import type { Fraction } from '../scoring/fraction.js'
 import { copy, label, type Language } from './copy.js'
 
@@ -15,14 +15,6 @@ export function transcriptReport(selection: Selection[], run: Run) {
   if (batch.status === 'interrupted') return { ...source, batch, status: 'interrupted' as const }
   if (!batch.files.some(f => f.status === 'verified')) return { ...source, batch, status: 'unavailable' as const }
   return { ...source, batch, status: 'complete' as const, evidence: batch.evidence, score: score(batch.evidence) }
-}
-
-export function demoReport(example: Demo) {
-  const result = demo(example)
-  return { mode: 'demo' as const, synthetic: true, example, version, status: 'complete' as const,
-    missingReview: result.opportunity
-      ? gapEffect(result.opportunity.axis, result.evidence, result.opportunity.goal) : null,
-    ...result, score: score(result.evidence) }
 }
 
 export type Report = ReturnType<typeof transcriptReport> | ReturnType<typeof demoReport>

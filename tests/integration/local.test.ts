@@ -1,0 +1,196 @@
+import test, { type TestContext } from 'node:test'
+import assert from 'node:assert/strict'
+import { join } from 'node:path'
+import { linkSync, realpathSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
+import { setTimeout as pause } from 'node:timers/promises'
+import { fixture, lines, marker, ordinary, thread, run } from '../fixtures/sessions.js'
+import { discover } from '../../src/local/discovery.js'
+import { dialog } from '../../src/local/picker.js'
+import { Session, type Action } from '../../src/local/session.js'
+import { serve } from '../../src/local/server.js'
+import { resolveDates } from '../../src/local/scope.js'
+import { scan } from '../../src/reader/index.js'
+import { reviewFile } from '../../src/reader/review.js'
+
+const dates = { period: '90' as const, zone: 'UTC', from: '2025-12-01', through: '2026-02-28' }
+const find = { action: 'find', kind: 'standard', source: 'codex', terminal: false, recursive: false } as const
+function tree(t: TestContext) {
+  const root = join(realpathSync(fixture(t, 'legacy', '', 'seed.jsonl').path), '..')
+  const bucket = join(root, '2026', '01', '10')
+  mkdirSync(bucket, { recursive: true })
+  const file = join(bucket, 'rollout-2026-01-10T11-00-00-' + thread + '.jsonl')
+  writeFileSync(file, lines(ordinary('legacy')))
+  writeFileSync(join(bucket, marker + '.jsonl'), 'broken')
+  return { root, bucket, file, roots: { codex: root, claude: root } }
+}
+
+test('standard, shallow, recursive and direct discovery enforce exclusions and opt-in defaults', async t => {
+  const { root, bucket, file } = tree(t)
+  const signal = new AbortController().signal
+  mkdirSync(join(bucket, 'subagents'))
+  for (const name of ['history','agent-1','subagents/other']) writeFileSync(join(bucket, name + '.jsonl'), '')
+  const rows = await discover('codex', 'standard', [root], false, signal)
+  assert.deepEqual(rows.entries.map(e => e.meta.checked), [true, false])
+  assert.deepEqual((await discover('codex','folder',[root],false,signal)).entries.map(e => e.meta.name), ['seed.jsonl'])
+  assert.equal((await discover('codex','folder',[root],true,signal)).entries.length, 3)
+  const renamed = join(bucket, marker + '.jsonl')
+  assert.deepEqual((await discover('claude','files',[file, renamed, file], false, signal)).entries.map(e => e.meta.checked), [true,true])
+  linkSync(renamed, join(bucket,'copy.jsonl'))
+  assert.equal((await discover('codex','folder',[bucket],false,signal)).entries.length, 1)
+  const claude = join(root,'project')
+  mkdirSync(claude)
+  writeFileSync(join(claude, thread + '.jsonl'), '')
+  assert.equal((await discover('claude','standard',[root],false,signal)).entries[0]!.meta.checked, true)
+})
+
+test('reviewed input rejects leaf, parent, hard link and in-place changes before a single observation', t => {
+  for (const change of ['replace','append','hard','directory','leaf']) {
+    const { file, bucket } = tree(t)
+    const reviewed = reviewFile(file)
+    if (change === 'directory') {
+      renameSync(bucket, bucket + '-moved')
+      symlinkSync(bucket + '-moved', bucket, 'junction')
+    } else if (change === 'hard') linkSync(file, file + '.copy')
+    else if (change === 'append') writeFileSync(file, 'x', { flag: 'a' })
+    else {
+      renameSync(file, file + '.old')
+      if (change === 'leaf') symlinkSync(file + '.old', file)
+      else writeFileSync(file, lines(ordinary('legacy')))
+    }
+    const result = scan([{ path: file, reviewed, source: 'codex' }], run, { observation: () => assert.fail() })
+    assert.equal(result.status, 'complete')
+    assert.equal(result.files[0]!.status, 'rejected')
+    assert.equal(result.files[0]!.coverage.rows.candidate, 0)
+  }
+})
+
+test('fixed picker commands, explicit fallback, cancellation, one-use grants and rollover', async t => {
+  for (const platform of ['darwin','linux','win32']) for (const folder of [true,false]) {
+    const command = dialog(platform, folder)!
+    assert.ok(command.file && command.args.length)
+    assert.ok(!JSON.stringify(command).includes(marker))
+  }
+  const { roots, file } = tree(t)
+  let now = run.asOf
+  const session = new Session(roots, async p => p.terminal ? [file] : p.kind === 'files' ? null : [], () => now)
+  const manual = { ...find, kind: 'files' } as const
+  const terminal = { ...manual, terminal: true }
+  await assert.rejects(session.handle(terminal))
+  assert.equal((await session.handle(manual)).error, 'unavailable')
+  const { files } = await session.handle(terminal)
+  assert.equal(files!.length, 1)
+  assert.equal((await session.handle({ ...find, kind: 'folder' })).error, 'cancelled')
+  assert.deepEqual((await session.handle({ action: 'status' })).files, files)
+  await assert.rejects(session.handle(terminal))
+  const ids = files!.map(f => f.id)
+  const a = { action: 'review', ids, dates } as const
+  await assert.rejects(session.handle({ ...a, ids: [file] }))
+  const grant = (await session.handle(a)).grant!
+  now += 86400000
+  assert.equal((await session.handle({ action: 'start', grant })).error, 'changed')
+  await assert.rejects(session.handle({ action: 'start', grant }))
+  assert.deepEqual((await session.handle({ action: 'home' })), {})
+  assert.deepEqual((await session.handle({ action: 'status' })).files, [])
+})
+
+test('calendar presets include today and handle leap days', () => {
+  assert.equal(resolveDates(dates, run.asOf).from, dates.from)
+  assert.equal(resolveDates({ ...dates, period: '7' }, run.asOf).from, '2026-02-22')
+  assert.equal(resolveDates({ ...dates, period: 'year' }, Date.parse('2024-02-29')).from, '2023-03-01')
+  assert.throws(() => resolveDates({ ...dates, period: 'custom', through: '2027-01-01' }, run.asOf))
+})
+
+test('loopback launch rejects foreign and stale requests, keeps coverage separate and ends on exit', async t => {
+  const { roots, file } = tree(t)
+  const app = await serve(new Session(roots, undefined, () => run.asOf))
+  t.after(app.close)
+  const { origin, hash } = new URL(app.url)
+  const headers = { origin, authorization: 'Bearer ' + hash.slice(1), 'content-type': 'application/json' }
+  const post = (a: object, patch = {}) => fetch(origin + '/api', { method: 'POST', headers: { ...headers, ...patch }, body: JSON.stringify(a) })
+  const call = async (a: Action) => (await post(a)).json() as Promise<import('../../src/local/session.js').Reply>
+  const page = await fetch(origin)
+  assert.equal(page.headers.get('cache-control'), 'no-store')
+  assert.ok(!(await page.text()).includes(hash.slice(1)))
+  for (const patch of [{ origin: 'null' }, { origin: 'http://localhost' }, { authorization: '' }, { authorization: 'Bearer test' }]) {
+    assert.equal((await post(find, patch)).status, 403)
+  }
+  assert.equal((await post({ ...find, path: file })).status, 403)
+  assert.equal((await fetch(origin + '/api')).status, 403)
+  const list = await call(find)
+  assert.ok(!JSON.stringify(list).includes(roots.codex))
+  const ids = list.files!.filter(f => f.checked).map(f => f.id)
+  assert.equal(ids.length, 1)
+  const grant = (await call({ action: 'review', ids, dates })).grant!
+  assert.ok((await call({ action: 'start', grant })).progress)
+  let reply
+  for (let i = 0; i < 200; i++) {
+    reply = await call({ action: 'status' })
+    if (!reply.progress) break
+    await pause(10)
+  }
+  assert.equal(reply!.report!.status, 'coverage')
+  assert.equal(reply!.report!.files.length, 1)
+  assert.equal(reply!.report!.candidates, 2)
+  for (const token of [marker, thread, file, grant, '先比较布局']) assert.ok(!JSON.stringify(reply).includes(token))
+  await call({ action: 'edit' })
+  assert.equal((await call({ action: 'start', grant })).error, 'invalid')
+  await call({ action: 'exit' })
+  await assert.rejects(fetch(origin))
+})
+
+test('disconnected service expires without an unload notification', async t => {
+  const app = await serve(new Session(tree(t).roots), { disconnect: 40, idle: 5000 })
+  t.after(app.close)
+  await pause(150)
+  await assert.rejects(fetch(app.url))
+})
+
+test('direct pick opts into one listed backup, repeated discovery never rebinds the tool', async t => {
+  const { roots, bucket } = tree(t)
+  const session = new Session(roots, async () => [join(bucket,marker + '.jsonl')])
+  const first = await session.handle(find)
+  const backup = first.files!.find(f => !f.standard)!
+  assert.equal(backup.checked, false)
+  const pick = { ...find, kind:'files' } as const
+  assert.deepEqual((await session.handle(pick)).selected, [backup.id])
+  const second = await session.handle({ ...pick, source:'claude' })
+  assert.equal(second.files!.length, 2)
+  assert.ok(second.files!.every(f => f.source === 'codex' && f.checked))
+  assert.equal(second.skipped, 1)
+})
+
+test('discard late picks and invalidate stale review when returning home', async t => {
+  const { roots, file } = tree(t)
+  let finish!: (paths: string[]) => void
+  const session = new Session(roots, () => new Promise(resolve => { finish = resolve }), () => run.asOf)
+  const pending = session.handle({ ...find, kind: 'files' })
+  await session.handle({ action: 'home' })
+  finish([file])
+  assert.equal((await pending).error, 'cancelled')
+  assert.deepEqual((await session.handle({ action:'status' })).files, [])
+  const rows = await session.handle(find)
+  const ids = [rows.files![0]!.id]
+  const { grant } = await session.handle({ action:'review', ids, dates })
+  await session.handle({ action:'home' })
+  await assert.rejects(session.handle({ action:'start', grant: grant! }))
+  await assert.rejects(session.handle({ action:'review', ids, dates }))
+})
+
+test('worker receives review metadata and withholds replaced files even after approval', async t => {
+  const { roots, file } = tree(t)
+  const session = new Session(roots,undefined,() => run.asOf)
+  const inputs = await session.handle(find)
+  const ids = inputs.files!.filter(f => f.checked).map(f => f.id)
+  const { grant } = await session.handle({ action:'review', ids, dates })
+  renameSync(file,file + '.old')
+  writeFileSync(file,lines(ordinary('legacy')))
+  await session.handle({ action:'start', grant:grant! })
+  for (let i = 0; i < 200; i++) {
+    const reply = await session.handle({action:'status'})
+    if (reply.progress) { await pause(10); continue }
+    assert.equal(reply.report?.status,'unavailable')
+    assert.deepEqual(reply.report.files[0]!.reasons,['file_changed'])
+    return
+  }
+  assert.fail('worker timed out')
+})

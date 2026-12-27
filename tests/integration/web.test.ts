@@ -1,0 +1,85 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { demos } from '../../src/analysis/demo.js'
+import { demoReport } from '../../src/report/example.js'
+import { coverageReport } from '../../src/local/coverage.js'
+import { SampleReport, Coverage, percent } from '../../src/web/Report.js'
+import { standalone } from '../../src/web/export.js'
+import { words } from '../../src/web/words.js'
+import { Fraction } from '../../src/scoring/fraction.js'
+import { fixture, lines, marker, ordinary, run, thread } from '../fixtures/sessions.js'
+
+test('eligible percentages never round across the balance boundaries', () => {
+  assert.equal(percent(new Fraction(11,20)), '55.00%')
+  assert.equal(percent(new Fraction(549999,1000000)), '54.9999%')
+  assert.equal(percent(new Fraction(450001,1000000)), '45.0001%')
+  assert.equal(percent(new Fraction(5,9)), '55.56%')
+})
+
+for (const lang of ['zh-CN','en'] as const) {
+  const t = words(lang)
+  test('shared report and standalone file distinguish five synthetic states in ' + lang, async () => {
+    for (const name of demos) {
+      const data = demoReport(name)
+      const before = JSON.stringify(data)
+      const render = () => renderToStaticMarkup(createElement(SampleReport,{data,lang}))
+      const body = render()
+      const file = await standalone(body, '', lang)
+      assert.equal(render(), body)
+      assert.equal(before, JSON.stringify(data))
+      assert.ok(file.includes(body) && file.includes(t.synthetic))
+      assert.match(file,/default-src 'none'/)
+      assert.doesNotMatch(file, /127\.0\.0\.1|Bearer |\/api|<script src|<input|<select|localStorage|fetch\(/)
+      assert.ok(body.includes(t.reliable) && body.includes(t.formula))
+      const reveal = body.split('id="scales"')[0]!
+      assert.doesNotMatch(reveal, /\d+\.\d+%/)
+      const positions = body.match(/style="left:/g) ?? []
+      assert.equal(positions.length, name === 'sparse' ? 0 : name === 'gap' ? 1 : 4)
+      if (name === 'complete') {
+        assert.ok(body.includes('PTDS') && body.includes(t.unstable))
+        assert.match(body, /83.33%/)
+      } else if (name === 'partial') {
+        assert.match(body, /data-role="ptds"/)
+        assert.match(body, /data-role="vtds"/)
+      } else if (name === 'balanced') {
+        assert.ok(body.includes(t.even) && body.includes(t.guide))
+        assert.match(body,/50.00%/)
+      } else if (name === 'sparse') {
+        assert.ok(!body.includes(t.guide) && body.includes(t.INSUFFICIENT))
+        assert.doesNotMatch(body,/75.00%|data-copy|data-role/)
+      } else {
+        assert.ok(body.includes(t.gap) && body.includes(t.sensitive))
+        assert.match(body,/60.00% \(3\/5\)/)
+        assert.match(body,/50.00% \(1\/2\)/)
+        assert.match(body,/55.56%/)
+      }
+    }
+  })
+  test('coverage export excludes transcript, identity, paths, controls and credentials in ' + lang, async ctx => {
+    const input = fixture(ctx,'legacy',lines(ordinary('legacy')),marker + '.jsonl')
+    const data = coverageReport({ selection:[input], run }, () => {})
+    const body = renderToStaticMarkup(createElement(Coverage,{data,lang}))
+    const html = await standalone(body,'',lang)
+    assert.ok(html.includes(t.noScore) && html.includes(t.unknown) && html.includes('2026-01-10'))
+    for (const token of [marker, thread, input.path,'先比较布局','/synthetic', 'Bearer ', '/api', 'data-copy=',
+      t.synthetic,t.guide,'PTDS','16Vibes-',t.rerun,t.save]) assert.ok(!html.includes(token))
+  })
+}
+
+test('review summary separates verified bytes, unknown formats and omitted files', ctx => {
+  const input = fixture(ctx, 'legacy', lines(ordinary('legacy')))
+  const unknown = fixture(ctx, 'legacy', '{"unrecognized":true}\n')
+  const data = coverageReport({ selection: [input,unknown,input], run }, () => {})
+  assert.equal(data.status, 'coverage')
+  assert.equal(data.files[1]!.profile,'unknown')
+  for (const lang of ['en','zh-CN'] as const) {
+    const t = words(lang)
+    const summary = renderToStaticMarkup(createElement(Coverage,{data,lang})).split('<details')[0]!
+    assert.ok(summary.includes(t.consistency + ' 2 / 3'))
+    assert.ok(summary.includes(t.recognized + ' 1 / 3'))
+    assert.ok(summary.includes(t.omitted + ' 1'))
+    assert.ok(summary.includes(t.unrecognized + ' 1'))
+  }
+})

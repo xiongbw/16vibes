@@ -1,3 +1,4 @@
+import { verifyReview, type Review } from './review.js'
 import { type BigIntStats, constants, openSync, fstatSync, lstatSync, readSync, closeSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import type { Limits } from '../contracts/index.js'
@@ -40,8 +41,9 @@ export function digest(data: Buffer) {
 export class Extent {
   private readonly initial: BigIntStats
   private hash = ''
-  constructor(private path: string, private budget: Budget) {
+  constructor(private path: string, private budget: Budget, private reviewed?: Review) {
     this.initial = lstatSync(path, { bigint: true })
+    if (reviewed) verifyReview(path, this.initial, reviewed)
     if (!this.initial.isFile() || this.initial.size > BigInt(Number.MAX_SAFE_INTEGER)) throw new Gap('out_of_scope')
   }
   private check(current: typeof this.initial) {
@@ -53,7 +55,9 @@ export class Extent {
   private withFile<T>(work: (fd: number) => T) {
     const fd = openSync(this.path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
     try {
-      this.check(fstatSync(fd, { bigint: true }))
+      const stat = fstatSync(fd, { bigint: true })
+      if (this.reviewed) verifyReview(this.path, stat, this.reviewed)
+      this.check(stat)
       return work(fd)
     } finally { closeSync(fd) }
   }

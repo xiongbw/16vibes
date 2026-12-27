@@ -1,0 +1,128 @@
+import { randomUUID } from 'node:crypto'
+import type { Source } from '../contracts/index.js'
+import type { CoverageReport, Progress } from './coverage.js'
+import { discover, roots, type Candidate, type Entry, type Location } from './discovery.js'
+import { picker, type Picker } from './picker.js'
+import { AnalysisRunner } from './runner.js'
+import { resolveDates, type Dates } from './scope.js'
+
+export type Action =
+  | { action: 'find'; source: Source; kind: Location; recursive: boolean; terminal: boolean }
+  | { action: 'review'; ids: string[]; dates: Dates }
+  | { action: 'start'; grant: string }
+  | { action: 'status' | 'cancel' | 'home' | 'exit' | 'edit' | 'touch' | 'ping' }
+export type Reply = {
+  files?: Candidate[]
+  dates?: Dates
+  skipped?: number
+  selected?: string[]
+  grant?: string
+  progress?: Progress
+  report?: CoverageReport
+  warn?: boolean
+  error?: 'busy' | 'invalid' | 'limit' | 'unavailable' | 'terminal' | 'failed' | 'cancelled' | 'changed'
+}
+type Scope = { grant: string; ids: string[]; dates: Dates; run: ReturnType<typeof resolveDates> }
+export class Session {
+  private entries: Entry[] = []
+  private scope: Scope | undefined
+  private current: AbortController | undefined
+  private progress: Progress | undefined
+  private result: Reply | undefined
+  private runner = new AnalysisRunner()
+  private fallback = ''
+  private dates: Dates | undefined
+  constructor(private locations = roots(), private pick: Picker = picker, private now = Date.now) {}
+
+  clear() {
+    this.current?.abort()
+    this.scope = this.result = this.progress = this.dates = undefined
+    this.entries = []
+    this.fallback = ''
+  }
+  private list() {
+    return { files: this.entries.map(e => e.meta), ...(this.dates ? { dates: this.dates } : {}) }
+  }
+  private async find(a: Extract<Action, {action: 'find'}>): Promise<Reply> {
+    const { kind, source, recursive, terminal } = a
+    if ((source !== 'claude' && source !== 'codex') || !['standard','files','folder'].includes(kind) ||
+        typeof recursive !== 'boolean' || typeof terminal !== 'boolean' || (recursive && kind !== 'folder')) throw Error()
+    const route = source + kind + recursive
+    if (terminal && this.fallback !== route) throw Error()
+    this.fallback = ''
+    const task = this.current = new AbortController()
+    try {
+      const paths = kind === 'standard' ? [this.locations[source]] : await this.pick({ kind, terminal }, task.signal)
+      task.signal.throwIfAborted()
+      if (!paths) {
+        if (!terminal) this.fallback = route
+        return { error: terminal ? 'terminal' : 'unavailable' }
+      }
+      if (!paths.length) return { error: 'cancelled' }
+      const found = await discover(source, kind, paths, recursive, task.signal)
+      task.signal.throwIfAborted()
+      const known = new Map(this.entries.map(e => [e.reviewed.identity, e]))
+      const additions = found.entries.filter(e => !known.has(e.reviewed.identity))
+      if (this.entries.length + additions.length > 4096) return { error: 'limit' }
+      // A direct pick can opt into an already listed backup, never change its adapter.
+      const selected: string[] = []
+      if (kind === 'files') for (const entry of found.entries) {
+        const prior = known.get(entry.reviewed.identity)
+        if (prior?.meta.source === source && prior.path === entry.path) {
+          prior.meta.checked = true
+          selected.push(prior.meta.id)
+        }
+      }
+      this.entries.push(...additions)
+      return { ...this.list(), selected,
+        skipped: found.skipped + found.entries.length - additions.length - selected.length }
+    } catch (e) {
+      return { error: task.signal.aborted ? 'cancelled' : e instanceof Error && e.message === 'limit' ? 'limit' : 'failed' }
+    } finally { this.current = undefined }
+  }
+
+  async handle(a: Action): Promise<Reply> {
+    if (a.action === 'home' || a.action === 'exit') { this.clear(); return {} }
+    if (a.action === 'cancel') { this.current?.abort(); this.scope = undefined; return {} }
+    if (a.action === 'touch' || a.action === 'ping') return {}
+    if (a.action === 'status') {
+      if (this.progress) return { progress: this.progress }
+      return this.result ?? (this.current ? { error: 'busy' } : this.list())
+    }
+    if (this.current) return { error: 'busy' }
+    const scope = this.scope
+    this.scope = undefined
+    if (a.action === 'edit') { this.result = undefined; return this.list() }
+    if (this.result) throw Error()
+    if (a.action === 'find') return this.find(a)
+    if (a.action === 'review') {
+      const { ids, dates } = a
+      if (!Array.isArray(ids) || !ids.length || ids.length > 256 || new Set(ids).size !== ids.length ||
+          !ids.every(id => this.entries.some(e => e.meta.id === id))) throw Error()
+      const run = resolveDates(dates, this.now())
+      const { period, zone, from, through } = dates
+      if (run.from !== from || run.through !== through) return { error: 'changed' }
+      this.dates = { period, zone, from, through }
+      for (const { meta } of this.entries) meta.checked = ids.includes(meta.id)
+      this.scope = { grant: randomUUID(), dates: this.dates, ids, run }
+      return { grant: this.scope.grant }
+    }
+    if (a.action !== 'start' || !scope || scope.grant !== a.grant) throw Error()
+    const run = resolveDates(scope.dates, this.now())
+    if (run.from !== scope.run.from || run.through !== scope.run.through) return { error: 'changed' }
+    const selection = scope.ids.map(id => {
+      const { path, meta, reviewed } = this.entries.find(e => e.meta.id === id)!
+      return { path, source: meta.source, reviewed }
+    })
+    const task = this.current = new AbortController()
+    this.progress = { stage: 'checking', file: 1, total: selection.length }
+    void this.runner.start({ selection, run }, task.signal, p => { this.progress = p }).then(report => {
+      if (!task.signal.aborted) {
+        this.result = report.status === 'coverage' || report.status === 'interrupted' || report.status === 'unavailable'
+          ? { report } : { error: 'failed' }
+      }
+      this.progress = this.current = undefined
+    })
+    return { progress: this.progress }
+  }
+}
