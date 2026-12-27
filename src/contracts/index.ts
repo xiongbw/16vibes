@@ -76,13 +76,17 @@ export type FileResult = {
   coverage: Coverage
   reasons: Reason[]
 }
+export const axes = ['PV', 'CT', 'DB', 'SA'] as const
+export type Axis = typeof axes[number]
+export type Direction = { axis: 'PV'; pole: 'P' | 'V' } | { axis: 'CT'; pole: 'C' | 'T' }
+  | { axis: 'DB'; pole: 'D' | 'B' } | { axis: 'SA'; pole: 'S' | 'A' }
 export type BehaviorEvent = {
-  choice: number; refs: Ref[]; goal: number; independence: number
-  direction: { axis: 'PV'; pole: 'P' | 'V' } | { axis: 'CT'; pole: 'C' | 'T' }
-    | { axis: 'DB'; pole: 'D' | 'B' } | { axis: 'SA'; pole: 'S' | 'A' }
+  choice: number; refs: Ref[]; goals: number[]; independence: number
+  session?: number
+  direction: Direction
   grade: 'strong' | 'medium'
   day: string; basis: 'event' | 'write'; attribution: 'direct' | 'presumed'
-  reasons: Reason[]
+  reasons: ('reaffirmed' | 'uncertain_group' | 'shared' | 'write_fallback')[]
 }
 export type BatchResult = {
   type: 'batch_result'

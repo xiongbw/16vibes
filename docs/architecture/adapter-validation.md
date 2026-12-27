@@ -1,6 +1,6 @@
 # Offline adapter validation
 
-This internal prototype covers explicitly selected plain JSONL files. It has no history discovery, CLI, scoring engine, exports or network dependency. Run it only with invented inputs during development. [Source boundaries](overview.md) and the [contract](adapters.md) describe the intended downstream use.
+The readers cover explicitly selected plain JSONL files. The [offline CLI](../algorithm/report-validation.md) uses their coverage diagnostics. The readers have no automatic history discovery or network dependency. Run it only with invented inputs during development. [Source boundaries](overview.md) and the [contract](adapters.md) describe the intended downstream use.
 
 ## Reproduce
 
@@ -65,7 +65,7 @@ The [history tests](../../tests/integration/history.test.ts) check both withheld
 | Fourth answer unavailable | 14/14 | 28/32 | P?D?, V?B? |
 | Fourth alternatives unavailable | 16/16 | 30/32 | P?DS, V?BA |
 
-Each format matches 60 of 60 observable native candidates and 60 of 60 emitted candidates. Missing, extra and misattributed candidate counts are all zero in these controls. The test ledger retains 118 of 128 annotated choices per format. Each C and T direction retains 14/16, each other direction 15/16. The masks show the expected eligibility effect **assuming** reliable authorship, dates, independent goals and strong choices, using the [paired case assumptions](../algorithm/cases.md#paired-source-acceptance). They are not product scores or evidence of general language accuracy.
+Each format matches 60 of 60 observable native candidates and 60 of 60 emitted candidates. Missing, extra and misattributed candidate counts are all zero in these controls. The test ledger retains 118 of 128 annotated choices per format. Each C and T direction retains 14/16, each other direction 15/16. The masks show the expected eligibility effect **assuming** reliable authorship, dates, independent goals and strong choices, using the [paired case assumptions](../algorithm/cases.md#paired-source-acceptance). The test supplies those premises separately to the synthetic resolver and verifies the masks and weights with the scorer. The same 24 selections through the transcript report all yield zero evidence and `????`. These conditional masks provide no measure of language accuracy.
 
 The multilingual round-trip control preserves all 576 synthetic request bodies across 16 profiles, four goals, three language combinations and three envelopes. It checks text integrity only.
 

@@ -1,6 +1,6 @@
 # 16Vibes documentation
 
-The first transcript adapters have [offline synthetic tests](architecture/adapter-validation.md). Scoring and reports remain design specifications. There is no installable release yet.
+The first transcript adapters have [offline synthetic tests](architecture/adapter-validation.md). The [offline CLI and scoring prototype](algorithm/report-validation.md) produces synthetic reports and explains why selected transcript candidates remain unscored. There is no installable release yet.
 
 - [Glossary](../GLOSSARY.md) distinguishes sessions, goals, steps and behavior events.
 - [Architecture](architecture/overview.md) defines the initial input scope and explains how source records become a profile.

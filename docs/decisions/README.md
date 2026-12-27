@@ -223,3 +223,27 @@ Count complete user turns for confirmed rollback, including steers within the sa
 ## 0055 · Accepted · Validate plain transcripts first
 
 Keep the compression gate in decision 0039 closed for this implementation. Explicitly report missing compressed coverage. Maintain plain sibling precedence with no fallback until decoder memory, cumulative output and late failure behavior are independently verified.
+
+## 0056 · Accepted · Separate transcript coverage, semantic fixtures and recognition experiments
+
+The [current readers](../architecture/adapter-validation.md) cannot establish a human author. Even a clear sentence can be automated. Keep decision 0052 in force for all three profiles, with no CLI override. Use verified observations for coverage. Use explicit synthetic facts to exercise resolution, scoring and report generation. Test isolated expressions separately without sending answer keys to the recognizer. A complete demonstration cannot establish automatic profiling capability. See [validation](../algorithm/report-validation.md).
+
+## 0057 · Accepted · Divide shared choices and match independent support
+
+A single delegation covering several outcomes must conserve its weight. Divide it equally over distinct surviving goal groups before applying each cap. Count independent support using a maximum matching between goal groups and independent choice sources, both overall and per side. This avoids letting traversal order or multiple scopes supply extra witnesses. Uncertain related outcomes share a group until the boundary is resolved. See [scoring](../algorithm/scoring.md#from-events-to-a-score).
+
+## 0058 · Accepted · Preserve missing premises
+
+Source attribution, semantic validity and evidence strength answer different questions. Medium strength cannot repair uncertain authorship or meaning. Test timing and scope against explicit facts. Withhold disputed opening judgments. Keep an uncontested replacement when prior use or review remains unresolved. Record reasons and test both surviving choices and omissions. The [resolution contract](../algorithm/report-validation.md#resolution) identifies the assumptions supplied by the fixture.
+
+## 0059 · Accepted · Explain sensitivity without a confidence percentage
+
+Show weight, independent support and evidence dates. Report direction retention and lost eligibility separately. Removing a goal removes only its original allocation. Redistributing the weight could hide dependence on that goal. Omit a session check if provenance is incomplete. Keep 45% and 55% as the comparison baseline and evaluate 40% and 60% separately. Test bounded gaps outside the observed score. Treat a generic skip as unknown. See [examples](../algorithm/report-validation.md#checks).
+
+## 0060 · Accepted · Isolate demonstrations at the command boundary
+
+Accept built-in synthetic facts only in demo mode. Analysis accepts explicitly selected files and no annotations. Default to localized terminal output, with language-independent JSON on request. Write neither to disk by default. Hide percentages for insufficient axes in terminal prose. Keep exact nonzero-sample fractions with their state in JSON. Omit numerical shares for empty samples. See [CLI](../algorithm/report-validation.md#local-command).
+
+## 0061 · Accepted · Resolve established replacements before removing undated contributions
+
+An undated change cannot earn weight. Filtering it first can restore a superseded instruction. When synthetic facts establish the scope, sequence and replacement independently, resolve the change first and exclude undated contributions from the result. An inherited copy cannot replace an original. Withhold a brief judgment if disputed additions could change it. Preserve unrelated choices. See [date requirements](../algorithm/scoring.md#inputs-and-boundaries).

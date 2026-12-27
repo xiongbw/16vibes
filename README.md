@@ -8,7 +8,15 @@ What does the way you work with AI say about your coding style? 16Vibes is a pla
 
 ## Project status
 
-The first [offline adapters](docs/architecture/adapter-validation.md) are tested with synthetic transcripts. There is no installable release or scoring CLI yet. The commands, address and statistics in the [homepage concept](docs/design/homepage-en.png) and [Roast card](docs/design/roast-zh.png) are illustrative.
+The first [offline adapters](docs/architecture/adapter-validation.md) are tested with synthetic transcripts. A [local CLI](docs/algorithm/report-validation.md) scores built-in synthetic examples. Selected transcript files show coverage and missing evidence only. The current formats cannot verify who authored an input. There is no installable release yet. The commands, address and statistics in the [homepage concept](docs/design/homepage-en.png) and [Roast card](docs/design/roast-zh.png) are illustrative.
+
+Try a synthetic report from this checkout with cached dependencies.
+
+```sh
+pnpm install --offline --frozen-lockfile --ignore-scripts
+pnpm build
+node dist/src/cli.js demo complete --lang en
+```
 
 ## How it will work
 

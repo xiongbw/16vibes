@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { scan } from '../../src/reader/index.js'
+import { resolveFacts, type Fact } from '../../src/analysis/resolve.js'
+import { transcriptReport } from '../../src/report/index.js'
+import { score } from '../../src/scoring/index.js'
 import { paired } from '../expected/sessions.js'
 import { block, fixture, header, legacy, lines, page, pairedSession, profiles, project, run } from '../fixtures/sessions.js'
 
@@ -49,16 +52,42 @@ for (const format of profiles) {
       assert.equal(result.coverage.reasons.unlinked_view ?? 0,
         format !== 'claude-project' && ['opening','answer'].includes(loss) ? 1 : 0)
 
+      const report = transcriptReport(selected, run)
+      assert.equal(report.status, 'complete')
+      assert.deepEqual(report.evidence, [])
+      assert.equal(report.score.code, '????')
+
       // Test-only consequence of the annotations, conditional on authorship and
       // dates. Each of the four independent goals supplies at most one per axis.
       const weights = [0,0,0,0]
+      const facts: Fact[] = []
       for (const entry of observed) {
         const [file,row] = entry.split('/').map(Number)
         const axes = row === first ? [0,2] : file === 4 && loss === 'options' ? [3] : [1,3]
         for (const a of axes) weights[a]!++
+        assert.ok(file && row)
+        const add = (meaning: Fact['meaning']) => {
+          const choice = facts.length + 1
+          facts.push({ choice, ref: { file, row }, session: file, independence: choice,
+            scopes: [{ goal: file, scope: 1 }], origin: 'direct', grade: 'strong',
+            clock: { basis: 'event', day: file <= 2 ? '2026-01-10' : '2026-01-11' }, meaning })
+        }
+        if (row === first) {
+          add({ kind: 'opening', strategy: mirror ? 'trial' : 'compare', execution: 'before' })
+          add({ kind: 'brief', detail: mirror ? 'self_contained' : 'voluntary', execution: 'before' })
+        } else {
+          add({ kind: 'authority', owner: mirror ? 'user' : 'assistant',
+            viable: file !== 4 || loss !== 'options', priorUse: 'before' })
+          add({ kind: 'review', schedule: mirror ? 'final' : 'stages', divisible: true, handoff: 'before' })
+        }
       }
       assert.equal(weights.reduce((a,b) => a+b), retained)
       assert.equal(weights.map((w,i) => w === 4 ? (mirror ? 'VCBA' : 'PTDS')[i] : '?').join(''),mask)
+      const { evidence } = resolveFacts(facts)
+      const conditional = score(evidence)
+      assert.equal(evidence.length, retained)
+      assert.equal(conditional.code, mask)
+      assert.deepEqual(conditional.results.map(r => String(r.weight)), weights.map(String))
     }
   })
 }

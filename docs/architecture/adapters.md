@@ -11,8 +11,9 @@ Start with one pnpm package. Compile strict TypeScript to ESM with a project-loc
 | `src/contracts/` | Observation, verification, coverage and evidence types, with no platform imports |
 | `src/reader/` | Selected files, byte limits, record framing, file verification and optional bounded decoding |
 | `src/adapters/claude/`, `src/adapters/codex/` | Format recognition, structural validation, ordered fragments and native relationships |
-| `src/analysis/` | Planned for shared extraction. Use retained history from the adapters, attribute choices, group goals and grade evidence |
-| `src/scoring/` | Planned pure [scoring rules](../algorithm/scoring.md) over finalized evidence |
+| `src/analysis/` | [Candidate admission and synthetic fact resolution](../algorithm/report-validation.md#resolution). Automatic attribution and goal recognition remain unverified |
+| `src/scoring/` | Pure [scoring rules](../algorithm/scoring.md) over finalized evidence |
+| `src/cli.ts`, `src/report/` | Explicit local selections, isolated demonstrations, localized text and structured output |
 | `tests/fixtures/`, `tests/expected/` | Invented input generators and independently written expectations |
 | `tests/integration/` | Offline reader, adapter, cross-source, privacy and interruption tests |
 
@@ -38,7 +39,7 @@ Keep only the bounded state needed for verification and extraction. Defer access
 - Preserve the original event, original write, copy or unknown time basis with any available instant. A copy time cannot provide an evidence date.
 - Fragment kinds include text, structured answer, assistant output, tool call, tool result, generated context, summary, non-text boundary and unknown. Preserve position, origin cues and valid source spans. Do not flatten across boundaries.
 - The shared extractor records the basis for direct or presumed user attribution, known non-user origin or unresolved origin. Only attributable choices can proceed. Keep this basis separate from evidence strength. See [mixed messages](overview.md#mixed-messages-and-user-attribution).
-- A finalized behavior event carries a choice reference, contributing observation references, goal and independence information, axis, pole, grade, evidence date, date basis, attribution basis and reasons. Source adapters assign none of the personality labels.
+- A finalized behavior event carries a choice reference, contributing observation references, distinct surviving goal groups, an independent support source, optional session provenance, axis, pole, grade, evidence date, date basis, attribution basis and reasons. Source adapters assign none of the personality labels.
 
 ## Coverage and diagnostics
 

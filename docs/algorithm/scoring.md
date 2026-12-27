@@ -1,6 +1,6 @@
 # Scoring specification · v0.3 candidate
 
-16Vibes describes how a person worked with a coding assistant during a selected period. A profile makes no claim about skill, productivity, psychology or future behavior. This document defines the design target for contributors. There is no released scorer. The numerical settings are a baseline for testing and have no empirical calibration yet.
+16Vibes describes how a person worked with a coding assistant during a selected period. A profile makes no claim about skill, productivity, psychology or future behavior. This document defines the design target for contributors. An [offline prototype](report-validation.md) scores finalized synthetic evidence. There is no released scorer. The numerical settings are a baseline for testing and have no empirical calibration yet.
 
 [Profile key](profiles.md) · [Synthetic cases](cases.md) · [Decision records](../decisions/README.md)
 
@@ -15,6 +15,8 @@ Report actual coverage, skipped records and known gaps. For a repeatable run, fi
 Use the date when the original session observed the choice. Prefer a reliable original user event timestamp. When only a verified original write timestamp is available, use it and count these choices separately in coverage. Apply the same clock priority to interval selection and date counts. A later write cannot move a dated event into the window. Observation time alone cannot establish whether work had begun.
 
 Require a reliable evidence date in every mode, including all available history. If a missing or conflicting timestamp leaves the date unresolved, exclude that choice from weights, independent support and evidence dates. Report the loss separately. Neither the file's modification time nor the date of a replay can supply the original date. For a bounded interval, the choice must also be known to fall inside the selection.
+
+When scope, sequence and an explicit replacement are independently established, resolve the change before dropping undated contributions. An undated change cannot restore a superseded choice or strengthen an earlier one. An inherited copy is never a replacement. This rule requires the relationship to be known independently of the unreliable clock. A damaged row alone supplies no such relationship.
 
 Adapters preserve cues about authorship, order and source context. The shared extractor attributes choices and grades evidence. Scoring consumes that evidence without access to the filesystem, network, UI or a model. Keep parsing, scoring, base copy and rendering offline. No account, API key or telemetry is needed. Tags, achievements, Roast copy and optional agent commentary cannot change scores. Follow the [data handling requirements](../architecture/privacy.md), including consent and preview for any optional outgoing summary.
 
@@ -108,6 +110,8 @@ For each axis, count each user choice once. Keep the strongest evidence for dupl
 
 No pattern promotion follows from repetition alone. Fixture grades are explicit. Automated grading rules still need validation.
 
+For a shared choice divide its weight equally among the distinct surviving goal groups before capping. Count each source of independent support at most once and each goal group at most once. Use the maximum number of distinct goal–source pairs with no shared endpoint, first for all contributions and then separately for each pole. For example, one source supporting goals 1 and 2 and another supporting only goal 1 give two independent pairs. Repeated references alone add no support.
+
 For each goal sum the surviving left and right weights as `x` and `y`. Apply one shared cap per axis per goal, with no session cap.
 
 ```text
@@ -128,7 +132,7 @@ Two strong choices on opposite sides of a goal contribute 0.5 each. One medium o
 
 1. Require `E ≥ 4`, at least three independent goals with reliable evidence and at least two distinct dates with evidence for this axis. Otherwise return `INSUFFICIENT`. With zero evidence display no percentage.
 2. Compare the **unrounded** left share. At or above 55% select `LEFT`. At or below 45% select `RIGHT`. Strictly between them return `BALANCED`.
-3. A selected side needs reliable support from at least two independent goals. If it lacks that support, return `INSUFFICIENT`. Count distinct sources of support even when an event spans multiple goals.
+3. A selected side needs reliable support from at least two independent goals. If it lacks that support, return `INSUFFICIENT`. Use the same matching rule within the selected side.
 
 Retain the reason for every unresolved axis. Never round a score into a classification. Compare 40% and 60% as stricter cutoffs in evaluation only.
 
@@ -146,7 +150,7 @@ Show the group whenever the first two axes are directed. Thus `PC??` has a group
 
 ### Explain sensitivity separately
 
-Show evidence weight, supporting goals and dates alongside the tendency. For a directed result, remove each contributing goal in turn and recompute the unrounded direction using the same cutoffs. Report the fraction retaining the original direction. A change to balance counts as a change. Check minimum coverage on the full sample and report any loss of eligibility separately. Repeat by session where provenance permits. These checks do not veto the result or estimate long-term stability.
+Show evidence weight, supporting goals and dates alongside the tendency. For a directed result, remove each contributing goal in turn and recompute the unrounded direction using the same cutoffs. Report the fraction retaining the original direction. A change to balance counts as a change. Check minimum coverage on the full sample and report any loss of eligibility separately. Remove only the excluded goal’s allocated share. Leave all other allocations fixed. Repeat by session where provenance permits. These checks do not veto the result or estimate long-term stability.
 
 Candidate display bands, with each lower bound inclusive, are slight at 55%, clear at 65% and strong at 80%. After the coverage gates pass, evidence bands start at 4, 10 and 25 units. Retention below 80% is sensitive, from 80% moderately stable and from 95% stable. Do not claim stability when the check cannot be evaluated.
 
@@ -162,6 +166,6 @@ Keep the observed score and report state. Separately flag a direction that could
 
 This check asks about missing information. Removing an observed goal asks about dependence on that goal. Explain the two results separately. Hypothetical evidence never contributes to observed totals, dates, support, eligibility or profile selection. When the missing opportunity cannot be bounded or linked to an axis, report the gap and leave its effect unknown. A skipped row alone does not establish a missed choice.
 
-## Limits before implementation
+## Prototype limits
 
-The [first adapter tests](../architecture/adapter-validation.md) cover selected synthetic provenance, timing and continuity signals. Real-world coverage remains unknown. Define and version the rules for reliable dates, shared choices across goals, partially known handoff coverage and automated language recognition. Avoid guessing missing chronology or multiplying evidence. The [case suite](cases.md) specifies known inputs and expected outputs separately from language recognition.
+The [first adapter tests](../architecture/adapter-validation.md) cover selected synthetic provenance, timing and continuity signals. Real-world coverage remains unknown. The [prototype](report-validation.md) resolves shared choices and explicit timing facts. Automatic recognition of dates beyond the supported clocks, handoff scope, authorship and open-ended language remains unverified. Avoid guessing missing chronology or multiplying evidence. The [case suite](cases.md) specifies known inputs and expected outputs separately from language recognition.

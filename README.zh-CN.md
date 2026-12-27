@@ -8,7 +8,15 @@
 
 ## 项目状态
 
-首版[离线适配器](docs/architecture/adapter-validation.md)已使用合成会话测试，尚无可安装版本或评分命令行工具。[首页](docs/design/homepage-en.png)和[分享卡片](docs/design/roast-zh.png)中的命令、网址与数据仅供演示。
+首版[离线适配器](docs/architecture/adapter-validation.md)已使用合成会话测试，[本地命令行原型](docs/algorithm/report-validation.md)可以为内置合成案例评分。当前格式无法确认输入者身份，所选会话只展示覆盖情况和证据缺口。尚无可安装版本。[首页](docs/design/homepage-en.png)和[分享卡片](docs/design/roast-zh.png)中的命令、网址与数据仅供演示。
+
+在已缓存依赖的本地仓库中试跑合成报告。
+
+```sh
+pnpm install --offline --frozen-lockfile --ignore-scripts
+pnpm build
+node dist/src/cli.js demo complete --lang zh-CN
+```
 
 ## 使用体验
 
