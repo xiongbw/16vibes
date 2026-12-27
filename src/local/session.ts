@@ -8,13 +8,15 @@ import { coverageLimits, maxSelectionBytes } from '../reader/limits.js'
 import { resolveDates, type Dates } from './scope.js'
 
 export type Action =
-  | { action: 'find'; source: Source; kind: Location; recursive: boolean; terminal: boolean }
+  | { action: 'remove'; source: Source }
+  | { action: 'find'; replace?: boolean; source: Source; kind: Location; recursive: boolean; terminal: boolean }
   | { action: 'review'; ids: string[]; dates: Dates }
   | { action: 'start'; grant: string }
   | { action: 'status' | 'cancel' | 'home' | 'exit' | 'edit' | 'touch' | 'ping' }
 export type Reply = {
   files?: Candidate[]
   dates?: Dates
+  repeated?: number
   skipped?: number
   selected?: string[]
   grant?: string
@@ -48,7 +50,8 @@ export class Session {
     const { kind, source, recursive, terminal } = a
     if ((source !== 'claude' && source !== 'codex') || !['standard','files','folder'].includes(kind) ||
         typeof recursive !== 'boolean' || typeof terminal !== 'boolean' || (recursive && kind !== 'folder')) throw Error()
-    const route = source + kind + recursive
+    if (a.replace !== undefined && typeof a.replace !== 'boolean') throw Error()
+    const route = source + kind + recursive + !!a.replace
     if (terminal && this.fallback !== route) throw Error()
     this.fallback = ''
     const task = this.current = new AbortController()
@@ -62,20 +65,23 @@ export class Session {
       if (!paths.length) return { error: 'cancelled' }
       const found = await discover(source, kind, paths, recursive, task.signal)
       task.signal.throwIfAborted()
+      // Commit a replacement only after successful, nonempty discovery.
       const known = new Map(this.entries.map(e => [e.reviewed.identity, e]))
       const additions = found.entries.filter(e => !known.has(e.reviewed.identity))
-      if (this.entries.length + additions.length > 4096) return { error: 'limit' }
+      const retained = a.replace && additions.length ? [] : this.entries
+      if (retained.length + additions.length > 4096) return { error: 'limit' }
       // A direct pick can opt into an already listed backup, never change its adapter.
       const selected: string[] = []
-      if (kind === 'files') for (const entry of found.entries) {
+      if (!a.replace && kind === 'files') for (const entry of found.entries) {
         const prior = known.get(entry.reviewed.identity)
         if (prior?.meta.source === source && prior.path === entry.path) {
           prior.meta.checked = true
           selected.push(prior.meta.id)
         }
       }
-      this.entries.push(...additions)
+      this.entries = retained.concat(additions)
       return { ...this.list(), selected,
+        repeated: found.entries.length - additions.length - selected.length,
         skipped: found.skipped + found.entries.length - additions.length - selected.length }
     } catch (e) {
       return { error: task.signal.aborted ? 'cancelled' : e instanceof Error && e.message === 'limit' ? 'limit' : 'failed' }
@@ -95,6 +101,12 @@ export class Session {
     this.scope = undefined
     if (a.action === 'edit') { this.result = undefined; return this.list() }
     if (this.result) throw Error()
+    if (a.action === 'remove') {
+      if (a.source !== 'claude' && a.source !== 'codex') throw Error()
+      this.fallback = ''
+      this.entries = this.entries.filter(e => e.meta.source !== a.source)
+      return this.list()
+    }
     if (a.action === 'find') return this.find(a)
     if (a.action === 'review') {
       const { ids, dates } = a

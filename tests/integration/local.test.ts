@@ -212,3 +212,26 @@ test('review refuses oversized selections before granting access, even for short
     dates: { ...dates, period: '7', from: '2026-02-22' } }), { error: 'oversize' })
   assert.ok((await session.handle({ ...review, ids: ids.slice(1) })).grant)
 })
+
+test('combine, remove and replace sources without losing a selection on empty or cancelled discovery', async t => {
+  const { root, roots } = tree(t)
+  const session = new Session(roots, async () => [], () => run.asOf)
+  const original = (await session.handle(find)).files!
+  const replace = { ...find, source:'claude', replace:true } as const
+  assert.deepEqual((await session.handle(replace)).files, original)
+  assert.equal((await session.handle({ ...replace, kind:'files' })).error, 'cancelled')
+  assert.deepEqual((await session.handle({ action:'status' })).files, original)
+  const project = join(root,'project')
+  mkdirSync(project)
+  writeFileSync(join(project,thread + '.jsonl'), '')
+  const both = (await session.handle({ ...replace, replace:false })).files!
+  assert.deepEqual(both.map(f => f.source), ['codex','codex','claude'])
+  assert.equal((await session.handle(find)).repeated, 2)
+  const grant = await session.handle({ action:'review', ids:[original[0]!.id], dates })
+  assert.ok(grant.grant)
+  assert.deepEqual((await session.handle({ action:'remove', source:'claude' })).files,original)
+  await assert.rejects(session.handle({ action:'start', grant:grant.grant! }))
+  const replaced = (await session.handle(replace)).files!
+  assert.deepEqual(replaced.map(f => f.source), ['claude'])
+  await assert.rejects(session.handle({ action:'review', ids:[original[0]!.id], dates }))
+})
