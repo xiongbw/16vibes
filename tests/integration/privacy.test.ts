@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readdirSync, readFileSync, renameSync, symlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { scan } from '../../src/reader/index.js'
+import { scan, scanCoverage } from '../../src/reader/index.js'
 import { Token } from '../../src/reader/json.js'
 import { event, fixture, header, legacy, lines, marker, ordinary, profiles, run, view } from '../fixtures/sessions.js'
 
@@ -32,6 +32,7 @@ test('no excluded message string decoded even before a late timestamp or withdra
   assert.equal(batch.coverage.reasons.withdrawn,3)
   assert.equal(batch.coverage.reasons.outside_window,3)
   assert.deepEqual(text,['safe'])
+  assert.deepEqual(scanCoverage([file], { ...run, through:'2026-01-31' }, {}),batch)
   assert.equal(decoded,0)
   assert.deepEqual(readFileSync(file.path),before)
   assert.deepEqual(readdirSync(dirname(file.path)),[marker + '.jsonl'])

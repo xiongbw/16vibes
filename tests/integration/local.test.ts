@@ -198,7 +198,7 @@ test('worker receives review metadata and withholds replaced files even after ap
 test('review refuses oversized selections before granting access, even for short windows', async t => {
   const { roots, file, bucket } = tree(t)
   const other = join(bucket, 'extra.jsonl')
-  truncateSync(file, 128 * 1024 ** 2)
+  truncateSync(file, 1024 ** 3)
   writeFileSync(other, 'x')
   const session = new Session(roots, undefined, () => run.asOf)
   const { files } = await session.handle(find)

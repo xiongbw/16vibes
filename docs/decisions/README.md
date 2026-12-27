@@ -327,3 +327,15 @@ Use a tool-specific [native picker](../architecture/overview.md#manual-selection
 ## 0081 · Accepted · Check the two full scans before authorizing a browser run
 
 The [existing ceilings](../architecture/adapter-validation.md#safety-and-limitations) apply across tools. Both the initial scan and verification read the selected files in full. Check count and total size from metadata at [scope review](../architecture/overview.md#resource-limits) and on the service before issuing a grant. Let readers adjust the selection explicitly. Automatic batching could separate linked histories and change duplicate or rollback resolution. Distinguish runtime limits and discard partial results. Evaluate larger ceilings independently on synthetic workloads.
+
+## 0082 · Accepted · Separate report dates from file consent
+
+Keep [dates and file access](../architecture/overview.md#analysis-scope-and-consent) on one page. Ask for sources and dates first, show the scan footprint and allow manual changes before authorization. Date filtering acts on records after history resolution. Never discard a file based on its name or modification date.
+
+## 0083 · Accepted · Release independent histories within one coverage run
+
+Group authorized files by adapter source and thread established from contents. Keep every variant together until [history resolution](../architecture/overview.md#resource-limits). Release the rows after provisional aggregation. Preserve input references and withhold all aggregate results on interruption. This partition relies on current history rules. Keep ordered callbacks separate.
+
+## 0084 · Accepted · Increase experimental capacity for grouped coverage
+
+Following [synthetic capacity checks](../algorithm/report-validation.md#coverage-capacity), allow up to 1 GiB and 256 files in browser and CLI coverage, with two full scans sharing 2 GiB of reads. Keep 100,000 state units per group and cap total state work at 1,000,000. Keep structural protections and stricter ordered reader limits. Capacity does not change attribution or scoring eligibility.

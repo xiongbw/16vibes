@@ -4,7 +4,7 @@ import type { CoverageReport, Progress } from './coverage.js'
 import { discover, roots, type Candidate, type Entry, type Location } from './discovery.js'
 import { picker, type Picker } from './picker.js'
 import { AnalysisRunner } from './runner.js'
-import { defaults, maxSelectionBytes } from '../reader/limits.js'
+import { coverageLimits, maxSelectionBytes } from '../reader/limits.js'
 import { resolveDates, type Dates } from './scope.js'
 
 export type Action =
@@ -98,7 +98,7 @@ export class Session {
     if (a.action === 'find') return this.find(a)
     if (a.action === 'review') {
       const { ids, dates } = a
-      if (!Array.isArray(ids) || !ids.length || ids.length > defaults.files || new Set(ids).size !== ids.length ||
+      if (!Array.isArray(ids) || !ids.length || ids.length > coverageLimits.files || new Set(ids).size !== ids.length ||
           !ids.every(id => this.entries.some(e => e.meta.id === id))) throw Error()
       const selected = new Set(ids)
       const bytes = this.entries.reduce((sum, e) => sum + (selected.has(e.meta.id) ? e.reviewed.size : 0), 0)

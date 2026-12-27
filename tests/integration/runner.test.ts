@@ -12,8 +12,10 @@ test('worker stages reflect checks and verification without transmitting private
   const result = await new AnalysisRunner().start({ selection, run }, new AbortController().signal,
     p => progress.push(p))
   assert.deepEqual(progress, [
-    ...[1, 2, 3].flatMap(file => [{ stage: 'checking', file, total: 3 }, { stage: 'verifying', file, total: 3 }]),
-    { stage: 'resolving' }, { stage: 'evaluating' }, { stage: 'reporting' }
+    ...[1, 2, 3].map(file => ({ stage: 'checking', file, total: 3 })),
+    ...[1, 2, 3].flatMap(file => [{ stage: 'verifying', file, total: 3 },
+      { stage: 'resolving' }, { stage: 'evaluating' }]),
+    { stage: 'reporting' }
   ])
   assert.equal(result.status, 'coverage')
   const cli = transcriptReport(selection, run)
@@ -34,7 +36,7 @@ test('worker stages reflect checks and verification without transmitting private
 test('abort suppresses queued progress and results through worker exit, then allows a fresh run', async t => {
   const job = { selection: [fixture(t, 'legacy', lines(ordinary('legacy')))], run }
   const runner = new AnalysisRunner()
-  for (const stage of ['checking', 'reporting']) {
+  for (const stage of ['checking', 'verifying', 'resolving', 'evaluating', 'reporting']) {
     const controller = new AbortController()
     const seen: string[] = []
     const pending = runner.start(job, controller.signal, p => {

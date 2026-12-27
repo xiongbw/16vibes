@@ -33,7 +33,7 @@ After building, run `pnpm start`. The [launcher](../../src/local/launch.ts) star
 - **Check local coverage** opens a separate experimental flow. For development use invented transcripts only. Set `CLAUDE_CONFIG_DIR` and `CODEX_HOME` to absolute synthetic roots before using standard discovery. Claude checks one project directory level below `projects`. Codex checks `sessions/YYYY/MM/DD`. Choosing another tool adds a separate selection. No discovery runs on launch.
 - Alternatively pick files or a folder for the specified adapter. The [picker](../../src/local/picker.ts) uses macOS AppKit, Windows PowerShell with Windows Forms or Linux Python 3 with PyGObject and GTK 3 when available. No helper is installed automatically. If unavailable, choose the terminal fallback and type one absolute path without shell quoting. Repeat to add more files. Cancel with an empty line. A noninteractive terminal cannot supply a path.
 - Review names, counts, sizes and dates. Standard names and direct file picks start checked. Other eligible names require opt-in. Only an explicit request includes subfolders of a custom location. Discovery checks at most 20,000 entries and directory operations, 12 nested levels and 4,096 candidates. Narrow an oversized search. The reader accepts at most 256 selected files and enforces [resource limits](../architecture/overview.md#resource-limits).
-- The browser and service both check the combined selection against 128 MiB before authorization. Two complete scans share the 256 MiB cumulative read budget. Shorter date ranges still require both passes. Use **Largest first** within each group or **Uncheck all files** and select individual files. Verify that a one-byte excess blocks a grant, including across tools, and a smaller selection allows review again. Optional rereads and the retained state limit can still interrupt the run.
+- The browser and service both check the combined selection against 1 GiB before authorization. Two complete scans share the 2 GiB cumulative read budget. Shorter date ranges still require both passes. Expand **Review or change files** to use **Largest first** within each group or **Uncheck all files** and select individual files. Verify that a one-byte excess blocks a grant, including across tools, and a smaller selection allows review again. Optional rereads and the retained state limit can still interrupt the run.
 - **Start analysis** consumes one grant bound to the reviewed IDs and resolved dates. Only the service maps IDs to paths. Symlinks, multiply linked files, subagent transcripts and prompt histories are excluded. Recheck ancestors, file identity, size and timestamps before reading. A change since review, including an append, can require clearing the selection and finding the files again. The CLI retains its original append rules. A verified file may still contain no recognized rows. Ordinary transcripts cannot supply a personal profile. Do not substitute sample data.
 - Switch language without rescanning. **Save offline HTML** requires confirmation. A clean render includes only report data, bundled styles, inline artwork and a clipboard handler for visible examples. Keep dates, counts and preferences private. Clipboard access may depend on the browser. **Analyze again** returns to review. **Home** clears the selection and result. **End session** stops the service.
 
@@ -44,6 +44,30 @@ sandbox-exec -p '(version 1)(allow default)(deny network*)(allow network-bind ne
 ```
 
 For a browser check, use an isolated profile with external page requests blocked and synthetic roots only. Inspect desktop and narrow layouts. Cancel a save, then save each sample and a coverage result. Check the full files for markers, source names and credentials. End the service, disable networking and reopen each file. Expand the evidence and verify any copy action with a mock clipboard. These flows were exercised in headless Chrome on macOS. Native panel configuration and synthetic URL conversion were checked separately on macOS. Interactive system dialogs, Windows reparse point behavior, Linux desktop availability and other browsers still require platform validation.
+
+## Coverage capacity
+
+The browser worker and CLI use the same [grouped scan](../../src/reader/index.ts). Only per-file aggregation can run in group order. The original ordered callback API keeps its smaller [experimental limits](../architecture/adapter-validation.md#safety-and-limitations). The grouped reader caps each history at 100,000 state units and the complete run at 1,000,000. Inventory independently bounds work to 100,000 units per file and 1,000,000 overall, charging each line and any projected header details. Both passes and all span reads charge one cumulative byte budget. At exactly 1 GiB, any additional span read exceeds the budget. No work or byte allowance is replenished by finishing a group. Any limit interruption withholds the report.
+
+[Grouped regression tests](../../tests/integration/grouped.test.ts) compare observations with ordered delivery for interleaved histories, late Claude identifiers, rollbacks outside the time window and reversed selections. They cover same-size rewrites, dense related and independent files, budget exhaustion after an earlier group and date-dependent span reads.
+
+Run the optional [synthetic worker workloads](../../tests/capacity.ts) in fresh processes after building. Allow at least 1.25 GiB of free temporary space plus filesystem overhead. Each run creates and removes its own files. No paths are accepted.
+
+```sh
+node dist/tests/capacity.js dense
+node dist/tests/capacity.js medium
+node dist/tests/capacity.js gib
+node dist/tests/capacity.js larger
+```
+
+| Input | Files | Expected worker outcome |
+| --- | ---: | --- |
+| 12 MiB, many small records | 60 | Coverage |
+| 401.67 MiB | 137 | Cancellation during verification, then coverage on a fresh run |
+| 1 GiB | 200 | Coverage with no optional span reads |
+| 1.25 GiB | 200 | Read limit, no partial coverage |
+
+The last case calls the internal worker directly to test the guard. Browser preflight refuses this size before any file content is read. Successful runs check the exact candidate, duplicate, withdrawal and outside-window counts with a far-apart copy. These are generated Codex legacy workloads with controlled density. Worker wall time excludes file creation. Peak resident memory includes the Node process, fixture generation and worker. Neither number is a guarantee for other hardware, transcript shapes or platforms. This experiment does not measure personal attribution, automatic behavior recognition or large-scale scoring.
 
 ## Resolution
 
@@ -63,7 +87,7 @@ For example, group seven independent review choices into three sessions on separ
 
 The internal [runner](../../src/local/runner.ts) takes a service-owned selection and run parameters. Its caller must enforce scope and consent before starting work. It exposes no HTTP endpoints. The [coverage projection](../../src/local/coverage.ts) sends structured counts, diagnostic categories, dates and run-local file references. An interrupted run returns its reason, suggested action and selection and attempt counts only.
 
-[Worker tests](../../tests/integration/runner.test.ts) compare all three synthetic transcript formats with the CLI, including same-day candidates and damaged tails. They check progress order, privacy markers, cancellation on the first check and at the reporting stage, single-job exclusion, restart, skipped files, run limits and failure handling. These checks do not establish browser authorization or UI behavior.
+[Worker tests](../../tests/integration/runner.test.ts) compare all three synthetic transcript formats with the CLI, including same-day candidates and damaged tails. They check progress order, privacy markers, cancellation at every processing stage, single-job exclusion, restart, skipped files, run limits and failure handling. These checks do not establish browser authorization or UI behavior.
 
 ## Checks
 

@@ -56,14 +56,53 @@ function skip({ path, source }: Selection, selected: Set<string>, seen: Set<stri
   if (!name.endsWith('.jsonl')) return 'out_of_scope'
 }
 
+function reject(result: FileResult, e: unknown, failure: Reason) {
+  if (e instanceof Stop) throw e
+  if (!(e instanceof Gap) && !(e instanceof Error && 'code' in e)) throw e
+  result.status = 'rejected'
+  result.verification = 'failed'
+  result.reasons.push(e instanceof Gap ? e.reason : failure)
+}
+
+// First pass for aggregate reports only. Let the adapter establish the thread,
+// including late Claude headers. No file names, timestamps or text heuristics.
+function inventory(p: Pending, input: Input, budget: Budget, probe: Budget) {
+  const adapter = input.source === 'claude' ? new Claude() : new Codex()
+  let line = 0
+  try {
+    p.extent = new Extent(input.path, budget, input.reviewed)
+    p.extent.scan((bytes, offset) => {
+      line++
+      if (adapter.thread || (line > 1 && adapter instanceof Codex)) {
+        probe.charge(1)
+        return
+      }
+      const row = new Row(p.result.file, line, input.source, adapter.profile, offset, bytes?.length ?? 0, probe)
+      if (!bytes) return
+      try {
+        const data = fields(parse(bytes, budget.limits))
+        if (data) adapter.read(row, data, bytes)
+      } catch (e) {
+        if (!(e instanceof Gap)) throw e
+      }
+    })
+    p.thread = adapter.thread
+  } catch (e) {
+    reject(p.result, e, 'unreadable')
+  }
+  probe.releaseGroup()
+}
+
 function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: number) {
   const { result, rows } = p
   const adapter = input.source === 'claude' ? new Claude() : new Codex()
   result.profile = adapter.profile
-  let failure: Reason = 'unreadable'
+  const indexed = !!p.extent
+  const expected = p.thread
+  let failure: Reason = indexed ? 'verification_failed' : 'unreadable'
   try {
-    p.extent = new Extent(input.path, budget, input.reviewed)
-    p.extent.scan((bytes, offset, tail) => {
+    p.extent ??= new Extent(input.path, budget, input.reviewed)
+    let appended = p.extent.scan((bytes, offset, tail) => {
       const r = new Row(result.file, rows.length + 1, input.source, adapter.profile, offset, bytes?.length ?? 0, budget)
       try {
         if (!bytes) throw new Gap('size_limit')
@@ -78,26 +117,27 @@ function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: num
         }
         adapter.read(r, data, bytes)
         result.profile = adapter.profile
-        p.thread = adapter.thread
       } catch (e) {
         if (!(e instanceof Gap)) throw e
         invalid(r.o, tail && ['invalid_json','invalid_utf8'].includes(e.reason) ? 'unparsed_tail' : e.reason)
       }
       rows.push(r)
     })
+    p.thread = adapter.thread
     if (adapter instanceof Codex) adapter.finish(rows)
-    failure = 'verification_failed'
-    hooks.progress?.({ stage: 'verifying', file: result.file, total })
-    hooks.beforeVerify?.(result.file)
-    result.verification = p.extent.scan() ? 'appended' : 'matched'
+    if (indexed) {
+      if (expected !== adapter.thread) throw Error('inconsistent_thread')
+    } else {
+      failure = 'verification_failed'
+      hooks.progress?.({ stage: 'verifying', file: result.file, total })
+      hooks.beforeVerify?.(result.file)
+      appended = p.extent.scan()
+    }
+    result.verification = appended ? 'appended' : 'matched'
     result.status = 'verified'
     if (!rows.length) result.reasons.push('empty_file')
   } catch (e) {
-    if (e instanceof Stop) throw e
-    if (!(e instanceof Gap) && !(e instanceof Error && 'code' in e)) throw e
-    result.status = 'rejected'
-    result.verification = 'failed'
-    result.reasons.push(e instanceof Gap ? e.reason : failure)
+    reject(result, e, failure)
   }
 }
 
@@ -129,15 +169,59 @@ function deliver(p: Pending, inside: ReturnType<typeof calendar>, hooks: Hooks) 
   }
 }
 
+function finishGroup(group: Pending[], asOf: number, inside: ReturnType<typeof calendar>, hooks: Hooks, coverage: Coverage) {
+  const verified = group.filter(p => p.result.status === 'verified')
+  if (verified.length) {
+    hooks.progress?.({ stage: 'resolving' })
+    resolve(verified, asOf)
+    hooks.progress?.({ stage: 'evaluating' })
+  }
+  for (const p of verified) {
+    try {
+      deliver(p, inside, hooks)
+    } catch (e) {
+      if (!(e instanceof Gap)) throw e
+      p.result.status = 'rejected'
+      p.result.verification = 'failed'
+      p.result.reasons.push(e.reason)
+      // A late change after cross-file resolution can invalidate a previously
+      // delivered common prefix. Never commit a partial interpretation.
+      if (verified.some(other => other !== p && other.thread === p.thread &&
+          other.result.source === p.result.source)) throw e
+    }
+  }
+  for (const p of group) {
+    for (const { o } of p.rows) {
+      count(p.result.coverage, o)
+      if (p.result.status === 'verified') count(coverage, o)
+    }
+    p.rows = []
+  }
+}
+
 // The batch is the sole commit point. Consumers must discard provisional callbacks
 // on interruption. M2 normalizes observations only and emits no behavior events.
 export function scan(selection: readonly Input[], run: Run, hooks: Hooks = {}): BatchResult {
+  return batch(selection, run, hooks, false)
+}
+
+// Only commutative per-file reductions may observe groups out of selection order.
+// Keep the ordered observation/text API above for consumers that need row order.
+export function scanCoverage(selection: readonly Input[], run: Run, hooks: Omit<Hooks, 'text'>): BatchResult {
+  return batch(selection, run, hooks, true)
+}
+
+function batch(selection: readonly Input[], run: Run, hooks: Hooks, grouped: boolean): BatchResult {
   const files: Pending[] = []
   const base = { type: 'batch_result' as const, selected: selection.length, files: [] as FileResult[], coverage: empty() }
   let limit: RunLimit | undefined
   let stopped: 'run_limit' | 'incomplete_verification' | undefined
   try {
-    const budget = new Budget(run.limits)
+    const budget = new Budget(run.limits, grouped)
+    // Count inventory work separately so even streams of malformed rows are
+    // bounded. All actual reads (including inventory) use the same budget.
+    const probe = new Budget(run.limits, grouped)
+    const groups = new Map<string, Pending[]>()
     if (selection.length > budget.limits.files) throw new Stop('files')
     if (!selection.every(s => (s.source === 'codex' || s.source === 'claude') &&
         typeof s.path === 'string' && s.path.length > 0)) throw new Error('invalid_selection')
@@ -154,30 +238,32 @@ export function scan(selection: readonly Input[], run: Run, hooks: Hooks = {}): 
       hooks.progress?.({ stage: 'checking', file: result.file, total: inputs.length })
       const reason = skip(input, selected, seen)
       if (reason) result.reasons.push(reason)
-      else read(p, input, budget, hooks, inputs.length)
-    }
-    const verified = files.filter(p => p.result.status === 'verified')
-    if (verified.length) {
-      hooks.progress?.({ stage: 'resolving' })
-      resolve(verified, asOf)
-      hooks.progress?.({ stage: 'evaluating' })
-    }
-    for (const p of verified) {
-      try {
-        deliver(p, inside, hooks)
-      } catch (e) {
-        if (!(e instanceof Gap)) throw e
-        p.result.status = 'rejected'
-        p.result.verification = 'failed'
-        p.result.reasons.push(e.reason)
-        // A late change after cross-file resolution can invalidate a previously
-        // delivered common prefix. Never commit a partial interpretation.
-        if (verified.some(other => other !== p && other.thread === p.thread &&
-            other.result.source === p.result.source)) throw e
+      else if (!grouped) read(p, input, budget, hooks, inputs.length)
+      else {
+        inventory(p, input, budget, probe)
+        if (result.status === 'rejected') continue
+        const key = p.thread ? input.source + ':' + p.thread : 'unknown:' + result.file
+        const members = groups.get(key) ?? []
+        members.push(p)
+        groups.set(key, members)
       }
+    }
+    let position = 0
+    const total = Array.from(groups.values()).reduce((n,group) => n + group.length, 0)
+    for (const group of grouped ? groups.values() : [files]) {
+      if (grouped) {
+        for (const p of group) {
+          hooks.progress?.({ stage: 'verifying', file: ++position, total })
+          hooks.beforeVerify?.(p.result.file)
+          read(p, inputs[p.result.file - 1]!, budget, hooks, total)
+        }
+      }
+      finishGroup(group, asOf, inside, hooks, base.coverage)
+      budget.releaseGroup()
     }
   } catch (e) {
     if (e instanceof Stop) limit = e.limit
+    base.coverage = empty()
     stopped = e instanceof Stop ? 'run_limit' : 'incomplete_verification'
   }
   for (const { result, rows } of files) {
@@ -186,10 +272,7 @@ export function scan(selection: readonly Input[], run: Run, hooks: Hooks = {}): 
       result.verification = 'failed'
       result.reasons.push(stopped ?? 'incomplete_verification')
     }
-    for (const { o } of rows) {
-      count(result.coverage, o)
-      if (!stopped && result.status === 'verified') count(base.coverage, o)
-    }
+    for (const { o } of rows) count(result.coverage, o)
     base.files.push(result)
   }
   if (stopped) return { ...base, status: 'interrupted', reason: stopped, ...(limit && { limit }),

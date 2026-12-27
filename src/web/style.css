@@ -86,6 +86,13 @@ details:last-child{padding-bottom:0}
 .working svg{height:260px}
 .warn{position:fixed;top:15px;left:50%;transform:translateX(-50%);z-index:4;background:#ffdd86}
 .scope{max-width:860px}
+.scope .actions{margin:15px 0}
+.scope .eyebrow{margin-top:24px}
+.scope section>.eyebrow{margin-top:0}
+.selection{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 18px;margin:10px 0}
+.selection strong{font-size:1.22rem}
+.advanced{border-block:1px solid var(--line)}
+.advanced[open]>summary{margin-bottom:12px}
 .scope-limit,.scope-blocked{display:flex;align-items:center;gap:12px;color:#94231e;margin-top:16px}
 .scope-limit{background:#fff0ea;border:2px solid #c73c30;border-radius:14px;padding:16px;font-size:.93rem}
 .scope-limit span{flex:none;align-self:flex-start;display:grid;place-items:center;background:#b62e24;color:white;border-radius:50%;width:30px;height:30px;font-weight:850;font-size:1.2rem;line-height:1}

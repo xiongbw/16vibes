@@ -3,7 +3,7 @@ import { type BigIntStats, constants, openSync, fstatSync, lstatSync, readSync, 
 import { createHash } from 'node:crypto'
 import type { Limits, RunLimit } from '../contracts/index.js'
 import { Gap } from './json.js'
-import { defaults } from './limits.js'
+import { defaults, coverageLimits } from './limits.js'
 export { defaults }
 
 export class Stop extends Error {
@@ -13,15 +13,20 @@ export class Budget {
   readonly limits: Limits
   private bytes = 0
   private units = 0
-  constructor(options: Partial<Limits> = {}) {
-    this.limits = { ...defaults, ...options }
+  private retained = 0
+  constructor(options: Partial<Limits> = {}, grouped = false) {
+    const ceiling = grouped ? coverageLimits : defaults
+    this.limits = { ...ceiling, ...options }
     for (const k of Object.keys(defaults) as (keyof Limits)[]) {
       const n = this.limits[k]
-      if (!Number.isSafeInteger(n) || n < 1 || n > defaults[k]) throw new Stop()
+      if (!Number.isSafeInteger(n) || n < 1 || n > ceiling[k]) throw new Stop()
     }
   }
   charge(n: number) {
-    if ((this.units += n) > this.limits.units) throw new Stop('units')
+    if ((this.units += n) > this.limits.units || (this.retained += n) > defaults.units) throw new Stop('units')
+  }
+  releaseGroup() {
+    this.retained = 0
   }
   read(fd: number, buffer: Buffer, size: number, offset: number) {
     if ((this.bytes += size) > this.limits.readBytes) throw new Stop('readBytes')
@@ -93,7 +98,8 @@ export class Extent {
       }
       if (used) emit(true)
       const sum = hash.digest('hex')
-      if (accept) this.hash = sum
+      // The verification pass may also project records. It cannot replace the first digest.
+      if (accept && !this.hash) this.hash = sum
       else if (sum !== this.hash) throw new Gap('file_changed')
       return this.check(lstatSync(this.path, { bigint: true }))
     })

@@ -93,11 +93,16 @@ test('scope disables analysis for excessive bytes or count, including a one-byte
       return renderToStaticMarkup(createElement(Scope, { lang, initial: { files },
         request: async () => assert.fail(), advance: () => assert.fail() }))
     }
-    const max = 128 * 1024 ** 2
+    const max = 1024 ** 3
     const disabled = /<button disabled="" class="primary"/
     assert.doesNotMatch(render([max]), disabled)
     assert.doesNotMatch(render([max]), /scope-limit/)
     const t = words(lang)
+    const summary = render([Math.round(401.67 * 1024 ** 2)])
+    assert.ok(summary.indexOf(t.periodTitle) < summary.indexOf(t.scope))
+    assert.ok(summary.includes(t.periodHint) && summary.includes(t.advanced))
+    assert.ok(summary.includes('401.67 MiB') && summary.includes('1 GiB'))
+    assert.doesNotMatch(summary, disabled)
     const checkLimit = (sizes: number[], ...excess: string[]) => {
       const body = render(sizes)
       assert.match(body, disabled)
@@ -108,7 +113,7 @@ test('scope disables analysis for excessive bytes or count, including a one-byte
       assert.equal(body.match(/role="alert"/g)?.length, 1)
     }
     checkLimit([max, 1], '1 B')
-    checkLimit([400 * 1024 ** 2], '272 MiB')
+    checkLimit([max + 272 * 1024 ** 2], '272 MiB')
     assert.doesNotMatch(render(Array(256).fill(1)), disabled)
     checkLimit(Array(257).fill(1), '1 ' + t.file)
     checkLimit([max,...Array(256).fill(1)], '256 B', '1 ' + t.file)

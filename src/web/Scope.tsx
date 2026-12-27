@@ -4,7 +4,7 @@ import type { Language } from '../report/copy.js'
 import type { Candidate } from '../local/discovery.js'
 import type { Action, Reply } from '../local/session.js'
 import { periods, resolveDates, type Dates } from '../local/scope.js'
-import { defaults, maxSelectionBytes } from '../reader/limits.js'
+import { coverageLimits, maxSelectionBytes } from '../reader/limits.js'
 import { words } from './words.js'
 
 type Props = { lang: Language; initial: Reply; request: (a: Action) => Promise<Reply>; advance: (r: Reply) => void }
@@ -28,15 +28,17 @@ export function Scope({ lang, initial, request, advance }: Props) {
   const [largest, sortBySize] = useState(false)
   const [starting, lock] = useState(false)
   const limitAlert = useRef<HTMLDivElement>(null)
+  const advanced = useRef<HTMLDetailsElement>(null)
   const range = span(dates)
   const checked = files.filter(f => f.checked)
   const bytes = checked.reduce((a,f) => a + f.bytes,0)
   const extraBytes = bytes - maxSelectionBytes
-  const extraFiles = checked.length - defaults.files
+  const extraFiles = checked.length - coverageLimits.files
   const overLimit = extraFiles > 0 || extraBytes > 0
   const blocked = !checked.length || overLimit || !range
   const numbers = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 })
   function size(n: number) {
+    if (n === 1024 ** 3) return '1 GiB'
     if (n < 1024) return n + ' B'
     if (n < 1024 ** 2) return numbers.format(n / 1024) + ' KiB'
     const rounded = numbers.format(n / 1024 ** 2)
@@ -94,32 +96,7 @@ export function Scope({ lang, initial, request, advance }: Props) {
     {warning && <p className="notice" role="alert">{t[warning]}</p>}
     {skipped > 0 && <small>{t.skippedFiles} {skipped}</small>}
     {files.length > 0 && <fieldset disabled={starting || finding}>
-      <div className="eyebrow">02 · {t.scope}</div>
-      <h2 aria-live="polite">{t.eligible} {checked.length} / {files.length} · {size(bytes)}</h2>
-      <b>{t.perRun} {defaults.files} {t.filesMax} · {size(maxSelectionBytes)}</b>
-      <small>{t.budgetNote}</small>
-      {overLimit && <div className="scope-limit" role="alert" ref={limitAlert} tabIndex={-1}>
-        <span aria-hidden="true">!</span>
-        <div><strong>{excess}</strong>{t.reduce}</div>
-      </div>}
-      <div className="actions">
-        <button onClick={() => sortBySize(!largest)}>{largest ? t.original : t.largest}</button>
-        <button disabled={!checked.length} onClick={() => toggle(files,false)}>{t.deselect}</button>
-      </div>
-      {(['claude','codex'] as const).flatMap(s => [true,false].map(standard => {
-        const rows = files.filter(f => f.source === s && f.standard === standard)
-        if (!rows.length) return null
-        const position = new Map(rows.map((f,i) => [f.id, i + 1]))
-        if (largest) rows.sort((a,b) => b.bytes - a.bytes)
-        const n = rows.filter(f => f.checked).length
-        return <details key={s+standard}><summary>{tool(s)} · {standard ? t.standard : t.unchecked} · {n}/{rows.length} · {size(rows.reduce((a,f) => a + (f.checked ? f.bytes : 0),0))}</summary>
-          <button onClick={() => toggle(rows,n !== rows.length)}>{n === rows.length ? t.uncheck : t.check}</button>
-          <div className="list">{rows.map(f => <label key={f.id}>
-            <input type="checkbox" checked={f.checked} onChange={e => toggle([f],e.target.checked)}/>
-            <span>#{position.get(f.id)}　<bdi>{f.name}</bdi>{f.bytes > maxSelectionBytes && <small>{t.tooLarge}</small>}</span>
-            <strong title={f.bytes.toLocaleString(lang) + ' B'}>{size(f.bytes)}</strong>
-          </label>)}</div></details>
-      }))}
+      <div className="eyebrow">02 · {t.periodTitle}</div>
       <div className="actions">
         <label>{t.dateLabel}<select value={dates.period} onChange={e => update({ ...dates, period: e.target.value as Dates['period'],
           from: range?.from === 'all' ? '' : range?.from ?? dates.from, through: range?.through ?? dates.through })}>
@@ -129,12 +106,47 @@ export function Scope({ lang, initial, request, advance }: Props) {
       </div>
       {dates.period === 'custom' && <div className="actions">{(['from','through'] as const).map(k =>
         <label key={k}>{k === 'from' ? t.start : t.end}<input type="date" value={dates[k]} onChange={e => update({ ...dates, [k]: e.target.value })}/></label>)}</div>}
-      <p><b>{range ? (range.from === 'all' ? t.all : range.from) + ' — ' + range.through : t.invalid}</b></p>
+      <p aria-live="polite"><b>{range ? (range.from === 'all' ? t.all : range.from) + ' — ' + range.through : t.invalid}</b></p>
+      <small>{t.periodHint}</small>
+      <div className="eyebrow">03 · {t.scope}</div>
+      <div className="selection">
+        <strong aria-live="polite">{t.eligible} {checked.length} / {files.length} · {size(bytes)}</strong>
+        <small>{(['claude','codex'] as const).filter(s => files.some(f => f.source === s))
+          .map(s => tool(s) + ' × ' + checked.filter(f => f.source === s).length).join(' · ')}</small>
+      </div>
+      <small>{t.perRun} {coverageLimits.files} {t.filesMax} · {size(maxSelectionBytes)}　{t.budgetNote}</small>
+      {!checked.length && <p role="status">{t.chooseOne}</p>}
+      {overLimit && <div className="scope-limit" role="alert" ref={limitAlert} tabIndex={-1}>
+        <span aria-hidden="true">!</span>
+        <div><strong>{excess}</strong>{t.reduce}</div>
+      </div>}
+      <details className="advanced" ref={advanced}>
+        <summary>{t.advanced}</summary>
+        <div className="actions">
+          <button onClick={() => sortBySize(!largest)}>{largest ? t.original : t.largest}</button>
+          <button disabled={!checked.length} onClick={() => toggle(files,false)}>{t.deselect}</button>
+        </div>
+        {(['claude','codex'] as const).flatMap(s => [true,false].map(standard => {
+          const rows = files.filter(f => f.source === s && f.standard === standard)
+          if (!rows.length) return null
+          const position = new Map(rows.map((f,i) => [f.id, i + 1]))
+          if (largest) rows.sort((a,b) => b.bytes - a.bytes)
+          const n = rows.filter(f => f.checked).length
+          return <details key={s+standard}><summary>{tool(s)} · {standard ? t.standard : t.unchecked} · {n}/{rows.length} · {size(rows.reduce((a,f) => a + (f.checked ? f.bytes : 0),0))}</summary>
+            <button onClick={() => toggle(rows,n !== rows.length)}>{n === rows.length ? t.uncheck : t.check}</button>
+            <div className="list">{rows.map(f => <label key={f.id}>
+              <input type="checkbox" checked={f.checked} onChange={e => toggle([f],e.target.checked)}/>
+              <span>#{position.get(f.id)}　<bdi>{f.name}</bdi>{f.bytes > maxSelectionBytes && <small>{t.tooLarge}</small>}</span>
+              <strong title={f.bytes.toLocaleString(lang) + ' B'}>{size(f.bytes)}</strong>
+            </label>)}</div></details>
+        }))}
+      </details>
       <p>{t.safe} {t.scopeNote}</p><p className="notice">{t.experiment}</p>
       {warning && <p role="alert">{t[warning]}</p>}
       {overLimit && <div className="scope-blocked">
         <strong id="scope-limit-reason">{t.cannotStart} · {excess}</strong>
         <button onClick={() => {
+          if (advanced.current) advanced.current.open = true
           limitAlert.current?.focus({ preventScroll: true })
           limitAlert.current?.scrollIntoView({ block: 'center' })
         }}>{t.adjustFiles} ↑</button>

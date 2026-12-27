@@ -1,5 +1,5 @@
 import type { Run, Selection } from '../contracts/index.js'
-import { scan, type ScanProgress } from '../reader/index.js'
+import { scanCoverage, type ScanProgress } from '../reader/index.js'
 import { sourceAdmission } from './admission.js'
 
 function coverage() {
@@ -11,7 +11,7 @@ export function analyze(selection: readonly Selection[], run: Run, progress?: (p
   const provisional = new Map<number, ReturnType<typeof coverage>>()
   // No authorized positive attribution path in these profiles. Structural
   // diagnostics require no text hook, and never collect the transcript.
-  const batch = scan(selection, run, {
+  const batch = scanCoverage(selection, run, {
     progress,
     observation(o) {
       const c = provisional.get(o.file) ?? coverage()

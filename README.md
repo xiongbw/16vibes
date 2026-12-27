@@ -22,7 +22,9 @@ After building, **`pnpm start`** opens your local browser. Choose **Explore a sa
 
 **Check local coverage** is experimental. Choose a tool, then find or select files. Only **Start analysis** reads checked files. Confirm each run separately. Develop and test with synthetic data only. Keep the terminal launch link and personal reports private. Choose **End session** or press Ctrl+C to exit.
 
-A browser run accepts up to 256 files totaling at most 128 MiB. Each file needs two full scans, even for a shorter period. Use **Largest first** to find large files or **Uncheck all files** and pick a few. Additional checks or many records can still interrupt a run.
+Choose the report dates, then confirm which files the app may read. A conversation can span several days. Changing dates filters records in the report and keeps the same files selected. Expand **Review or change files** to adjust the selection.
+
+Browser and CLI coverage analysis support up to 256 files and 1 GiB of input experimentally. Two full scans share a 2 GiB read budget. Extra checks or a dense history can still interrupt analysis. See the [synthetic capacity checks](docs/algorithm/report-validation.md#coverage-capacity).
 
 The terminal version remains available via `node dist/src/cli.js demo complete --lang en`. See the [browser workflow and checks](docs/algorithm/report-validation.md#browser-workflow).
 
