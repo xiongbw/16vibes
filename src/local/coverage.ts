@@ -24,8 +24,8 @@ export function coverageReport({ selection, run }: Job, progress: (p: Progress) 
   if (!batch.observations.length) return { status: 'unavailable' as const, files }
   progress({ stage: 'reporting' })
   const observations = batch.observations.map(({ file, candidates, unknownAuthor, unresolvedDay,
-    writeFallback, unresolvedAnswerFragments, days }) => ({
-    file, candidates, unknownAuthor, unresolvedDay, writeFallback, unresolvedAnswerFragments, days
+    writeFallback, unresolvedAnswerFragments, starts, days }) => ({
+    file, candidates, unknownAuthor, unresolvedDay, writeFallback, unresolvedAnswerFragments, starts, days
   }))
   const days = [...new Set(observations.flatMap(o => o.days))].sort()
   const candidates = observations.reduce((n, o) => n + o.candidates, 0)

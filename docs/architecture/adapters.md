@@ -67,3 +67,9 @@ Generate temporary JSONL during tests and clean it up after each run. Keep the r
 | Codex paginated rollout | Recognized metadata and completed user item with ordered blocks | Non-text boundary, conflicting item identity, missing original, malformed tail |
 
 For every profile include a verified complete last row without a newline, a failing file verification and an interrupted batch. Assert exact references, dispositions, retained fragments, order, time basis, reasons and terminal counts. Repeat with synthetic sensitive markers and check diagnostics for leaks. Run the [paired controls](../algorithm/cases.md#paired-source-acceptance) independently of format-specific assertions.
+
+### Codex start diagnostics
+
+For supported Codex profiles, project optional [turn attribution](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/protocol/src/turn_input.rs#L131-L153) on task_started and turn_started records only. Match the nested turn ID against the outer ID before interpreting the trigger. Count exec, scheduled heartbeat, other trigger, missing attribution, unset trigger, conflicting ID and unreadable projection separately. An ill-shaped or over-budget field used by this projection leaves the underlying start intact. Parent or initiating-agent presence is an overlapping count. Never export native IDs, agent paths or arbitrary trigger strings.
+
+Count dated, in-window retained starts per verified file after history resolution. Skip uncertain order and ambiguous history. The unit is a start record, independent of input count. No start means no signal. [Steering](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/app-server-protocol/src/protocol/v2/turn.rs#L180-L193) can add input without changing the original trigger. Keep candidate selection, exclusions, author admission and scoring independent of these diagnostics.

@@ -1,5 +1,5 @@
 import type { Language } from '../report/copy.js'
-import { label } from '../report/copy.js'
+import { label, startSummary } from '../report/copy.js'
 import type { demoReport } from '../report/example.js'
 import type { CoverageReport } from '../local/coverage.js'
 import type { Fraction } from '../scoring/fraction.js'
@@ -243,8 +243,12 @@ export function Coverage({ data, lang, edit }: L & { data: CoverageReport; edit?
       {versionGap && <p className="notice"><b>{t.affectedFiles}</b><br/>{issueSummary(lang,data.issues,true)}</p>}
       {rowIssues && <p><b>{t.rowIssues}</b><br/>{rowIssues}</p>}
       <p>{t.provisional} {t.unknown}</p>
-      <details><summary>{t.days}</summary><p>{t.asOf} {data.window.asOf}</p>{data.observations.map(o =>
-        <p key={o.file}>F{o.file} · {t.candidates} {o.candidates} · {t.unknownAuthor} {o.unknownAuthor} · {t.unresolvedDay} {o.unresolvedDay} · {t.writeFallback} {o.writeFallback} · {t.answers} {o.unresolvedAnswerFragments}<br/>{o.days.join(', ')}</p>)}</details>
+      <details><summary>{t.days}</summary><p>{t.asOf} {data.window.asOf}</p>{data.observations.map(o => {
+        const summary = startSummary(o.starts, lang)
+        return <p key={o.file}>F{o.file} · {t.candidates} {o.candidates} · {t.unknownAuthor} {o.unknownAuthor} · {t.unresolvedDay} {o.unresolvedDay} · {t.writeFallback} {o.writeFallback} · {t.answers} {o.unresolvedAnswerFragments}<br/>{o.days.join(', ')}
+          {summary && <><br/>{summary}</>}
+        </p>
+      })}</details>
       <Rules lang={lang} version={data.version}/>
     </>}
     <details><summary>{t.issues}</summary><p>{t.reasonsOverlap}</p>{data.files.map(f =>

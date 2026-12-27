@@ -32,6 +32,24 @@ function text(r: Row, token: Value | undefined, elements: Value | undefined) {
   }
 }
 
+// A trigger describes the start only. A later steer can have a different origin.
+function startSignal(bytes: Buffer, turn: string, value: Value | undefined): NonNullable<Observation['codexStart']> {
+  if (value == null) return { signal: 'missing' }
+  const a = fields(value)
+  const inner = label(bytes, a?.turn_id)
+  if (!a || !inner) return { signal: 'unreadable' }
+  if (inner !== turn) return { signal: 'conflict' }
+  const trigger = label(bytes, a.turn_trigger)
+  if (a.turn_trigger != null && !trigger ||
+      a.parent_turn_id != null && !label(bytes, a.parent_turn_id) ||
+      a.initiating_agent_path != null && !label(bytes, a.initiating_agent_path)) {
+    return { signal: 'unreadable' }
+  }
+  const signal = trigger === 'exec' ? 'exec' : trigger === 'automation_heartbeat_scheduled' ? 'heartbeat'
+    : trigger ? 'other' : 'unset'
+  return { signal, lineage: a.parent_turn_id != null || a.initiating_agent_path != null }
+}
+
 export class Codex {
   thread?: string
   profile: Profile = 'unknown'
@@ -192,6 +210,7 @@ export class Codex {
     if (['task_started', 'turn_started', 'task_complete', 'turn_complete'].includes(kind)) {
       if (!turn) return invalid(o)
       r.action = kind.endsWith('started') ? 'start' : 'end'
+      if (r.action === 'start') o.codexStart = startSignal(bytes, turn, p.turn_attribution)
       return
     }
     if (kind === 'agent_message') {

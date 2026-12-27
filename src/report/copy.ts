@@ -1,3 +1,5 @@
+import type { StartCounts } from '../contracts/index.js'
+
 export type Language = 'en' | 'zh-CN'
 const en = {
   gap: 'One review answer lacks attribution. Hypothetical choices only',
@@ -65,6 +67,24 @@ const zh: typeof en = {
   verified: '已核验', skipped: '已跳过', rejected: '已拒绝',
   none: '无', reasons: '原因码（可能重叠）', noFiles: '没有通过核验的文件，请检查选择。'
 }
+const startLabels = {
+  en: { exec: 'exec', heartbeat: 'Scheduled heartbeat', missing: 'No attribution field', unset: 'No trigger',
+    other: 'Other trigger', conflict: 'Turn ID mismatch', unreadable: 'Unreadable attribution',
+    lineage: 'With parent or initiating agent (overlap)' },
+  'zh-CN': { exec: 'exec', heartbeat: '定时心跳', missing: '无来源信息', unset: '未指定触发方式',
+    other: '其他触发方式', conflict: '轮次标识冲突', unreadable: '来源信息无法解析',
+    lineage: '含父轮或发起代理（可重叠）' }
+}
+export function startSummary(counts: StartCounts, lang: Language) {
+  const keys = Object.keys(startLabels[lang]) as (keyof StartCounts)[]
+  const total = keys.reduce((n, k) => k === 'lineage' ? n : n + counts[k], 0)
+  if (!total) return ''
+  const title = lang === 'en' ? 'Codex start records' : 'Codex 轮次开始记录'
+  const note = lang === 'en' ? 'Input authors remain unknown' : '不能据此确认输入者'
+  return [title + ' ' + total, ...keys.filter(k => counts[k]).map(k => startLabels[lang][k] + ' ' + counts[k]),
+    note].join(' · ')
+}
+
 export const copy = { en, 'zh-CN': zh }
 const names: Record<string, [string, string]> = {
   PC: ['Architects','建构者'], PT: ['Directors','导演者'], VC: ['Makers','创造者'], VT: ['Mavericks','自由派'],

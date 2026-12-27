@@ -411,3 +411,7 @@ Classify [known metadata](../architecture/adapter-validation.md#auxiliary-record
 ## 0102 · Accepted · Explain skipped records and version checks separately
 
 A verified file can contain valid records outside the adapter's projection or budget. Keep the [diagnostic summary](../architecture/overview.md#standalone-coverage-report) compact, distinguish reasons in details and reserve selection guidance for known unchecked versions. Preserve the underlying row dispositions and the conservative treatment of disputed history. Expose no paths, native identifiers or transcript content.
+
+## 0103 · Accepted · Preserve bounded Codex start signals
+
+Expose [start counts](../architecture/adapters.md#codex-start-diagnostics) in developer diagnostics. A session header cannot describe every later start and a start cannot establish who supplied each input. Keep only categorical signals, count lineage separately and leave unresolved authors unscored.

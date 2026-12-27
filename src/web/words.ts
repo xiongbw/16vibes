@@ -13,7 +13,7 @@ const pairs = {
   preview: ['21 fictional samples. No files are read. Personal profiles from local sessions are not available yet.', '共 21 组合成样本，不读取你的文件。暂不支持从本地会话生成人格报告。'],
   developer: ['Developer tools','开发者工具'],
   diagnostics: ['Check local files','检查本地文件'],
-  experiment: ['Experimental · Check file formats and dates only. This tool cannot generate a personal profile.', '实验工具 · 仅检查文件格式和记录日期，无法生成人格报告。'],
+  experiment: ['Experimental · Check formats, dates and source signals. This tool cannot generate a personal profile.', '实验工具 · 检查文件格式、记录日期和来源线索，无法生成人格报告。'],
   technical: ['Diagnostic details','诊断明细'],
   outside: ['All records fall outside the selected dates', '所有记录都在所选时段之外'],
   changeDates: ['Your files are still selected. Try a different range or All dates.', '已保留勾选的文件。试试其他时段或「全部日期」。'],

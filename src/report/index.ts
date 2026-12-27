@@ -5,7 +5,7 @@ import { analyze } from '../analysis/index.js'
 import { windowFor } from '../reader/calendar.js'
 import { score, version } from '../scoring/index.js'
 import type { Fraction } from '../scoring/fraction.js'
-import { copy, label, type Language } from './copy.js'
+import { copy, label, startSummary, type Language } from './copy.js'
 
 export function transcriptReport(selection: Selection[], run: Run) {
   const { window } = windowFor(run)
@@ -44,6 +44,8 @@ export function render(report: Report, lang: Language) {
         t.unresolvedDay + ' ' + o.unresolvedDay, t.writeFallback + ' ' + o.writeFallback,
         t.answers + ' ' + o.unresolvedAnswerFragments].join(' · '),
       t.days + ' ' + (o.days.join(', ') || t.none))
+      const summary = startSummary(o.starts, lang)
+      if (summary) lines.push(summary)
     }
     lines.push(t.unknown)
   }

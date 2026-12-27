@@ -50,6 +50,8 @@ export type Clock = {
   start?: number
   completion?: number
 }
+export type StartSignal = 'exec' | 'heartbeat' | 'missing' | 'unset' | 'other' | 'conflict' | 'unreadable'
+export type StartCounts = Record<StartSignal | 'lineage', number>
 export type Observation = Ref & {
   type: 'observation'
   source: Source
@@ -58,6 +60,7 @@ export type Observation = Ref & {
   clock: Clock
   ordinal?: number
   inputOrder?: number
+  codexStart?: { signal: StartSignal; lineage?: boolean }
   channel?: 'cli' | 'vscode' | 'automated' | 'unknown'
   fragments: Fragment[]
   links: Link[]
