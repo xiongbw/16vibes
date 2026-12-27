@@ -328,7 +328,7 @@ Use a tool-specific [native picker](../architecture/overview.md#manual-selection
 
 The [existing ceilings](../architecture/adapter-validation.md#safety-and-limitations) apply across tools. Both the initial scan and verification read the selected files in full. Check count and total size from metadata at [scope review](../architecture/overview.md#resource-limits) and on the service before issuing a grant. Let readers adjust the selection explicitly. Automatic batching could separate linked histories and change duplicate or rollback resolution. Distinguish runtime limits and discard partial results. Evaluate larger ceilings independently on synthetic workloads.
 
-## 0082 · Accepted · Separate report dates from file consent
+## 0082 · Partially superseded by 0095 · Separate report dates from file consent
 
 Keep [dates and file access](../architecture/overview.md#analysis-scope-and-consent) on one page. Ask for sources and dates first, show the scan footprint and allow manual changes before authorization. Date filtering acts on records after history resolution. Never discard a file based on its name or modification date.
 
@@ -344,7 +344,7 @@ Following [synthetic capacity checks](../algorithm/report-validation.md#coverage
 
 Evaluate the [offline prototype](../algorithm/report-validation.md) on synthetic evidence and transcript coverage separately. Require a dedicated review of automatic attribution and choice extraction before proceeding to sharing. Passing synthetic tests cannot establish personal profiling accuracy.
 
-## 0086 · Accepted · Make file consent directly inspectable
+## 0086 · Partially superseded by 0096 · Make file consent directly inspectable
 
 Nested disclosures obscured the files behind a selection. Show small groups directly, provide a partially checked state for mixed selections and put the selected count on the [analysis button](../architecture/overview.md#analysis-scope-and-consent). Keep explicit per-run consent and the existing resource checks.
 
@@ -379,3 +379,11 @@ Repeated warnings and a separate audit chapter obscured the [profile](../archite
 ## 0094 · Accepted · Use plain collaboration guide headings
 
 In the shorter report from 0093, adjacent scales can share the same scroll position. Following a heading link may give no visible feedback. Keep the [guide](../architecture/overview.md#your-ai-collaboration-guide) headings static in both languages and offline exports. Keep the copy action with each example and the evidence disclosure on its scale.
+
+## 0095 · Accepted · Pick files before filtering records
+
+Showing dates above the file list implied that discovery had already checked record timestamps. Reverse that order from 0082 on the [scope page](../architecture/overview.md#analysis-scope-and-consent). Keep metadata-only discovery, full scans after consent and the default 90 local dates. When dates alone exclude all rows, offer a direct return to the date selector with the same selection. Require fresh authorization before reading again. Never widen the period automatically or recommend widening an all-dates check.
+
+## 0096 · Accepted · Separate file disclosure from selection
+
+Keep all [file groups](../architecture/overview.md#analysis-scope-and-consent) collapsed initially, replacing the small-group exception in 0086. The checkbox changes selection and the rest of the row shows or hides files. Keep the permission summary visible and let readers expand scan details. Show preset dates inline when space permits. Use a two-click calendar for custom dates from January 2022 through today without limiting all dates or changing the CLI.

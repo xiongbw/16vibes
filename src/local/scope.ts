@@ -1,5 +1,6 @@
 import { validDay, windowFor } from '../reader/calendar.js'
 
+export const firstCustomDay = '2022-01-01'
 export const periods = ['7','30','90','year','all','custom'] as const
 export type Dates = { period: typeof periods[number]; zone: string; from: string; through: string }
 export function resolveDates(dates: Dates, asOf: number) {
@@ -8,7 +9,7 @@ export function resolveDates(dates: Dates, asOf: number) {
   const today = windowFor({ asOf, zone }).window.through
   if (period === 'custom') {
     if (typeof from !== 'string' || typeof through !== 'string' || !validDay(from) || !validDay(through) ||
-        from > through || through > today) throw Error()
+        from < firstCustomDay || from > through || through > today) throw Error()
     return { from, through, zone, asOf }
   }
   const first = new Date(today)

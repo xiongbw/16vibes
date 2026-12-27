@@ -51,11 +51,11 @@ Show the selection for review before analysis. Never open unchecked files to ide
 
 ### Analysis scope and consent
 
-Use one page to choose sources, set report dates, then confirm file access. Keep the selected count, source breakdown and total size visible. Show up to eight files per group directly. Larger groups start collapsed with an option to expand and sort by size. A group checkbox reflects all, some or none selected. The analysis button shows the selected count. Discovery uses metadata only. A conversation may span multiple dates. Changing dates filters report records and never silently alters the selection. File names and modification times cannot establish the covered interval. Report actual coverage after verification.
+On one page, choose sources, review the files to read, then set the dates for records and authorize the check. Keep the selected count, source breakdown and total size visible. Start every group collapsed. Its row toggles disclosure independently of the selection checkbox. Groups above eight files also support sorting by size. A group checkbox reflects all, some or none selected. The analysis button shows the selected count. Discovery uses metadata only. A conversation may span multiple dates. Changing dates filters report records and never silently alters the selection. File names and modification times cannot establish the covered interval. Report actual coverage after verification.
 
-Offer the last 7, 30 or 90 days, the past year, all available history in the checked files and a custom date range. Default to 90 local calendar dates, including today up to the analysis instant. Show the resolved dates. Use the browser’s local time zone for all dates. Record the effective zone in the report. Apply the same [date rules](../algorithm/scoring.md#inputs-and-boundaries) across tools. If the displayed dates change before confirmation, refresh the review before proceeding.
+Offer the last 7, 30 or 90 days, the past year, all available history in the checked files and a custom date range. Default to 90 local calendar dates, including today up to the analysis instant. Show preset dates next to the selector when space permits. Omit the extra label for all dates. Custom ranges require two picks on one calendar from January 1, 2022 through today. Include both endpoints and allow a single day. The lower bound applies only to custom browser checks. Use the browser’s local time zone for all dates. Record the effective zone in the report. Apply the same [date rules](../algorithm/scoring.md#inputs-and-boundaries) across tools. If the displayed dates change before confirmation, refresh the review before proceeding.
 
-Explain that analysis runs locally without a model call, upload, account or telemetry. Leave originals unchanged and do not save transcript text. Verification can scan the checked files in full. Resolving [rollback](#conversation-rollback) can require structural metadata outside the chosen dates. Skip message bodies outside the interval under the [privacy requirements](privacy.md).
+Keep one-run permission for checked files, local processing, no upload and no modification visible. Put scan details and the account, model and telemetry policy in an adjacent privacy disclosure. Leave originals unchanged and do not save transcript text. Verification can scan the checked files in full. Resolving [rollback](#conversation-rollback) can require structural metadata outside the chosen dates. Skip message bodies outside the interval under the [privacy requirements](privacy.md).
 
 **Check** (**开始检查**) with the selected file count authorizes only the displayed selection and interval for one run. No additional checkbox or dialog is required. Never add files discovered after confirmation. Require fresh confirmation for each subsequent run, including retries.
 
@@ -77,7 +77,7 @@ Follow the [integrity rules](#reading-changing-or-damaged-transcripts) and [reso
 
 ### Standalone coverage report
 
-The former standalone report is now a developer diagnostic only. Present a short outcome and an adjustment action. Recommend widening dates only when every row was excluded by date and no file is missing or unrecognized. Keep these counters in collapsed details. Show the requested interval and time zone, verified file counts by tool, the number of distinct dates with candidate records and the number of candidate inputs. Count a date once across files and tools. Label candidate dates as potentially provisional. A file check establishes consistency only. Candidate records cannot establish personal activity, session counts or independent choices.
+The former standalone report is now a developer diagnostic only. Present a short outcome and an adjustment action. Offer a shortcut to the date selector only when every row was excluded by date, no file is missing or unrecognized and a narrower period than all dates was selected. With all dates selected, explain the run cutoff instead. Keep these counters in collapsed details. Show the requested interval and time zone, verified file counts by tool, the number of distinct dates with candidate records and the number of candidate inputs. Count a date once across files and tools. Label candidate dates as potentially provisional. A file check establishes consistency only. Candidate records cannot establish personal activity, session counts or independent choices.
 
 Keep material gaps and the reason a profile is unavailable visible in the summary. Return to the selection for any retry. Do not suggest adding records to resolve an attribution limit. Interrupted runs retain the diagnostic treatment above.
 
@@ -179,6 +179,7 @@ Keep the selection and current result in memory for the active local session. Re
 
 | Action | Effect |
 | --- | --- |
+| Adjust date range · 调整时间范围 | Focus the date selector with the same files checked. Changing dates does not trigger a read. |
 | Adjust files or dates · 调整文件或日期 | Return to the existing selection to edit tools, files or dates. Require [fresh confirmation](#analysis-scope-and-consent) before any content read, even when nothing changed. |
 | Save offline report · 保存离线报告 | Explain what the file contains and offer to save or cancel. |
 | Return home · 返回首页 | Discard selection, access grants, analysis state and report. Leave the local interface available for a new session. |

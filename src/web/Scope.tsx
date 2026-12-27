@@ -5,6 +5,7 @@ import type { Candidate } from '../local/discovery.js'
 import type { Action, Reply } from '../local/session.js'
 import { periods, resolveDates, type Dates } from '../local/scope.js'
 import { coverageLimits, maxSelectionBytes } from '../reader/limits.js'
+import { DateRange } from './DateRange.js'
 import { words } from './words.js'
 
 type Props = { lang: Language; initial: Reply; request: (a: Action) => Promise<Reply>; advance: (r: Reply) => void }
@@ -33,15 +34,16 @@ function FileGroup({ rows, lang, size, toggle }: {
   if (large && largest) ordered.sort((a,b) => b.file.bytes - a.file.bytes)
   return <div className="file-group">
     <div className="group-head">
-      <label><input type="checkbox" checked={all}
+      <input type="checkbox" checked={all} aria-label={title}
         ref={el => { if (el) el.indeterminate = !all && selected.length > 0 }}
         onChange={e => toggle(rows,e.target.checked)}/>
-        {title} ({selected.length}/{rows.length})</label>
-      <small>{size(selected.reduce((total,f) => total + f.bytes,0))}</small>
-      {large && <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
-        {expanded ? t.hideFiles : t.showFiles}</button>}
+      <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
+        <span>{title} ({selected.length}/{rows.length})</span>
+        <small>{size(selected.reduce((total,f) => total + f.bytes,0))}</small>
+        <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+      </button>
     </div>
-    {(!large || expanded) && <>
+    {expanded && <>
       {large && <button onClick={() => sort(!largest)}>{largest ? t.original : t.largest}</button>}
       <div className="list">{ordered.map(({file:f,number}) => <label key={f.id}>
         <input type="checkbox" checked={f.checked} onChange={e => toggle([f],e.target.checked)}/>
@@ -72,6 +74,7 @@ export function Scope({ lang, initial, request, advance }: Props) {
   const [starting, lock] = useState(false)
   const limitAlert = useRef<HTMLDivElement>(null)
   const range = span(dates)
+  const today = dates.period === 'custom' ? span({ ...dates, period:'all' })?.through : undefined
   const checked = files.filter(f => f.checked)
   const bytes = checked.reduce((a,f) => a + f.bytes,0)
   const extraBytes = bytes - maxSelectionBytes
@@ -188,17 +191,7 @@ export function Scope({ lang, initial, request, advance }: Props) {
     {warning && <p className={warning === 'repeated' ? '' : 'notice'} role="status">{t[warning]}</p>}
     {skipped > 0 && <small>{t.skippedFiles} {skipped}</small>}
     {files.length > 0 && <fieldset disabled={starting || finding}>
-      <div className="eyebrow">02 · {t.periodTitle}</div>
-      <div className="actions">
-        <label>{t.dateLabel}<select value={dates.period} onChange={e => update({ ...dates, period: e.target.value as Dates['period'],
-          from: range?.from === 'all' ? '' : range?.from ?? dates.from, through: range?.through ?? dates.through })}>
-          {periods.map(k => <option key={k} value={k}>{t[k]}</option>)}</select></label>
-      </div>
-      {dates.period === 'custom' && <div className="actions">{(['from','through'] as const).map(k =>
-        <label key={k}>{k === 'from' ? t.start : t.end}<input type="date" value={dates[k]} onChange={e => update({ ...dates, [k]: e.target.value })}/></label>)}</div>}
-      <p aria-live="polite"><b>{range ? (range.from === 'all' ? t.all : range.from) + ' — ' + range.through : t.invalidRange}</b></p>
-      <small>{t.periodHint}</small>
-      <div className="eyebrow">03 · {t.scope}</div>
+      <div className="eyebrow">02 · {t.scope}</div>
       <div className="selection">
         <strong aria-live="polite">{t.eligible.replace('{n}',String(checked.length)).replace('{total}',String(files.length))} · {size(bytes)}</strong>
         <small>{(['claude','codex'] as const).filter(s => files.some(f => f.source === s))
@@ -214,7 +207,19 @@ export function Scope({ lang, initial, request, advance }: Props) {
         const rows = files.filter(f => f.source === s && f.standard === standard)
         return rows.length ? <FileGroup key={s+standard} rows={rows} lang={lang} size={size} toggle={toggle}/> : null
       }))}
-      <p>{t.safe} {t.scopeNote}</p><p className="notice">{t.experiment}</p>
+      <div className="eyebrow">03 · {t.periodTitle}</div>
+      <small id="period-hint">{t.periodHint}</small>
+      <div className="actions">
+        <label>{t.dateLabel}<select id="record-period" aria-describedby="period-hint" value={dates.period}
+          onChange={e => update({ ...dates, period:e.target.value as Dates['period'], from:'', through:'' })}>
+          {periods.map(k => <option key={k} value={k}>{t[k]}</option>)}</select></label>
+        {dates.period === 'custom' && today
+          ? <DateRange lang={lang} today={today} dates={dates} update={update}/>
+          : dates.period !== 'all' && <strong aria-live="polite">{range ? range.from + ' — ' + range.through : t.invalidRange}</strong>}
+      </div>
+      <p>{t.consent}</p>
+      <details className="read-details"><summary>{t.readDetails}</summary><p>{t.safe} {t.scopeNote}</p></details>
+      <p className="notice">{t.experiment}</p>
       {warning && ['reduce','changed','invalid'].includes(warning) && <p role="alert">{t[warning]}</p>}
       {overLimit && <div className="scope-blocked">
         <strong id="scope-limit-reason">{t.cannotStart} · {excess}</strong>

@@ -192,11 +192,13 @@ export function SampleReport({ data, lang }: L & { data: Example }) {
   </main>
 }
 
-export function Coverage({ data, lang }: L & { data: CoverageReport }) {
+export function Coverage({ data, lang, edit }: L & { data: CoverageReport; edit?: (focusDates?: boolean) => void }) {
   const t = words(lang)
+  const adjust = edit && <div className="actions"><button onClick={() => edit()}>{t.adjust}</button></div>
   if (data.status === 'interrupted') return <main><section><h2>{t[data.action]}</h2>
     {data.limit && <p className="notice">{t[`${data.limit}Limit`]}</p>}
     <p>{t.attempted} {data.attempted} / {data.selected} · {t.discarded}</p>
+    {adjust}
   </section></main>
   const omitted = data.files.filter(f => f.status !== 'verified')
   const unknown = data.files.filter(f => f.status === 'verified' && f.profile === 'unknown')
@@ -206,8 +208,9 @@ export function Coverage({ data, lang }: L & { data: CoverageReport }) {
   // A date hint is conclusive only if every row was excluded for this reason.
   const outside = checked && !omitted.length && !unknown.length && checked.rows.excluded > 0 &&
     checked.issues.outside_window === Object.values(checked.rows).reduce((sum,n) => sum + n,0)
+  const offerDates = outside && checked.window.from !== 'all'
   const title = !checked ? t.noFiles : outside ? t.outside : checked.candidates ? t.recordsFound : t.noInput
-  const hint = !checked ? t.checkFiles : outside ? t.changeDates : checked.candidates
+  const hint = !checked ? t.checkFiles : outside ? (offerDates ? t.changeDates : t.cutoff) : checked.candidates
     ? t.detected.replace('{n}',String(checked.candidates)) : t.reviewDetails
   return <main id="diagnostics"><section><div className="eyebrow">{t.developer} · {t.noScore}</div>
     <h2>{title}</h2><p>{hint}</p>
@@ -215,6 +218,10 @@ export function Coverage({ data, lang }: L & { data: CoverageReport }) {
     {(omitted.length > 0 || unknown.length > 0) && <p className="notice">
       {t.omitted} {omitted.length} · {t.unrecognized} {unknown.length} {changed && t.changedFile}
     </p>}
+    {offerDates && edit ? <div className="actions">
+      <button className="primary" onClick={() => edit(true)}>{t.adjustDates}</button>
+      <button onClick={() => edit()}>{t.adjustFiles}</button>
+    </div> : adjust}
     <details><summary>{t.technical}</summary>
     {data.status === 'coverage' && <>
       <div className="grid">{(['claude','codex'] as const).map(source => {

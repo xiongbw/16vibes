@@ -73,9 +73,15 @@ function App() {
     const r = await request({action:'home'})
     if (!r.error) move(next)
   }
-  async function edit() {
+  async function edit(focusDates = false) {
     const r = await request({action:'edit'})
-    if (!r.error) move('scope',r)
+    if (r.error) return
+    flushSync(() => move('scope',r))
+    if (focusDates) {
+      const period = document.getElementById('record-period')
+      period?.focus({ preventScroll: true })
+      period?.scrollIntoView({ block: 'center' })
+    }
   }
   useEffect(() => {
     if (view === 'done' || view === 'lost') return
@@ -109,7 +115,7 @@ function App() {
     return () => { for (const e of ['keydown','pointerdown','scroll']) window.removeEventListener(e,touch) }
   }, [lang,view])
   const report = sample ? <SampleReport data={sample} lang={lang}/> :
-    reply.report ? <Coverage data={reply.report} lang={lang}/> : null
+    reply.report ? <Coverage data={reply.report} lang={lang} edit={edit}/> : null
   function changeLanguage() {
     const anchor = [...document.querySelectorAll('#report section, #report article, #report .audit')].reverse()
       .find(el => el.getBoundingClientRect().top < 90)
@@ -168,8 +174,8 @@ function App() {
       <button onClick={() => analyzeSample((index+1) % samples.length)}>{t.another} →</button>
       <button className="primary" onClick={save}>{t.save} ↓</button>
     </div>{report}</>}
-    {view === 'result' && <>{report ?? <p role="alert">{t.failed}</p>}
-      <div className="toolbar"><button onClick={edit}>{t.adjust}</button></div></>}
+    {view === 'result' && (report ?? <><p role="alert">{t.failed}</p>
+      <div className="toolbar"><button onClick={() => edit()}>{t.adjust}</button></div></>)}
   </>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

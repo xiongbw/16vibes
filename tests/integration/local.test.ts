@@ -98,6 +98,10 @@ test('calendar presets include today and handle leap days', () => {
   assert.equal(resolveDates(dates, run.asOf).from, dates.from)
   assert.equal(resolveDates({ ...dates, period: '7' }, run.asOf).from, '2026-02-22')
   assert.equal(resolveDates({ ...dates, period: 'year' }, Date.parse('2024-02-29')).from, '2023-03-01')
+  const custom = { ...dates, period:'custom' as const, from:'2022-01-01', through:'2022-01-01' }
+  assert.equal(resolveDates(custom,run.asOf).from,custom.from)
+  assert.throws(() => resolveDates({ ...custom, from:'2021-12-31' },run.asOf))
+  assert.equal(resolveDates({ ...dates, period:'all' },run.asOf).from,'all')
   assert.throws(() => resolveDates({ ...dates, period: 'custom', through: '2027-01-01' }, run.asOf))
 })
 
@@ -166,7 +170,10 @@ test('loopback launch rejects foreign and stale requests, keeps coverage separat
   assert.equal(reply!.report!.files.length, 1)
   assert.equal(reply!.report!.candidates, 2)
   for (const token of [marker, thread, file, grant, '先比较布局']) assert.ok(!JSON.stringify(reply).includes(token))
-  await call({ action: 'edit' })
+  const restored = await call({ action: 'edit' })
+  assert.deepEqual(restored.dates, dates)
+  assert.deepEqual(restored.files, list.files)
+  assert.ok(!restored.grant && !restored.progress)
   assert.equal((await call({ action: 'start', grant })).error, 'invalid')
   await call({ action: 'exit' })
   await assert.rejects(fetch(origin))

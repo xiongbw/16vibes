@@ -133,7 +133,7 @@ test('review summary separates verified bytes, unknown formats and omitted files
   }
 })
 
-test('file groups expose small lists, summarize larger selections and offer only a date range selector', () => {
+test('file groups start collapsed with independent checkboxes and disclosure buttons', () => {
   for (const lang of ['en','zh-CN'] as const) {
     const t = words(lang)
     const render = (count: number) => {
@@ -142,16 +142,35 @@ test('file groups expose small lists, summarize larger selections and offer only
       return renderToStaticMarkup(createElement(Scope, { lang, initial:{ files },
         request:async () => assert.fail(), advance:() => assert.fail() }))
     }
-    const small = render(8)
-    assert.ok(small.includes(t.runOne))
-    assert.equal(small.match(/<select\b/g)?.length, 1)
-    assert.doesNotMatch(small, /datalist|list="zones"/)
-    assert.equal(small.match(/type="checkbox"/g)?.length, 9)
-    assert.ok(!small.includes(t.showFiles) && !small.includes(t.largest))
-    const large = render(9)
-    assert.ok(large.includes(t.showFiles) && large.includes('(1/9)'))
-    assert.match(large, /aria-expanded="false"/)
-    assert.doesNotMatch(large, /class="list"/)
+    for (const count of [1,8,9,151]) {
+      const body = render(count)
+      assert.ok(body.includes(t.runOne))
+      assert.equal(body.match(/<select\b/g)?.length, 1)
+      assert.equal(body.match(/type="checkbox"/g)?.length, 1)
+      assert.match(body, /class="group-head"><input [^>]*aria-label="[^"]+"[^>]*\/><button aria-expanded="false"/)
+      assert.ok(body.includes('(1/' + count + ')'))
+      assert.doesNotMatch(body, /class="list"|datalist|list="zones"/)
+      assert.ok(body.includes(t.consent))
+      assert.ok(body.includes('<details class="read-details"><summary>' + t.readDetails + '</summary><p>' + t.safe + ' ' + t.scopeNote))
+    }
+  }
+})
+
+test('custom checks require two dates and all dates has no extra date label', () => {
+  for (const lang of ['en','zh-CN'] as const) {
+    const t = words(lang)
+    const render = (period:'custom'|'all', from = '', through = '') =>
+      renderToStaticMarkup(createElement(Scope, { lang, initial:{
+        files:[{id:'1', name:'test.jsonl', bytes:2, source:'codex', standard:true, checked:true}],
+        dates:{period, from, through, zone:'UTC'} }, request:async () => assert.fail(), advance:() => assert.fail() }))
+    assert.doesNotMatch(render('all'), / — |class="calendar"/)
+    assert.ok(render('custom').includes(t.pickStart))
+    const pending = render('custom','2022-01-01')
+    assert.ok(pending.includes(t.pickEnd) && pending.includes('aria-label="2022-01-31"'))
+    assert.match(pending, /<button disabled="" class="primary"/)
+    const done = render('custom','2022-01-01','2022-01-01')
+    assert.ok(done.includes('2022-01-01 — 2022-01-01'))
+    assert.doesNotMatch(done, /class="calendar"|<button disabled="" class="primary"/)
   }
 })
 
@@ -169,7 +188,11 @@ test('scope disables analysis for excessive bytes or count, including a one-byte
     assert.doesNotMatch(render([max]), /scope-limit/)
     const t = words(lang)
     const summary = render([Math.round(401.67 * 1024 ** 2)])
-    assert.ok(summary.indexOf(t.periodTitle) < summary.indexOf(t.scope))
+    assert.ok(summary.includes('02 · ' + t.scope) && summary.includes('03 · ' + t.periodTitle))
+    assert.ok(summary.indexOf(t.scope) < summary.indexOf('type="checkbox"'))
+    assert.ok(summary.lastIndexOf('type="checkbox"') < summary.indexOf(t.periodTitle))
+    assert.match(summary, /<option value="90" selected=""/)
+    assert.ok(summary.indexOf(t.periodHint) < summary.indexOf(t.consent))
     assert.ok(summary.includes(t.periodHint))
     assert.ok(summary.includes('401.67 MiB') && summary.includes('1 GiB'))
     assert.doesNotMatch(summary, disabled)
@@ -210,12 +233,19 @@ test('only a fully date-excluded check suggests widening the window', ctx => {
   assert.equal(data.status,'coverage')
   for (const lang of ['en','zh-CN'] as const) {
     const t = words(lang)
-    const render = (value: typeof data) => renderToStaticMarkup(createElement(Coverage,{data:value,lang}))
+    const render = (value: typeof data) => renderToStaticMarkup(createElement(Coverage,{data:value,lang,edit:() => assert.fail()}))
     const body = render(data)
     assert.ok(body.includes(t.outside) && body.includes(t.changeDates))
+    assert.ok(body.includes(t.adjustDates) && body.includes(t.adjustFiles))
+    const future = coverageReport({ selection:[input], run:{ ...run, from:'all', asOf:Date.parse('2026-01-01T00:00:00Z') } }, () => {})
+    assert.equal(future.status,'coverage')
+    const all = render(future)
+    assert.ok(all.includes(t.cutoff) && !all.includes(t.changeDates) && !all.includes(t.adjustDates))
+    const unknown = render({ ...data, files:data.files.map(f => ({...f,profile:'unknown'})) })
+    assert.ok(!unknown.includes(t.adjustDates) && unknown.includes(t.adjust))
     assert.ok(body.includes('<details><summary>' + t.technical))
     assert.ok(!body.includes(t.save) && !body.includes('<details open'))
     const mixed = render({ ...data, rows:{ ...data.rows, invalid:1 } })
-    assert.ok(!mixed.includes(t.outside) && mixed.includes(t.reviewDetails))
+    assert.ok(!mixed.includes(t.outside) && !mixed.includes(t.adjustDates) && mixed.includes(t.reviewDetails))
   }
 })
