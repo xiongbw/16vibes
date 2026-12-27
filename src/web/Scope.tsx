@@ -10,32 +10,74 @@ import { words } from './words.js'
 type Props = { lang: Language; initial: Reply; request: (a: Action) => Promise<Reply>; advance: (r: Reply) => void }
 type Find = Extract<Action, { action: 'find' }>
 const tool = (s: Source) => s === 'claude' ? 'Claude Code' : 'Codex'
-const zones = Intl.supportedValuesOf?.('timeZone') ?? []
 function span(d: Dates) {
   try { return resolveDates(d, Date.now()) } catch { return null }
+}
+
+const tools = ['claude','codex'] as const
+const compactLimit = 8
+
+function FileGroup({ rows, lang, size, toggle }: {
+  rows: Candidate[]; lang: Language; size: (n: number) => string
+  toggle: (rows: Candidate[], checked: boolean) => void
+}) {
+  const t = words(lang)
+  const first = rows[0]!
+  const title = tool(first.source) + ' · ' + (first.standard ? t.standard : t.unchecked)
+  const large = rows.length > compactLimit
+  const [expanded, expand] = useState(false)
+  const [largest, sort] = useState(false)
+  const selected = rows.filter(f => f.checked)
+  const all = selected.length === rows.length
+  const ordered = rows.map((file,i) => ({ file, number: i + 1 }))
+  if (large && largest) ordered.sort((a,b) => b.file.bytes - a.file.bytes)
+  return <div className="file-group">
+    <div className="group-head">
+      <label><input type="checkbox" checked={all}
+        ref={el => { if (el) el.indeterminate = !all && selected.length > 0 }}
+        onChange={e => toggle(rows,e.target.checked)}/>
+        {title} ({selected.length}/{rows.length})</label>
+      <small>{size(selected.reduce((total,f) => total + f.bytes,0))}</small>
+      {large && <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
+        {expanded ? t.hideFiles : t.showFiles}</button>}
+    </div>
+    {(!large || expanded) && <>
+      {large && <button onClick={() => sort(!largest)}>{largest ? t.original : t.largest}</button>}
+      <div className="list">{ordered.map(({file:f,number}) => <label key={f.id}>
+        <input type="checkbox" checked={f.checked} onChange={e => toggle([f],e.target.checked)}/>
+        <span>#{number}　<bdi>{f.name}</bdi>{f.bytes > maxSelectionBytes && <small>{t.tooLarge}</small>}</span>
+        <strong title={f.bytes.toLocaleString(lang) + ' B'}>{size(f.bytes)}</strong>
+      </label>)}</div>
+    </>}
+  </div>
 }
 
 export function Scope({ lang, initial, request, advance }: Props) {
   const t = words(lang)
   const [files,setFiles] = useState<Candidate[]>(initial.files ?? [])
+  const active = tools.filter(s => files.some(f => f.source === s))
+  const [mode, setMode] = useState<'add' | 'replace'>()
+  const choices = mode ? tools.filter(s => !active.includes(s)) : active.length ? active : tools
+  const [manual, showManual] = useState(false)
   const [source, select] = useState<Source>()
+  const [folder, showFolder] = useState(false)
   const [recursive, include] = useState(false)
   const [finding, wait] = useState(false)
   const [fallback, offer] = useState<Find>()
   const [warning, notify] = useState<keyof typeof t>()
   const [skipped, count] = useState(0)
-  const [dates, update] = useState<Dates>(initial.dates ?? { period: '90', zone: Intl.DateTimeFormat().resolvedOptions().timeZone, from: '', through: '' })
-  const [largest, sortBySize] = useState(false)
+  const [dates, update] = useState<Dates>(() => ({
+    period: '90', from: '', through: '', ...initial.dates, zone: Intl.DateTimeFormat().resolvedOptions().timeZone
+  }))
   const [starting, lock] = useState(false)
   const limitAlert = useRef<HTMLDivElement>(null)
-  const advanced = useRef<HTMLDetailsElement>(null)
   const range = span(dates)
   const checked = files.filter(f => f.checked)
   const bytes = checked.reduce((a,f) => a + f.bytes,0)
   const extraBytes = bytes - maxSelectionBytes
   const extraFiles = checked.length - coverageLimits.files
   const overLimit = extraFiles > 0 || extraBytes > 0
-  const blocked = !checked.length || overLimit || !range
+  const blocked = !!mode || !checked.length || overLimit || !range
   const numbers = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 })
   function size(n: number) {
     if (n === 1024 ** 3) return '1 GiB'
@@ -56,19 +98,35 @@ export function Scope({ lang, initial, request, advance }: Props) {
     const selected = new Set(rows)
     setFiles(files.map(f => selected.has(f) ? { ...f, checked } : f))
   }
-  async function find(kind: Find['kind'], terminal = false) {
-    if (!source) return
-    const a: Find = { action: 'find', source, kind, recursive: kind === 'folder' && recursive, terminal }
+  function resetPicker(next?: typeof mode, target?: Source, open = false) {
+    setMode(next); select(target); showManual(open); showFolder(false); include(false)
+    offer(undefined); notify(undefined); count(0)
+  }
+  async function remove(source: Source) {
+    wait(true)
+    const reply = await request({ action: 'remove', source })
+    wait(false)
+    if (!reply.files) return notify('failed')
+    setFiles(files.filter(f => f.source !== source))
+    resetPicker()
+  }
+  async function find(target: Source, kind: Find['kind'], terminal = false) {
+    const a: Find = { action: 'find', source: target, kind, recursive: kind === 'folder' && recursive, terminal, replace: mode === 'replace' }
     wait(true); notify(undefined); offer(undefined); count(0)
     const reply = await request(a)
     wait(false)
     if (reply.error === 'unavailable') { offer(a); notify('unavailablePicker') }
     else if (reply.error && reply.error !== 'cancelled') notify(reply.error)
     if (reply.files) {
-      count(reply.skipped ?? 0)
       const previous = new Map(files.map(f => [f.id,f]))
-      if (reply.files.length === files.length && !reply.selected?.length) notify('empty')
-      setFiles(reply.files.map(f => reply.selected?.includes(f.id) ? f : previous.get(f.id) ?? f))
+      if (!reply.files.some(f => !previous.has(f.id)) && !reply.selected?.length) {
+        resetPicker(mode,target,true)
+        notify(reply.repeated ? 'repeated' : 'empty')
+      } else {
+        setFiles(reply.files.map(f => reply.selected?.includes(f.id) ? f : previous.get(f.id) ?? f))
+        resetPicker()
+      }
+      count(reply.skipped ?? 0)
     }
   }
   async function run() {
@@ -80,20 +138,54 @@ export function Scope({ lang, initial, request, advance }: Props) {
     if (reply.progress) advance(reply)
     else notify(reply.error === 'oversize' ? 'reduce' : reply.error === 'changed' ? 'changed' : 'invalid')
   }
-  return <main className="scope"><section><div className="eyebrow">01 · JSONL</div>
-    <h2>{t.source}</h2><p>{t.metadata}</p><p className="notice">{t.experiment}</p>
+  return <main className="scope"><section><div className="eyebrow">{t.diagnostics} · 01</div>
+    <h2>{active.length ? t.currentSources : t.firstSource}</h2>
+    {!active.length && <p>{t.metadata}</p>}
     <fieldset disabled={finding || starting}>
-      <div className="actions">{(['claude','codex'] as const).map(s =>
-        <button key={s} aria-pressed={s === source} onClick={() => { select(s); offer(undefined); notify(undefined) }}>{tool(s)}</button>)}</div>
-      {source && <><div className="actions">
-        <button className="primary" onClick={() => find('standard')}>{t.lookup}</button>
-        <button onClick={() => find('files')}>{t.addFiles}</button>
-        <button onClick={() => find('folder')}>{t.addFolder}</button>
-      </div><label><input type="checkbox" checked={recursive} onChange={e => { include(e.target.checked); offer(undefined) }}/>{t.recursive}</label></>}
-      {fallback && <p><button onClick={() => find(fallback.kind,true)}>{t.fallback}</button></p>}
+      <div aria-live="polite">{active.map(s => {
+        const rows = files.filter(f => f.source === s)
+        return <div className="actions" key={s}>
+          <strong>{(rows.length === 1 ? t.foundOne : t.found).replace('{tool}',tool(s)).replace('{n}',String(rows.length))}
+            {' · '}{size(rows.reduce((sum,f) => sum + f.bytes,0))}</strong>
+          {active.length > 1 && <button onClick={() => remove(s)}>{t.removeSource.replace('{tool}',tool(s))}</button>}
+        </div>
+      })}</div>
+      {active.length === 1 && !mode && <div className="actions">
+        <button onClick={() => resetPicker('replace')}>{t.replaceSource}</button>
+        <button onClick={() => resetPicker('add')}>{t.addSource}</button>
+      </div>}
+      {mode && <p>{mode === 'replace' ? t.replaceHint : t.addHint}</p>}
+      {(!active.length || mode) && <div className="actions">
+        {choices.map(s => <button key={s} className="primary" onClick={() => find(s,'standard')}>
+          {t.lookup.replace('{tool}',tool(s))}</button>)}
+        {mode && <button onClick={() => resetPicker()}>{t.cancel}</button>}
+      </div>}
+      <button aria-expanded={manual} onClick={() => resetPicker(mode,choices.length === 1 ? choices[0] : undefined,!manual)}>
+        {manual ? '▾ ' : '▸ '}{t.manualFiles}</button>
+      {manual && <>
+        {choices.length > 1 && <div className="actions">{t.manualTool}
+          {choices.map(s => <button key={s} aria-pressed={source === s} onClick={() => resetPicker(mode,s,true)}>{tool(s)}</button>)}
+        </div>}
+        {source && <>
+          <p>{t.manualHint} · {tool(source)} <code dir="ltr">{source === 'claude'
+            ? '~/.claude/projects/…/….jsonl' : '~/.codex/sessions/…/rollout-….jsonl'}</code></p>
+          <div className="actions">
+            <button onClick={() => find(source,'files')}>{t.addFiles}</button>
+            <button aria-expanded={folder} onClick={() => {
+              showFolder(!folder); include(false); offer(undefined); notify(undefined)
+            }}>{t.addFolder}</button>
+          </div>
+          {folder && <div className="actions">
+            <label><input type="checkbox" checked={recursive} onChange={e => { include(e.target.checked); offer(undefined); notify(undefined) }}/>{t.recursive}</label>
+            <button onClick={() => find(source,'folder')}>{t.browse}</button>
+          </div>}
+        </>}
+      </>}
+      {fallback && <p><button onClick={() => find(fallback.source,fallback.kind,true)}>{t.fallback}</button></p>}
     </fieldset>
+    {!files.length && <p className="notice">{t.experiment}</p>}
     {finding && <p role="status">{t.loading} <button onClick={() => request({ action: 'cancel' })}>{t.cancel}</button></p>}
-    {warning && <p className="notice" role="alert">{t[warning]}</p>}
+    {warning && <p className={warning === 'repeated' ? '' : 'notice'} role="status">{t[warning]}</p>}
     {skipped > 0 && <small>{t.skippedFiles} {skipped}</small>}
     {files.length > 0 && <fieldset disabled={starting || finding}>
       <div className="eyebrow">02 · {t.periodTitle}</div>
@@ -101,16 +193,14 @@ export function Scope({ lang, initial, request, advance }: Props) {
         <label>{t.dateLabel}<select value={dates.period} onChange={e => update({ ...dates, period: e.target.value as Dates['period'],
           from: range?.from === 'all' ? '' : range?.from ?? dates.from, through: range?.through ?? dates.through })}>
           {periods.map(k => <option key={k} value={k}>{t[k]}</option>)}</select></label>
-        <label>{t.zone}<input value={dates.zone} list="zones" onChange={e => update({ ...dates, zone: e.target.value })}/></label>
-        <datalist id="zones">{['UTC',...zones].map(z => <option key={z}>{z}</option>)}</datalist>
       </div>
       {dates.period === 'custom' && <div className="actions">{(['from','through'] as const).map(k =>
         <label key={k}>{k === 'from' ? t.start : t.end}<input type="date" value={dates[k]} onChange={e => update({ ...dates, [k]: e.target.value })}/></label>)}</div>}
-      <p aria-live="polite"><b>{range ? (range.from === 'all' ? t.all : range.from) + ' — ' + range.through : t.invalid}</b></p>
+      <p aria-live="polite"><b>{range ? (range.from === 'all' ? t.all : range.from) + ' — ' + range.through : t.invalidRange}</b></p>
       <small>{t.periodHint}</small>
       <div className="eyebrow">03 · {t.scope}</div>
       <div className="selection">
-        <strong aria-live="polite">{t.eligible} {checked.length} / {files.length} · {size(bytes)}</strong>
+        <strong aria-live="polite">{t.eligible.replace('{n}',String(checked.length)).replace('{total}',String(files.length))} · {size(bytes)}</strong>
         <small>{(['claude','codex'] as const).filter(s => files.some(f => f.source === s))
           .map(s => tool(s) + ' × ' + checked.filter(f => f.source === s).length).join(' · ')}</small>
       </div>
@@ -120,40 +210,23 @@ export function Scope({ lang, initial, request, advance }: Props) {
         <span aria-hidden="true">!</span>
         <div><strong>{excess}</strong>{t.reduce}</div>
       </div>}
-      <details className="advanced" ref={advanced}>
-        <summary>{t.advanced}</summary>
-        <div className="actions">
-          <button onClick={() => sortBySize(!largest)}>{largest ? t.original : t.largest}</button>
-          <button disabled={!checked.length} onClick={() => toggle(files,false)}>{t.deselect}</button>
-        </div>
-        {(['claude','codex'] as const).flatMap(s => [true,false].map(standard => {
-          const rows = files.filter(f => f.source === s && f.standard === standard)
-          if (!rows.length) return null
-          const position = new Map(rows.map((f,i) => [f.id, i + 1]))
-          if (largest) rows.sort((a,b) => b.bytes - a.bytes)
-          const n = rows.filter(f => f.checked).length
-          return <details key={s+standard}><summary>{tool(s)} · {standard ? t.standard : t.unchecked} · {n}/{rows.length} · {size(rows.reduce((a,f) => a + (f.checked ? f.bytes : 0),0))}</summary>
-            <button onClick={() => toggle(rows,n !== rows.length)}>{n === rows.length ? t.uncheck : t.check}</button>
-            <div className="list">{rows.map(f => <label key={f.id}>
-              <input type="checkbox" checked={f.checked} onChange={e => toggle([f],e.target.checked)}/>
-              <span>#{position.get(f.id)}　<bdi>{f.name}</bdi>{f.bytes > maxSelectionBytes && <small>{t.tooLarge}</small>}</span>
-              <strong title={f.bytes.toLocaleString(lang) + ' B'}>{size(f.bytes)}</strong>
-            </label>)}</div></details>
-        }))}
-      </details>
+      {(['claude','codex'] as const).flatMap(s => [true,false].map(standard => {
+        const rows = files.filter(f => f.source === s && f.standard === standard)
+        return rows.length ? <FileGroup key={s+standard} rows={rows} lang={lang} size={size} toggle={toggle}/> : null
+      }))}
       <p>{t.safe} {t.scopeNote}</p><p className="notice">{t.experiment}</p>
-      {warning && <p role="alert">{t[warning]}</p>}
+      {warning && ['reduce','changed','invalid'].includes(warning) && <p role="alert">{t[warning]}</p>}
       {overLimit && <div className="scope-blocked">
         <strong id="scope-limit-reason">{t.cannotStart} · {excess}</strong>
         <button onClick={() => {
-          if (advanced.current) advanced.current.open = true
           limitAlert.current?.focus({ preventScroll: true })
           limitAlert.current?.scrollIntoView({ block: 'center' })
         }}>{t.adjustFiles} ↑</button>
       </div>}
+      {mode && <p role="status">{t.finishSource}</p>}
       <div className="actions"><button disabled={blocked} className="primary"
-        aria-describedby={overLimit ? 'scope-limit-reason' : undefined} onClick={run}>{t.run}</button>
-        <button onClick={async () => { await request({action:'home'}); setFiles([]); sortBySize(false); count(0); notify(undefined) }}>{t.reset}</button></div>
+        aria-describedby={overLimit ? 'scope-limit-reason' : undefined} onClick={run}>{checked.length ? (checked.length === 1 ? t.runOne : t.runMany).replace('{n}',String(checked.length)) : t.run}</button>
+        <button onClick={async () => { await request({action:'home'}); setFiles([]); resetPicker() }}>{t.reset}</button></div>
     </fieldset>}
   </section></main>
 }

@@ -272,11 +272,11 @@ Combine file review, date selection and the local data handling explanation on t
 
 Keep [experimental analysis](../architecture/overview.md#experimental-analysis-and-progress) available for local coverage checks. Explain the current attribution limit before consent so users can decide whether coverage alone is useful. Show real progress and allow cancellation. Distinguish an interrupted run from a completed check with no attributable choices. A synthetic report always requires a separate user action and a clear label.
 
-## 0068 · Accepted · Give coverage a standalone summary
+## 0068 · Superseded by 0091 · Give coverage a standalone summary
 
 Use a [coverage report](../architecture/overview.md#standalone-coverage-report) with visible limitations and expandable diagnostic details. This lets users check what the analysis covered even when no personal profile is available. Defer activity heatmaps, usage trends and personal tool comparisons for separate evaluation. Candidate timestamps and file counts alone cannot establish who was active.
 
-## 0069 · Accepted · Keep profile explanations and limitations together
+## 0069 · Superseded by 0093 · Keep profile explanations and limitations together
 
 Organize the [complete profile report](../architecture/overview.md#complete-profile-report) as one scrollable page with five sections. Readers can move freely between the character, preferences, evidence, collaboration suggestions and reliability checks. Surface material uncertainty where it changes the interpretation. Ground personal statements in scored evidence and label general advice separately. The entire reading experience must work offline.
 
@@ -339,3 +339,43 @@ Group authorized files by adapter source and thread established from contents. K
 ## 0084 · Accepted · Increase experimental capacity for grouped coverage
 
 Following [synthetic capacity checks](../algorithm/report-validation.md#coverage-capacity), allow up to 1 GiB and 256 files in browser and CLI coverage, with two full scans sharing 2 GiB of reads. Keep 100,000 state units per group and cap total state work at 1,000,000. Keep structural protections and stricter ordered reader limits. Capacity does not change attribution or scoring eligibility.
+
+## 0085 · Accepted · Separate prototype acceptance from personal profiling
+
+Evaluate the [offline prototype](../algorithm/report-validation.md) on synthetic evidence and transcript coverage separately. Require a dedicated review of automatic attribution and choice extraction before proceeding to sharing. Passing synthetic tests cannot establish personal profiling accuracy.
+
+## 0086 · Accepted · Make file consent directly inspectable
+
+Nested disclosures obscured the files behind a selection. Show small groups directly, provide a partially checked state for mixed selections and put the selected count on the [analysis button](../architecture/overview.md#analysis-scope-and-consent). Keep explicit per-run consent and the existing resource checks.
+
+## 0087 · Superseded by 0089 · Keep time zone overrides optional
+
+Free text allowed invalid time zones during ordinary date selection. Show the computer time zone by default and offer listed alternatives in advanced settings. Preserve the effective zone in the report and leave CLI controls unchanged.
+
+## 0088 · Accepted · Collect scoring calculations under reliability
+
+Repeated disclosures interrupted the [behavior evidence cards](../architecture/overview.md#behavior-evidence-cards). Keep observations, opposing choices and caveats on the cards. Provide a single expandable calculation section under reliability in live and saved reports. Scoring and evidence eligibility stay unchanged.
+
+## 0089 · Accepted · Use local dates in the browser
+
+Even an optional override adds a second decision to date selection. Use the browser’s local time zone when opening or revisiting the scope page. Keep the effective zone in coverage reports and exports for reproducibility. The CLI still supports explicit zones.
+
+## 0090 · Accepted · Separate adding a source from replacing it
+
+A highlighted tool could obscure files still selected from another tool. Start with a direct search per tool. Offer explicit addition or replacement after discovery and removal when both sources are present. Commit replacements only after finding new eligible files. Preserve unchecked items during additions. Reveal manual selection and folder recursion on demand. All discovery remains metadata-only until separate consent.
+
+## 0091 · Accepted · Reserve file coverage for developer diagnostics
+
+File verification and candidate counts cannot answer a personal profiling question. Keep the synthetic preview explicit and isolate local file checks in developer tools. Give concise guidance, collapse technical details and exclude diagnostics from report export. Keep useful coverage and limitations alongside supported profile conclusions. This supersedes the standalone coverage result and its export. Consent, scoring and calendar rules are unchanged.
+
+## 0092 · Accepted · Analyze synthetic inputs before revealing a result
+
+Run the built-in semantic facts through evidence resolution and scoring on demand. Show the processing stages without an artificial delay. Open the shared report automatically and offer another numbered input. Cover all 16 profiles, partial and exploratory results, mixed behavior and missing evidence. A gap can qualify a conclusion independently of the report type. These fixtures test the journey from supplied facts to a report. They cannot establish extraction accuracy or personal attribution. Keep local diagnostics separate as in 0091.
+
+## 0093 · Accepted · Keep the first read short
+
+Repeated warnings and a separate audit chapter obscured the [profile](../architecture/overview.md#complete-profile-report). Aim for a one-to-two-minute read with a character reveal, four preferences and up to two practical suggestions. Put behavior counts inside each scale and move the reliability checks and calculations from 0075 and 0088 into one collapsed method disclosure. Summarize limited support once and show consequential gaps next to affected findings. Keep sample labeling, scoring, eligibility and audit data intact in both languages and offline HTML. This changes presentation only.
+
+## 0094 · Accepted · Use plain collaboration guide headings
+
+In the shorter report from 0093, adjacent scales can share the same scroll position. Following a heading link may give no visible feedback. Keep the [guide](../architecture/overview.md#your-ai-collaboration-guide) headings static in both languages and offline exports. Keep the copy action with each example and the evidence disclosure on its scale.

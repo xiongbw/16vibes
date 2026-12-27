@@ -18,11 +18,11 @@ pnpm build
 pnpm start
 ```
 
-After building, **`pnpm start`** opens your local browser. Choose **Explore a sample report** to switch among five examples, inspect preferences, evidence, guidance and limitations, or save a standalone HTML file. Launching and exploring samples do not search for transcripts.
+After building, **`pnpm start`** opens your local browser. Choose **Analyze a sample** to score the first set of fictional choices and open its report automatically. **Analyze next sample** cycles through 21 inputs covering all 16 profiles and cases with limited or conflicting evidence. You can save each report as a standalone HTML file. Launching and exploring samples do not search for transcripts.
 
-**Check local coverage** is experimental. Choose a tool, then find or select files. Only **Start analysis** reads checked files. Confirm each run separately. Develop and test with synthetic data only. Keep the terminal launch link and personal reports private. Choose **End session** or press Ctrl+C to exit.
+Personal profiles from local files are unavailable. For diagnostics only, expand **Developer tools** in the home page footer and select **Check local files**. Diagnostics cannot be exported as reports. Find Claude Code or Codex sessions in their usual location, or select files manually. Use **Add another source** to include both tools or **Change source** to replace your selection. Only the **Check** button reads checked files. Its label shows how many files you selected. Confirm each run separately. Develop and test with synthetic data only. Keep the terminal launch link and personal reports private. Choose **End session** or press Ctrl+C to exit.
 
-Choose the report dates, then confirm which files the app may read. A conversation can span several days. Changing dates filters records in the report and keeps the same files selected. Expand **Review or change files** to adjust the selection.
+Choose the dates to check, then confirm which files the app may read. A conversation can span several days. Changing dates filters records in the check and keeps the same files selected. Use the checkboxes to select groups or individual files. Expand larger groups with **Show files**. Dates use your computer’s time zone.
 
 Browser and CLI coverage analysis support up to 256 files and 1 GiB of input experimentally. Two full scans share a 2 GiB read budget. Extra checks or a dense history can still interrupt analysis. See the [synthetic capacity checks](docs/algorithm/report-validation.md#coverage-capacity).
 
@@ -31,7 +31,7 @@ The terminal version remains available via `node dist/src/cli.js demo complete -
 ## How it will work
 
 - Explore how you start a task, who makes decisions, how much detail you give and when you review the work. See the evidence behind each result.
-- By default, include today up to the time of analysis and the previous 89 calendar days. Change the period or time zone as needed. The default is your system time zone.
+- By default, include today up to the time of analysis and the previous 89 calendar days. Choose a different period as needed.
 - See which dates are covered and where evidence is balanced or missing.
 - Generate a complete, partial or exploratory report locally without a model API key. Preview a share card before exporting it.
 - Offer optional agent-written commentary. Preview the summary before sending it to the user's configured model provider. This may consume the user's model allowance.

@@ -10,14 +10,17 @@ type Example = ReturnType<typeof demoReport>
 type Result = Example['score']['results'][number]
 type Pole = keyof typeof habits.en
 type L = { lang: Language }
-export const copyVersion = '1.0'
+export const copyVersion = '1.2'
 
-export function percent(q: Fraction) {
-  let unit = 100n
-  // Keep cases close to the open balance interval on the correct side.
+export function percent(q: Fraction, compact = false) {
+  // Round complementary shares symmetrically, including exact half ties.
+  let unit = compact ? 1n : 100n
   for (;;) {
-    const value = (q.n * 100n * unit + q.d / 2n) / q.d
-    if (![45n,55n].some(k => value === k * unit && q.n * 100n !== q.d * k)) {
+    const scaled = q.n * 100n * unit
+    const half = q.n * 2n > q.d ? (q.d - 1n) / 2n : q.d / 2n
+    const value = (scaled + half) / q.d
+    if (![0n,45n,50n,55n,100n].some(k => value === k * unit && q.n * 100n !== q.d * k)) {
+      if (unit === 1n) return value + '%'
       return value / unit + '.' + String(value % unit).padStart(String(unit).length - 1,'0') + '%'
     }
     unit *= 10n
@@ -28,8 +31,7 @@ function limits(r: Result, lang: Language) {
   const t = words(lang)
   if (!r.dates.length) return t.no
   if (r.failed.length) return r.failed.map(k => t[k]).join(' · ')
-  const outcomes = r.sensitivity?.goal?.outcomes
-  return [outcomes?.insufficient && t.unstable, (outcomes?.balanced || outcomes?.opposite) && t.shift].filter(Boolean).join(' ')
+  return ''
 }
 
 function observation(r: Result, lang: Language) {
@@ -46,7 +48,9 @@ function SampleReveal({ data, lang }: L & { data: Example }) {
   const balanced = results.filter(r => r.state === 'BALANCED')
   const summary = complete ? lines[lang][roles.indexOf(code)] : neighbors.length ? t.caveat :
     balanced.length === 4 ? t.even : directed.length || balanced.length ? t.several : t.insufficient
-  const notes = [...new Set(results.map(r => limits(r,lang)).filter(Boolean))]
+  const limited = directed.some(r => r.sensitivity?.goal?.outcomes.insufficient)
+  const mixed = directed.find(r => r.left.n && r.right.n)
+  const exception = mixed && (mixed.pole === mixed.axis[0] ? mixed.axis[1] : mixed.axis[0]) as Pole
   return <section className={'reveal ' + (complete ? 'full' : '')}>
     {complete && <div className="portrait"><Character code={code}/></div>}
     <div>
@@ -55,71 +59,90 @@ function SampleReveal({ data, lang }: L & { data: Example }) {
       {complete && lang !== 'en' && <b>{label(code,'en')}</b>}
       {neighbors.length > 0 && <div className="neighbors">{neighbors.map(c =>
         <div key={c}><Character code={c}/><strong>{c} · {label(c,lang)}</strong></div>)}</div>}
-      <h3>{summary}</h3>
-      <p>{results.map(r => observation(r,lang)).join(' ')}</p>
-      <div className="tags">{directed.map(r => <span key={r.axis}>{r.axis} · {r.left.n && r.right.n
-        ? t[r.axis] : habits[lang][r.pole as Pole][0]}</span>)}</div>
-      {notes.length > 0 && <p className="notice">{notes.join(' ')}</p>}
-      {data.missingReview?.sensitive && <p className="notice">{t.sensitive}</p>}
+      <h3 className="headline">{summary}</h3>
+      {exception && complete && <p>{t.varied}{habits[lang][exception][1]}</p>}
+      {!!directed.length && <div className="tags">{directed.map(r =>
+        <span key={r.axis}>{habits[lang][r.pole as Pole][0]}</span>)}</div>}
+      {data.missingReview?.sensitive ? <p className="notice">{t.reviewGap}</p>
+        : limited && <small>{t.limited}</small>}
       <a href="#scales">↓ {t.question}</a>
     </div>
   </section>
 }
 
-function Scale({ r, i, lang, gap }: L & { r: Result; i: number; gap: boolean }) {
+function Scale({ data, r, i, lang }: L & { data: Example; r: Result; i: number }) {
   const t = words(lang)
   const [q, left, right] = axesCopy[lang][i]!
   const eligible = r.state !== 'INSUFFICIENT'
   const state = r.state === 'LEFT' ? left : r.state === 'RIGHT' ? right : t[r.state]
-  return <article className={'axis color' + i}>
+  const outcomes = r.sensitivity?.goal?.outcomes
+  const shifts = !!(outcomes?.balanced || outcomes?.opposite)
+  const gap = data.missingReview?.sensitive && data.missingReview.axis === r.axis
+  const finalWouldBalance = gap && data.missingReview?.scenarios.some(s =>
+    s.side === 'RIGHT' && s.direction === 'BALANCED')
+  return <article id={r.axis} className={'axis color' + i}>
     <h3>{q}</h3>
-    <div className="split"><b>{r.axis[0]} · {left} {eligible && percent(r.share!)}</b>
-      <b>{eligible && percent(r.opposite!)} {right} · {r.axis[1]}</b></div>
+    <div className="split"><b>{r.axis[0]} · {left} {eligible && percent(r.share!, true)}</b>
+      <b>{eligible && percent(r.opposite!, true)} {right} · {r.axis[1]}</b></div>
     {r.share && <div className={'track' + (eligible ? '' : ' empty')}>
       {eligible && <i style={{ left: percent(r.opposite!) }}/>}</div>}
-    <p>{r.share && <strong>{state}　</strong>}{observation(r,lang)}</p>
-    <small>{t.independent} {r.independent} · {t.dateCount} {r.dates.length} · {t.evidence} {String(r.weight)}</small>
-    <p className="notice">{limits(r,lang)} {gap && t.sensitive}</p>
-    <a href={'#' + r.axis}>{t.link} ↓</a>
+    <p>{r.share && <strong>{state}　</strong>}{eligible ? observation(r,lang) : !r.share && t.no}</p>
+    {(gap || shifts) && <p className="notice">{finalWouldBalance ? t.reviewCaution : gap ? t.reviewGap : t.shift}</p>}
+    <Evidence data={data} r={r} lang={lang}/>
   </article>
 }
 
-function Evidence({ data, r, i, lang }: L & { data: Example; r: Result; i: number }) {
+function Evidence({ data, r, lang }: L & { data: Example; r: Result }) {
   const t = words(lang)
   const events = data.evidence.filter(e => e.direction.axis === r.axis)
   const goals = r.contributions
   const left = goals.filter(g => !g.right.n).length
   const right = goals.filter(g => !g.left.n).length
-  return <article id={r.axis} className={'color' + i}>
-    <div className="eyebrow">{t[r.axis]}</div><h3>{axesCopy[lang][i]![3]}</h3>
-    <p>{observation(r,lang)}</p>
-    <b>{t.events} {events.length} · {t.onlyL} {left} · {t.onlyR} {right} · {t.mixed} {goals.length-left-right}</b>
-    {events.length > 0 && <p>{[...r.axis].map(p => <span className="stat" key={p}>{t[p as Pole]} × {events.filter(e => e.direction.pole === p).length}</span>)}</p>}
-    <p className="notice">{limits(r,lang)} {data.missingReview?.axis === r.axis && t.gap}</p>
-    {events.length > 0 && <details><summary>{t.detail}</summary><p>{t.formula}</p>
-      <p>{t.sides} {r.axis[0]} {r.leftSupport} · {r.axis[1]} {r.rightSupport}</p>
-      <p>{t.evidence} {r.axis[0]} {String(r.left)} · {r.axis[1]} {String(r.right)}
-        {r.state !== 'INSUFFICIENT' && <> · ({String(r.left)} + 1) / ({String(r.weight)} + 2) = {String(r.share)}</>}</p>
-      {goals.map(g => <div className="trace" key={g.goal}>
-        <strong>G{g.goal} · {String(g.x)} / {String(g.y)} → {String(g.left)} / {String(g.right)}</strong>
-        {events.filter(e => e.goals.includes(g.goal)).map(e => <small key={e.choice}>#{e.choice} · {e.day} · {e.direction.pole} · {t[e.grade]} · {e.refs.map(f => 'F' + f.file + '.' + f.row).join(', ')}</small>)}
-      </div>)}
-    </details>}
-  </article>
+  if (!events.length) return null
+  return <details className="evidence"><summary>{t.link}</summary>
+    <p>{[...r.axis].map(p => <span className="stat" key={p}>{t[p as Pole]} × {events.filter(e => e.direction.pole === p).length}</span>)}</p>
+    <small>{t.events} {events.length} · {t.onlyL} {left} · {t.onlyR} {right} · {t.mixed} {goals.length-left-right}</small>
+    {r.failed.length > 0 && <small>{limits(r,lang)}</small>}
+  </details>
+}
+
+function Calculations({ data, lang }: L & { data: Example }) {
+  const t = words(lang)
+  if (!data.evidence.length) return null
+  return <details className="calculations"><summary>{t.calculations}</summary><p>{t.formula}</p>
+    {data.score.results.map(r => {
+      const events = data.evidence.filter(e => e.direction.axis === r.axis)
+      if (!events.length) return null
+      const goals = r.contributions
+      return <div key={r.axis}><h3>{r.axis} · {t[r.axis]}</h3>
+        <p>{t.sides} {r.axis[0]} {r.leftSupport} · {r.axis[1]} {r.rightSupport}</p>
+        <p>{t.evidence} {r.axis[0]} {String(r.left)} · {r.axis[1]} {String(r.right)}
+          {r.state !== 'INSUFFICIENT' && <> · ({String(r.left)} + 1) / ({String(r.weight)} + 2) = {String(r.share)}</>}</p>
+        {goals.map(g => <div className="trace" key={g.goal}>
+          <strong>G{g.goal} · {String(g.x)} / {String(g.y)} → {String(g.left)} / {String(g.right)}</strong>
+          {events.filter(e => e.goals.includes(g.goal)).map(e => <small key={e.choice}>#{e.choice} · {e.day} · {e.direction.pole} · {t[e.grade]} · {e.refs.map(f => 'F' + f.file + '.' + f.row).join(', ')}</small>)}
+        </div>)}
+      </div>
+    })}
+  </details>
 }
 
 function Guide({ data, lang }: L & { data: Example }) {
   const t = words(lang)
-  const directed = data.score.results.filter(r => r.pole !== '?').sort((a,b) =>
-    Number(!!(b.left.n && b.right.n)) - Number(!!(a.left.n && a.right.n))).slice(0,3)
-  const items = [...directed, ...data.score.results.filter(r => r.state === 'BALANCED')].slice(0,3)
+  const items = data.score.results.map((r,i) => ({ r, i }))
+    .filter(({r}) => r.state !== 'INSUFFICIENT')
+    .sort(({r:a},{r:b}) => Number(!!(b.left.n && b.right.n)) - Number(!!(a.left.n && a.right.n)))
+    .slice(0,2)
   if (!items.length) return null
   return <section><h2>{t.guide}</h2><div className="grid">
-    <article><h3>{t.patterns}</h3>{items.map(r => <p key={r.axis}><a href={'#' + r.axis}>{r.axis}</a>　{observation(r,lang)}</p>)}
-      {directed.length > 0 && <h3>{t.friction}</h3>}{directed.slice(0,2).map(r => <p key={r.axis}>{habits[lang][r.pole as Pole][2]}</p>)}</article>
-    <article><h3>{t.next}</h3>{items.map(r => <div className="prompt" key={r.axis}>
-      <p>{r.state === 'BALANCED' ? balanceTips[lang][r.axis] : habits[lang][r.pole as Pole][3]}</p><button data-copy="" data-success={t.copied} data-failure={t.manual} type="button">{t.copyBtn}</button>
-    </div>)}</article>
+    {items.map(({r,i}) => <article key={r.axis}>
+      <h3>{axesCopy[lang][i]![3]}</h3>
+      {r.pole !== '?' && <p>{habits[lang][r.pole as Pole][2]}</p>}
+      <div className="prompt">
+        <p>{r.left.n && r.right.n ? balanceTips[lang][r.axis] : habits[lang][r.pole as Pole][3]}</p>
+        <button data-copy="" data-success={t.copied} data-failure={t.manual} type="button">{t.copyBtn}</button>
+      </div>
+    </article>)}
   </div></section>
 }
 
@@ -129,14 +152,15 @@ function Rules({ lang, version }: L & { version: string }) {
     <p>{t.formula} {t.caution}</p><small>{t.version} {version} · {t.updated} {copyVersion}</small></details>
 }
 
-function Reliability({ data, lang }: L & { data: Example }) {
+function Methods({ data, lang }: L & { data: Example }) {
   const t = words(lang)
   const gap = data.missingReview
-  return <section><h2>{t.reliable}</h2>
+  return <details className="methods"><summary>{t.methods}</summary>
     <article><h3>{t.overview}</h3><p>{t.preset} · {t.activity} {[...new Set(data.evidence.map(e => e.day))].sort().join(' / ')}</p>
       <p>{t.limits}</p><p>{t.gates}</p>
       {data.score.results.map(r => <p key={r.axis}><b>{r.axis}</b>　{t.evidence} {String(r.weight)} · {t.independent} {r.independent} · {t.sides} {r.leftSupport} / {r.rightSupport} · {t.dateCount} {r.dates.length}　{limits(r,lang)}</p>)}
       <h3>{t.sensitivity}</h3>
+      {data.score.results.some(r => r.sensitivity?.goal?.outcomes.insufficient) && <p>{t.unstable}</p>}
       {data.score.results.map(r => <div className="audit" key={r.axis}>
         <b>{t[r.axis]}</b>{!r.sensitivity ? <p>{t.noTest}</p> : (['goal','session'] as const).map(key => {
           const v = r.sensitivity![key]
@@ -151,8 +175,9 @@ function Reliability({ data, lang }: L & { data: Example }) {
         <p key={s.side}>+1 {s.side === 'LEFT' ? 'S' : 'A'} → {s.direction === 'BALANCED' ? t.BALANCED : s.direction === 'LEFT' ? 'S' : 'A'} · S {percent(s.share!)} ({String(s.share)})</p>)}
         {gap.sensitive && t.sensitive}</div>}
       <Rules lang={lang} version={data.version}/>
+      <Calculations data={data} lang={lang}/>
     </article>
-  </section>
+  </details>
 }
 
 export function SampleReport({ data, lang }: L & { data: Example }) {
@@ -161,11 +186,9 @@ export function SampleReport({ data, lang }: L & { data: Example }) {
     <div className="ribbon">16Vibes　·　{t.synthetic}</div>
     <SampleReveal data={data} lang={lang}/>
     <section id="scales"><h2>{t.question}</h2><p>{t.caution}</p><div className="grid">
-      {data.score.results.map((r,i) => <Scale key={r.axis} r={r} i={i} lang={lang} gap={!!data.missingReview?.sensitive && r.axis === 'SA'}/>)}
+      {data.score.results.map((r,i) => <Scale key={r.axis} r={r} i={i} lang={lang} data={data}/>)}
     </div></section>
-    <section><h2>{t.why}</h2><div className="grid">{data.score.results.map((r,i) =>
-      <Evidence key={r.axis} r={r} data={data} i={i} lang={lang}/>)}</div></section>
-    <Guide data={data} lang={lang}/><Reliability data={data} lang={lang}/>
+    <Guide data={data} lang={lang}/><Methods data={data} lang={lang}/>
   </main>
 }
 
@@ -179,13 +202,21 @@ export function Coverage({ data, lang }: L & { data: CoverageReport }) {
   const unknown = data.files.filter(f => f.status === 'verified' && f.profile === 'unknown')
   const changed = omitted.some(f => f.reasons.includes('file_changed'))
   const verification = { matched: t.match, appended: t.appended, failed: t.rejected, not_checked: t.uncheckedFile }
-  return <main id="report"><section><div className="eyebrow">16Vibes · {t.noScore}</div>
-    <h1>{t.coverage}</h1><p>{t.experiment}</p>
+  const checked = data.status === 'coverage' ? data : null
+  // A date hint is conclusive only if every row was excluded for this reason.
+  const outside = checked && !omitted.length && !unknown.length && checked.rows.excluded > 0 &&
+    checked.issues.outside_window === Object.values(checked.rows).reduce((sum,n) => sum + n,0)
+  const title = !checked ? t.noFiles : outside ? t.outside : checked.candidates ? t.recordsFound : t.noInput
+  const hint = !checked ? t.checkFiles : outside ? t.changeDates : checked.candidates
+    ? t.detected.replace('{n}',String(checked.candidates)) : t.reviewDetails
+  return <main id="diagnostics"><section><div className="eyebrow">{t.developer} · {t.noScore}</div>
+    <h2>{title}</h2><p>{hint}</p>
+    {checked && <small>{checked.window.from === 'all' ? t.all : checked.window.from} — {checked.window.through} · {checked.window.zone}</small>}
     {(omitted.length > 0 || unknown.length > 0) && <p className="notice">
       {t.omitted} {omitted.length} · {t.unrecognized} {unknown.length} {changed && t.changedFile}
     </p>}
-    {data.status === 'coverage' ? <>
-      <p>{data.window.from === 'all' ? t.all : data.window.from} — {data.window.through} · {data.window.zone}</p>
+    <details><summary>{t.technical}</summary>
+    {data.status === 'coverage' && <>
       <div className="grid">{(['claude','codex'] as const).map(source => {
         const files = data.files.filter(f => f.source === source)
         const verified = files.filter(f => f.status === 'verified')
@@ -196,14 +227,15 @@ export function Coverage({ data, lang }: L & { data: CoverageReport }) {
         </article> : null
       })}</div>
       <h3>{t.candidates} {data.candidates} · {t.days} {data.days.length}</h3>
-      <p>{data.candidates ? t.coverageNote : t.noneFound}</p>
+      <p>{t.coverageNote}</p>
       <p className="notice">{t.damaged} {data.rows.invalid} · {t.unsupported} {data.rows.unsupported} · {t.excluded} {data.rows.excluded} · {t.duplicate} {data.rows.duplicate}</p>
       <p>{t.provisional} {t.unknown}</p>
       <details><summary>{t.days}</summary><p>{t.asOf} {data.window.asOf}</p>{data.observations.map(o =>
         <p key={o.file}>F{o.file} · {t.candidates} {o.candidates} · {t.unknownAuthor} {o.unknownAuthor} · {t.unresolvedDay} {o.unresolvedDay} · {t.writeFallback} {o.writeFallback} · {t.answers} {o.unresolvedAnswerFragments}<br/>{o.days.join(', ')}</p>)}</details>
       <Rules lang={lang} version={data.version}/>
-    </> : <p>{t.noFiles}</p>}
+    </>}
     <details><summary>{t.issues}</summary><p>{t.reasonsOverlap}</p>{data.files.map(f =>
       <p key={f.file}>F{f.file} · {f.source} · {f.profile === 'unknown' ? t.unknownFormat : f.profile} · {t[f.status]} · {verification[f.verification]} · {f.reasons.join(', ')} {Object.entries(f.issues).map(([k,v]) => k + ' × ' + v).join(', ')}</p>)}</details>
+    </details>
   </section></main>
 }

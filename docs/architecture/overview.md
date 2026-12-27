@@ -9,7 +9,7 @@
 
 ## Planned local browser experience
 
-After a build, `pnpm start` opens a local page in the user's browser. The user selects sources and a date range, reviews the scope, authorizes analysis, follows progress and reads the report there. Launching the page grants no access to personal history. The page and core analysis must work offline after installation. Keep the public demo limited to synthetic data.
+After a build, `pnpm start` opens a local page in the user's browser. The primary experience is a labeled synthetic demo. The home page footer has a collapsed developer tools section for local file checks. Launching the page grants no access to personal history. The page and core analysis must work offline after installation. Keep the public demo limited to synthetic data.
 
 The [current CLI prototype](../algorithm/report-validation.md#local-command) supports explicit commands with terminal or JSON output. Preserve that path for scripts and advanced use without opening a browser. Both interfaces must use the same evidence rules and explain incomplete results.
 
@@ -33,7 +33,7 @@ Keep the initial dependency set small and the repository in one package. Use Rea
 
 ### Source selection
 
-After users select one or more tools and request discovery, look for candidate files in the selected tools’ standard locations. Offer manual selection for nonstandard locations. Show file metadata such as counts and sizes before asking for confirmation. Read session contents only after users confirm the selection for analysis. Both routes share the same [input scope](#initial-input-scope), format checks and attribution requirements. The current CLI accepts individual files only.
+Each tool button requests standard discovery for that tool directly. After the first selection, distinguish adding the other tool from changing sources. Adding preserves prior checkboxes. Replace the original list only when discovery returns new eligible files. Cancellation, errors and empty or duplicate-only searches preserve the selection. When both tools are present, allow removing either one. Invalidate pending grants and discard removed references. Offer manual selection on demand, showing recursion only for folder selection. Show file metadata such as counts and sizes before asking for confirmation. Read session contents only after users confirm the selection for analysis. Both routes share the same [input scope](#initial-input-scope), format checks and attribution requirements. The current CLI accepts individual files only.
 
 ### Manual selection
 
@@ -51,17 +51,17 @@ Show the selection for review before analysis. Never open unchecked files to ide
 
 ### Analysis scope and consent
 
-Use one page to choose sources, set report dates and time zone, then confirm file access. Keep the selected count, source breakdown and total size visible. Offer a collapsible list for inspection and changes. Discovery uses metadata only. A conversation may span multiple dates. Changing dates filters report records and never silently alters the selection. File names and modification times cannot establish the covered interval. Report actual coverage after verification.
+Use one page to choose sources, set report dates, then confirm file access. Keep the selected count, source breakdown and total size visible. Show up to eight files per group directly. Larger groups start collapsed with an option to expand and sort by size. A group checkbox reflects all, some or none selected. The analysis button shows the selected count. Discovery uses metadata only. A conversation may span multiple dates. Changing dates filters report records and never silently alters the selection. File names and modification times cannot establish the covered interval. Report actual coverage after verification.
 
-Offer the last 7, 30 or 90 days, the past year, all available history in the checked files and a custom date range. Default to 90 local calendar dates, including today up to the analysis instant. Show the resolved dates. Use the system time zone by default and offer a run-specific override. Apply the same [date rules](../algorithm/scoring.md#inputs-and-boundaries) across tools. If the displayed dates change before confirmation, refresh the review before proceeding.
+Offer the last 7, 30 or 90 days, the past year, all available history in the checked files and a custom date range. Default to 90 local calendar dates, including today up to the analysis instant. Show the resolved dates. Use the browser’s local time zone for all dates. Record the effective zone in the report. Apply the same [date rules](../algorithm/scoring.md#inputs-and-boundaries) across tools. If the displayed dates change before confirmation, refresh the review before proceeding.
 
 Explain that analysis runs locally without a model call, upload, account or telemetry. Leave originals unchanged and do not save transcript text. Verification can scan the checked files in full. Resolving [rollback](#conversation-rollback) can require structural metadata outside the chosen dates. Skip message bodies outside the interval under the [privacy requirements](privacy.md).
 
-**Start analysis** (**开始分析**) authorizes only the displayed selection and interval for one run. No additional checkbox or dialog is required. Never add files discovered after confirmation. Require fresh confirmation for each subsequent run, including retries.
+**Check** (**开始检查**) with the selected file count authorizes only the displayed selection and interval for one run. No additional checkbox or dialog is required. Never add files discovered after confirmation. Require fresh confirmation for each subsequent run, including retries.
 
 ### Experimental analysis and progress
 
-Label personal analysis as experimental. Before asking for content access, explain that the [current transcript profiles](../algorithm/report-validation.md#resolution) can show coverage but cannot verify who made the choices. These inputs cannot yield a personal profile in this version. Selecting more files cannot resolve this limitation. Offer a separate, explicitly labeled synthetic demo that requires no personal history. Never substitute it for an analysis result or mix personal data into it.
+Label local file checks as experimental developer tools. Before asking for content access, explain that the [current transcript profiles](../algorithm/report-validation.md#resolution) can show coverage but cannot verify who made the choices. These inputs cannot yield a personal profile in this version. Selecting more files cannot resolve this limitation. Offer a separate, explicitly labeled synthetic demo that requires no personal history. Never substitute it for an analysis result or mix personal data into it.
 
 Show actual work as it happens, from file checks and format verification through history resolution, evidence evaluation and report generation. Show counts only when the total and completed work are known. A file scanned may still need verification. Skip inapplicable stages. Character illustrations and lightweight animation must never delay completion or suggest a personality result. Keep transcript text, project names and full paths out of progress and error messages.
 
@@ -77,23 +77,22 @@ Follow the [integrity rules](#reading-changing-or-damaged-transcripts) and [reso
 
 ### Standalone coverage report
 
-For a completed personal analysis, give coverage its own readable result. Show the requested interval and time zone, verified file counts by tool, the number of distinct dates with candidate records and the number of candidate inputs. Count a date once across files and tools. Label candidate dates as potentially provisional. A file check establishes consistency only. Candidate records cannot establish personal activity, session counts or independent choices.
+The former standalone report is now a developer diagnostic only. Present a short outcome and an adjustment action. Recommend widening dates only when every row was excluded by date and no file is missing or unrecognized. Keep these counters in collapsed details. Show the requested interval and time zone, verified file counts by tool, the number of distinct dates with candidate records and the number of candidate inputs. Count a date once across files and tools. Label candidate dates as potentially provisional. A file check establishes consistency only. Candidate records cannot establish personal activity, session counts or independent choices.
 
-Keep material gaps and the reason a profile is unavailable visible in the summary. Offer separate actions to review the selection or open the labeled synthetic demo. Do not suggest adding records to resolve an attribution limit. Interrupted runs retain the diagnostic treatment above.
+Keep material gaps and the reason a profile is unavailable visible in the summary. Return to the selection for any retry. Do not suggest adding records to resolve an attribution limit. Interrupted runs retain the diagnostic treatment above.
 
 Collapse technical details by default. Include file verification and format status, observed candidate dates, duplicate, damaged, unsupported and excluded records, unresolved authorship, date limitations, scoring rules and run parameters. Explain when reason counts overlap. Use run-local references and omit raw text. See the [current coverage fields](../algorithm/report-validation.md#resolution).
 
 ### Complete profile report
 
-When [all four axes resolve](../algorithm/scoring.md#from-scores-to-a-report), present five sections on one freely scrollable page. Keep the synthetic label visible for demonstrations. Show material limitations beside the affected conclusions, including on the opening screen when they affect the profile.
+When [all four axes resolve](../algorithm/scoring.md#from-scores-to-a-report), present three sections on one scrollable page. Aim for a one-to-two-minute first read. Treat reading time and screenshot appeal as usability goals pending user feedback. Keep the synthetic label visible for demonstrations. Show material limitations beside the affected conclusions, including on the opening screen when they affect the profile.
 
 1. **Profile reveal.** Introduce the [character, code and group](../algorithm/profiles.md) with a brief description of the collaboration style during the selected period.
 2. **Four preferences.** Explain each pair of alternatives and show both shares. Describe the tendency in everyday language.
-3. **Evidence.** Explain why the result fits the observed choices. Link each personal claim to supporting evidence without exposing transcript text.
-4. **Working with an assistant.** Separate observed patterns from general suggestions and possible friction. Frame suggestions as experiments the reader can try.
-5. **Reliability.** Show coverage, evidence weight, independent support, dates, [sensitivity](../algorithm/scoring.md#explain-sensitivity-separately) and gaps. Make calculation details available for inspection.
+   Expand evidence within each card to inspect supporting and contrary choices.
+3. **Working with an assistant.** Offer at most two practical experiments, with relevant trade-offs and links back to the preferences.
 
-Generate all five sections offline using deterministic rules and separate English and Simplified Chinese copy. Do not infer ability, population rank or rarity. Sharing and optional model commentary remain outside this report milestone.
+Keep [method and sensitivity details](#report-reliability) in a collapsed disclosure below the guide. Generate the report offline using deterministic rules and separate English and Simplified Chinese copy. Do not infer ability, population rank or rarity. Sharing and optional model commentary remain outside this report milestone.
 
 ### Evidence-based personalization
 
@@ -113,7 +112,7 @@ Invite readers to scroll to the four preferences. Show percentages there, leavin
 
 ### Four preference scales
 
-Use four horizontal, two-ended scales in [profile order](../algorithm/profiles.md). Start each with its everyday question and label both ends with the letter and localized name. Keep the poles in the same order across reports. For eligible results, show both smoothed shares and position a marker toward the favored end, with the midpoint at 50%. Mark the open interval between 45% and 55% as the balance region. Use the [exact result](../algorithm/scoring.md#resolve-each-axis) for placement and classification. Increase display precision when rounding would obscure a boundary.
+Use four horizontal, two-ended scales in [profile order](../algorithm/profiles.md). Start each with its everyday question and label both ends with the letter and localized name. Keep the poles in the same order across reports. For eligible results, show both smoothed shares and position a marker toward the favored end, with the midpoint at 50%. Mark the open interval between 45% and 55% as the balance region. Use the [exact result](../algorithm/scoring.md#resolve-each-axis) for placement and classification. Show complementary whole percentages by default. Increase precision when rounding would imply an exact endpoint, midpoint or decision boundary.
 
 | Evidence and result | Presentation |
 | --- | --- |
@@ -122,27 +121,27 @@ Use four horizontal, two-ended scales in [profile order](../algorithm/profiles.m
 | Some evidence below the required minimum | Show an empty track without a marker or percentages. Explain which requirements failed. |
 | No eligible evidence | Omit the scale and percentages. Explain why no choice could be scored. |
 
-Give each axis a brief evidence summary, relevant limitations and a link to its supporting details on the same page. Keep [sensitivity and eligibility](../algorithm/scoring.md#explain-sensitivity-separately) separate from preference percentages. Omit combined confidence scores and uncalibrated strength grades. Personal runs with unverified authorship use the [coverage report](#standalone-coverage-report).
+Give each axis a brief evidence summary, relevant limitations and a link to its supporting details on the same page. Keep [sensitivity and eligibility](../algorithm/scoring.md#explain-sensitivity-separately) separate from preference percentages. Omit combined confidence scores and uncalibrated strength grades. Personal runs with unverified authorship are restricted to [developer diagnostics](#standalone-coverage-report).
 
 ### Behavior evidence cards
 
-Give each [preference scale](#four-preference-scales) a corresponding card in the third section of a complete report. Use a playful heading, a short interpretation, behavior counts and visible limitations. Generate all claims offline from structured evidence and deterministic localized copy. Include contrary choices. Distinguish goals with evidence on only one side from goals with evidence on both sides. A mixed goal alone cannot establish the sequence of choices or the reason for a change.
+Embed **See evidence** in each [preference card](#four-preference-scales) with scored events. Keep the interpretation and material limitations visible. Expand for behavior counts and eligibility details. Generate all claims offline from structured evidence and deterministic localized copy. Include contrary choices. Distinguish goals with evidence on only one side from goals with evidence on both sides. A mixed goal alone cannot establish the sequence of choices or the reason for a change.
 
 Keep four quantities distinct. Count retained behavior events once each, count distinct goal groups from their memberships, take independent support from the [matching rule](../algorithm/scoring.md#from-events-to-a-score) and use the engine's allocated and capped weights for scoring. A shared event may cover several goals. A goal can support both sides, so adding their support counts can overstate the independent total.
 
 For example, seven goals with one strong review choice each, four staged and three final-only, give the same weights as three staged-only goals, two final-only goals and two mixed goals with one strong choice on each side. Each mixed goal contributes half to each side. The samples contain seven and nine events respectively. Both yield a staged share of 5/9.
 
-Collapse the calculation and per-goal details by default. Let readers inspect the rule, contributions, exact calculation and decision boundary using run-local goal references. Apply the [report privacy requirements](privacy.md) to the summary and all expanded views.
+Keep calculations out of the cards. Collect all axes under one collapsed **View scoring details** control at the end of [report reliability](#report-reliability), including in saved HTML. Let readers inspect the rule, contributions, exact calculation and decision boundary using run-local goal references. Apply the [report privacy requirements](privacy.md) to the summary and all expanded views.
 
 ### Your AI collaboration guide
 
-Title the fourth section **Your AI collaboration guide** in English and **你的 AI 协作指南** in Simplified Chinese. Combine the character's core description with deterministic, offline templates selected from the [behavior evidence](#behavior-evidence-cards). Use the following limits as ceilings. Omit items that lack support.
+Title the third section **Your AI collaboration guide** in English and **你的 AI 协作指南** in Simplified Chinese. Combine the character's core description with deterministic, offline templates selected from the [behavior evidence](#behavior-evidence-cards). Use the following limits as ceilings. Omit items that lack support.
 
 | Section | Maximum | Content |
 | --- | ---: | --- |
-| Collaboration patterns · 协作特点 | 3 | Describe observed choices and link to the evidence. |
+| Preference | 2 | Ground each suggestion in observed choices on its scale. Use a plain heading without a navigation link. |
 | Possible friction · 可能遇到的协作摩擦 | 2 | Describe conditions under which a trade-off might matter. Avoid implying the user experienced it. |
-| Try next time · 下次可以试试 | 3 | Offer an experiment the reader can try, with at most one optional, copyable example instruction per suggestion. |
+| Try next time · 下次可以试试 | 2 | Offer an experiment the reader can try, with at most one optional, copyable example instruction per suggestion. |
 
 Check goal membership before saying that two behaviors occurred in the same goal. Verify the relevant order separately before describing a sequence. A profile code and marginal scores alone establish neither. Where the evidence only supports separate observations, keep them separate. Avoid ability judgments, causal claims and promises of improvement.
 
@@ -150,7 +149,7 @@ Show the complete example instruction before offering a one-click copy action. S
 
 ### Report reliability
 
-Title the fifth section **How reliable is this report?** in English and **这份报告有多可靠？** in Simplified Chinese. Lead with plain language. Keep material limitations visible and let readers expand the technical details. Do not assign a confidence score, accuracy estimate or uncalibrated rating.
+Use a collapsed **How the analysis works** / **了解分析方法** disclosure in both browser and offline HTML. Summarize limited evidence once in the reveal. Keep material gaps and possible changes of direction beside the affected preference. Preserve all four removal outcomes and per-goal calculations inside the disclosure. Do not assign a confidence score, accuracy estimate or uncalibrated rating.
 
 1. **Analysis overview.** Distinguish the requested period, verified coverage and dates with eligible choices. Count each unit once at the appropriate level. Label synthetic inputs and omit unavailable statistics.
 2. **Evidence by axis.** Show weight, independent support, dates and the [eligibility checks](../algorithm/scoring.md#resolve-each-axis). Explain any unmet conditions.
@@ -172,7 +171,7 @@ Give readers a self-contained account of the choices the evidence supports. Use 
 
 For example, a balanced opening in `?TDS` gives Director and Curator equal standing. With too few opening choices, the same code gives no candidates. Show the group whenever both opening and decision preferences resolve, including in `PT??`. Never pick a group from a candidate alone.
 
-Keep the [scales](#four-preference-scales), evidence explanations and [reliability section](#report-reliability) available. Include [suggestions and copyable examples](#your-ai-collaboration-guide) only where supported, without borrowing a candidate's identity. Keep the scoring gates unchanged. Avoid progress toward a character, extra types and prompts to resolve balance by collecting more data. Personal inputs with unverifiable authorship use the separate [coverage report](#standalone-coverage-report).
+Keep the [scales](#four-preference-scales), evidence explanations and [method details](#report-reliability) available. Include [suggestions and copyable examples](#your-ai-collaboration-guide) only where supported, without borrowing a candidate's identity. Keep the scoring gates unchanged. Avoid progress toward a character, extra types and prompts to resolve balance by collecting more data. Personal inputs with unverifiable authorship are restricted to [developer diagnostics](#standalone-coverage-report).
 
 ### Report actions and session lifetime
 
@@ -180,19 +179,18 @@ Keep the selection and current result in memory for the active local session. Re
 
 | Action | Effect |
 | --- | --- |
-| Adjust scope · 调整分析范围 | Return to the existing selection to edit tools, files, dates or time zone. |
-| Analyze again · 重新分析 | Review the current parameters. Require [fresh confirmation](#analysis-scope-and-consent) before any content read, even when nothing changed. |
+| Adjust files or dates · 调整文件或日期 | Return to the existing selection to edit tools, files or dates. Require [fresh confirmation](#analysis-scope-and-consent) before any content read, even when nothing changed. |
 | Save offline report · 保存离线报告 | Explain what the file contains and offer to save or cancel. |
 | Return home · 返回首页 | Discard selection, access grants, analysis state and report. Leave the local interface available for a new session. |
 | End session · 结束体验 | Stop work, release temporary state and stop the local service. Leave explicitly saved files alone. |
 
-In a synthetic demo, offer a case selector and a separate entry to personal source selection in place of scope adjustment and reanalysis. Entering the personal flow gives no file access.
+Start the first synthetic analysis with one explicit action. Resolve the built-in facts, score the evidence and open the shared report automatically. Allow navigation by input number and export of the current result. Do not ask the user to select a classification. Keep developer tools separate. Future personal reports should incorporate relevant coverage and limitations in reliability.
 
 Handle terminal interruption as an exit. After a lost connection allow a brief reconnection window for refresh, then shut down if the browser stays disconnected. Warn connected users before an idle timeout. Do not depend solely on the browser reporting tab closure.
 
 ### Standalone HTML report
 
-Offer an explicit save action on complete, partial, exploratory and coverage reports, including labeled demos. Warn that dates, activity counts and collaboration preferences can be sensitive. Canceling must leave no report file. Keep the live result available after canceling or a failed save.
+Offer an explicit save action on complete, partial and exploratory profiles, currently available as labeled demos only. Exclude developer diagnostics. Warn that dates, activity counts and collaboration preferences can be sensitive. Canceling must leave no report file. Keep the live result available after canceling or a failed save.
 
 Produce a single self-contained HTML file with the report's visuals, local assets, explanations, limitations and expandable details. Preserve the synthetic label throughout demo exports. Follow the [export restrictions](privacy.md). The file must work offline after the service exits, without source access, a local installation or a server. Omit live controls for source selection, analysis and session management. Defer share cards, historical comparisons and PDF export.
 

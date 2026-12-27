@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { demos, samples } from '../../src/analysis/demo.js'
+import { samples } from '../../src/analysis/demo.js'
 import { demoReport } from '../../src/report/example.js'
 import { coverageReport } from '../../src/local/coverage.js'
 import { roles } from '../../src/web/Character.js'
@@ -18,6 +18,11 @@ test('eligible percentages never round across the balance boundaries', () => {
   assert.equal(percent(new Fraction(549999,1000000)), '54.9999%')
   assert.equal(percent(new Fraction(450001,1000000)), '45.0001%')
   assert.equal(percent(new Fraction(5,9)), '55.56%')
+  assert.equal(percent(new Fraction(5,6), true), '83%')
+  assert.equal(percent(new Fraction(1,8), true), '13%')
+  assert.equal(percent(new Fraction(7,8), true), '87%')
+  assert.equal(percent(new Fraction(549,1000), true), '54.9%')
+  assert.equal(percent(new Fraction(451,1000), true), '45.1%')
 })
 
 test('synthetic inputs resolve deterministically across all roles and mixed evidence', () => {
@@ -37,8 +42,8 @@ test('synthetic inputs resolve deterministically across all roles and mixed evid
 
 for (const lang of ['zh-CN','en'] as const) {
   const t = words(lang)
-  test('shared report and standalone file distinguish five synthetic states in ' + lang, async () => {
-    for (const name of demos) {
+  test('shared report and standalone file cover all synthetic inputs in ' + lang, async () => {
+    for (const name of samples) {
       const data = demoReport(name)
       const before = JSON.stringify(data)
       const render = () => renderToStaticMarkup(createElement(SampleReport,{data,lang}))
@@ -49,39 +54,64 @@ for (const lang of ['zh-CN','en'] as const) {
       assert.ok(file.includes(body) && file.includes(t.synthetic))
       assert.match(file,/default-src 'none'/)
       assert.doesNotMatch(file, /127\.0\.0\.1|Bearer |\/api|<script src|<input|<select|localStorage|fetch\(/)
-      assert.ok(body.includes(t.reliable) && body.includes(t.formula))
+      assert.ok(body.includes(t.methods) && body.includes(t.formula))
+      const [reading, reliability] = body.split(t.methods)
+      assert.match(body, /<details class="methods"><summary>/)
+      assert.doesNotMatch(body, /<details open|这份报告有多可靠|How reliable is this report/)
+      assert.doesNotMatch(reading!, /class="trace"|class="calculations"|class="audit"/)
+      const visible = reading!.replace(/<details class="evidence">.*?<\/details>/gs, '')
+      const guide = visible.split('<h2>' + t.guide + '</h2>')[1] ?? ''
+      assert.equal(guide.match(/<h3>[^<]+<\/h3>/g)?.length ?? 0, visible.match(/data-copy/g)?.length ?? 0)
+      assert.doesNotMatch(guide, /<a\b/)
+      for (const key of [t.independent, t.dateCount, t.evidence, t.unstable]) assert.ok(!visible.includes(key))
+      for (const r of data.score.results) {
+        const card = reading!.split('id="' + r.axis + '"')[1]!.split('</article>')[0]!
+        assert.equal(card.includes('<details class="evidence"><summary>' + t.link), r.contributions.length > 0)
+      }
+      assert.equal(reliability!.split(t.calculations).length, 2)
+      assert.match(reliability!, /<details class="calculations"><summary>/)
+      assert.equal(reliability!.match(/class="trace"/g)?.length,
+        data.score.results.reduce((n,r) => n + r.contributions.length, 0))
       const reveal = body.split('id="scales"')[0]!
       assert.doesNotMatch(reveal, /\d+\.\d+%/)
       const positions = body.match(/style="left:/g) ?? []
       assert.equal(positions.length, name === 'sparse' ? 0 : name === 'gap' ? 1 : 4)
+      if (data.score.kind === 'complete') {
+        assert.ok(reveal.includes('data-role="' + data.score.code.toLowerCase() + '"'))
+      }
       if (name === 'complete') {
         assert.ok(body.includes('PTDS') && body.includes(t.unstable))
-        assert.match(body, /83.33%/)
+        assert.match(visible, /83%/)
+        assert.equal(visible.split(t.limited).length, 2)
+        assert.equal(visible.match(/data-copy/g)?.length, 2)
+      } else if (name === 'mixed') {
+        assert.ok(visible.includes(t.varied))
       } else if (name === 'partial') {
         assert.match(body, /data-role="ptds"/)
         assert.match(body, /data-role="vtds"/)
       } else if (name === 'balanced') {
         assert.ok(body.includes(t.even) && body.includes(t.guide))
-        assert.match(body,/50.00%/)
+        assert.match(visible,/50%/)
       } else if (name === 'sparse') {
         assert.ok(!body.includes(t.guide) && body.includes(t.INSUFFICIENT))
         assert.doesNotMatch(body,/75.00%|data-copy|data-role/)
-      } else {
+      } else if (name === 'gap') {
         assert.ok(body.includes(t.gap) && body.includes(t.sensitive))
         assert.match(body,/60.00% \(3\/5\)/)
         assert.match(body,/50.00% \(1\/2\)/)
-        assert.match(body,/55.56%/)
+        assert.ok(reveal.includes(t.reviewGap) && visible.includes(t.reviewCaution))
+        assert.match(visible,/56%/)
       }
     }
   })
-  test('coverage export excludes transcript, identity, paths, controls and credentials in ' + lang, async ctx => {
+  test('developer diagnostics exclude transcript, identity, paths, controls and credentials in ' + lang, ctx => {
     const input = fixture(ctx,'legacy',lines(ordinary('legacy')),marker + '.jsonl')
     const data = coverageReport({ selection:[input], run }, () => {})
     const body = renderToStaticMarkup(createElement(Coverage,{data,lang}))
-    const html = await standalone(body,'',lang)
+    const html = body
     assert.ok(html.includes(t.noScore) && html.includes(t.unknown) && html.includes('2026-01-10'))
     for (const token of [marker, thread, input.path,'先比较布局','/synthetic', 'Bearer ', '/api', 'data-copy=',
-      t.synthetic,t.guide,'PTDS','16Vibes-',t.rerun,t.save]) assert.ok(!html.includes(token))
+      t.synthetic,t.guide,'PTDS','16Vibes-',t.save]) assert.ok(!html.includes(token))
   })
 }
 
@@ -93,11 +123,35 @@ test('review summary separates verified bytes, unknown formats and omitted files
   assert.equal(data.files[1]!.profile,'unknown')
   for (const lang of ['en','zh-CN'] as const) {
     const t = words(lang)
-    const summary = renderToStaticMarkup(createElement(Coverage,{data,lang})).split('<details')[0]!
-    assert.ok(summary.includes(t.consistency + ' 2 / 3'))
-    assert.ok(summary.includes(t.recognized + ' 1 / 3'))
+    const body = renderToStaticMarkup(createElement(Coverage,{data,lang}))
+    const summary = body.split('<details')[0]!
+    assert.ok(!summary.includes(t.consistency) && !summary.includes(t.candidates))
+    assert.ok(body.includes(t.consistency + ' 2 / 3'))
+    assert.ok(body.includes(t.recognized + ' 1 / 3'))
     assert.ok(summary.includes(t.omitted + ' 1'))
     assert.ok(summary.includes(t.unrecognized + ' 1'))
+  }
+})
+
+test('file groups expose small lists, summarize larger selections and offer only a date range selector', () => {
+  for (const lang of ['en','zh-CN'] as const) {
+    const t = words(lang)
+    const render = (count: number) => {
+      const files = Array.from({length:count}, (_,i) => ({ id:String(i), name:i+'.jsonl',
+        source:'codex' as const, standard:true, checked:i === 0, bytes:100 }))
+      return renderToStaticMarkup(createElement(Scope, { lang, initial:{ files },
+        request:async () => assert.fail(), advance:() => assert.fail() }))
+    }
+    const small = render(8)
+    assert.ok(small.includes(t.runOne))
+    assert.equal(small.match(/<select\b/g)?.length, 1)
+    assert.doesNotMatch(small, /datalist|list="zones"/)
+    assert.equal(small.match(/type="checkbox"/g)?.length, 9)
+    assert.ok(!small.includes(t.showFiles) && !small.includes(t.largest))
+    const large = render(9)
+    assert.ok(large.includes(t.showFiles) && large.includes('(1/9)'))
+    assert.match(large, /aria-expanded="false"/)
+    assert.doesNotMatch(large, /class="list"/)
   }
 })
 
@@ -116,7 +170,7 @@ test('scope disables analysis for excessive bytes or count, including a one-byte
     const t = words(lang)
     const summary = render([Math.round(401.67 * 1024 ** 2)])
     assert.ok(summary.indexOf(t.periodTitle) < summary.indexOf(t.scope))
-    assert.ok(summary.includes(t.periodHint) && summary.includes(t.advanced))
+    assert.ok(summary.includes(t.periodHint))
     assert.ok(summary.includes('401.67 MiB') && summary.includes('1 GiB'))
     assert.doesNotMatch(summary, disabled)
     const checkLimit = (sizes: number[], ...excess: string[]) => {
@@ -145,7 +199,23 @@ test('runtime budget messages explain why a smaller selection is needed without 
       const text = words(lang)
       const body = renderToStaticMarkup(createElement(Coverage,{data,lang}))
       assert.ok(body.includes(text[`${limit}Limit`]) && body.includes(text.discarded))
-      assert.ok(!body.includes('run_limit') && !body.includes(text.coverage))
+      assert.ok(!body.includes('run_limit') && !body.includes(text.technical))
     }
+  }
+})
+
+test('only a fully date-excluded check suggests widening the window', ctx => {
+  const input = fixture(ctx, 'legacy', lines(ordinary('legacy')))
+  const data = coverageReport({ selection:[input], run:{ ...run, from:'2026-01-11' } }, () => {})
+  assert.equal(data.status,'coverage')
+  for (const lang of ['en','zh-CN'] as const) {
+    const t = words(lang)
+    const render = (value: typeof data) => renderToStaticMarkup(createElement(Coverage,{data:value,lang}))
+    const body = render(data)
+    assert.ok(body.includes(t.outside) && body.includes(t.changeDates))
+    assert.ok(body.includes('<details><summary>' + t.technical))
+    assert.ok(!body.includes(t.save) && !body.includes('<details open'))
+    const mixed = render({ ...data, rows:{ ...data.rows, invalid:1 } })
+    assert.ok(!mixed.includes(t.outside) && mixed.includes(t.reviewDetails))
   }
 })

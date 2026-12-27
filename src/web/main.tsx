@@ -1,9 +1,9 @@
 import { flushSync } from 'react-dom'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Language } from '../report/copy.js'
-import { demos, type Demo } from '../analysis/demo.js'
-import { demoReport } from '../report/example.js'
+import { demo, samples } from '../analysis/demo.js'
+import { scoreSample } from '../report/example.js'
 import type { Action, Reply } from '../local/session.js'
 import { SampleReport, Coverage } from './Report.js'
 import { axesCopy, words } from './words.js'
@@ -25,10 +25,33 @@ function App() {
   const [lang, language] = useState<Language>(initialLang)
   const [view, show] = useState<View>('home')
   const [reply, set] = useState<Reply>({})
-  const [demo, choose] = useState<Demo>('complete')
+  const [index, choose] = useState(0)
+  const [sample, finish] = useState<ReturnType<typeof scoreSample> | null>(null)
+  const [phase, step] = useState<'sampleEvidence' | 'scoring' | 'sampleFailed'>('sampleEvidence')
   const [warn, warning] = useState(false)
   const t = words(lang)
-  const sample = useMemo(() => view === 'demo' ? demoReport(demo) : null, [view,demo])
+  function analyzeSample(id: number) {
+    choose(id)
+    finish(null)
+    step('sampleEvidence')
+    move('demo')
+  }
+  useEffect(() => {
+    if (view !== 'demo') return
+    const input = samples[index]!
+    // Yield to painting between the actual stages. Leaving cancels pending work.
+    let frame = requestAnimationFrame(() => {
+      try {
+        const resolved = demo(input)
+        step('scoring')
+        frame = requestAnimationFrame(() => {
+          try { finish(scoreSample(resolved)) }
+          catch { step('sampleFailed') }
+        })
+      } catch { step('sampleFailed') }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [view,index])
   async function request(a: Action): Promise<Reply> {
     try {
       const res = await fetch('/api', { method:'POST', credentials:'omit', cache:'no-store',
@@ -43,7 +66,7 @@ function App() {
     }
   }
   function move(next: View, result: Reply = {}) {
-    if (next === 'home') choose('complete')
+    if (next !== 'demo') finish(null)
     set(result); show(next); window.scrollTo(0,0)
   }
   async function reset(next: View) {
@@ -95,7 +118,7 @@ function App() {
     if (anchor && offset !== undefined) window.scrollBy(0,anchor.getBoundingClientRect().top - offset)
   }
   async function save() {
-    if (!report || !window.confirm(t.confirm)) return
+    if (!sample || !report || !window.confirm(t.confirm)) return
     // Render a clean snapshot, excluding page mutations and transient clipboard state.
     const container = document.createElement('div')
     const root = createRoot(container)
@@ -111,7 +134,6 @@ function App() {
   }
   if (view === 'done' || view === 'lost') return <main><section><h2>16Vibes</h2><p>{t[view]}</p></section></main>
   const p = reply.progress
-  const canSave = sample || reply.report?.status === 'coverage'
   return <>
     <header><button className="brand" onClick={() => reset('home')}><i/>16Vibes</button>
       <nav>{view !== 'home' && <button onClick={() => reset('home')}>{t.home}</button>}
@@ -122,25 +144,32 @@ function App() {
     {view === 'home' && <main><div className="hero">
       <div className="pitch"><div className="eyebrow"><i className="dot"/>{t.local}</div>
         <h1>{t.title}<br/><em>{t.subtitle}</em></h1><p>{t.intro}</p>
-        <div className="actions"><button className="primary" onClick={() => move('demo')}>{t.demo} →</button>
-          <button onClick={() => move('scope')}>{t.personal}</button></div>
-        <small>{t.experiment}</small>
+        <div className="actions"><button className="primary" onClick={() => analyzeSample(0)}>{t.demo} →</button></div>
+        <small>{t.preview}</small>
       </div><div className="cast"><Character code="PCDS"/><Character code="VTBA"/><Character code="PTDS"/></div>
     </div>
     <div className="steps">{axesCopy[lang].map((a,i) => <div className={'color'+i} key={i}><b>0{i+1}</b><h3>{a[1]} / {a[2]}</h3><small>{a[0]}</small></div>)}</div>
-    <footer>{t.safe}</footer></main>}
+    <footer>{t.safe}
+      <details><summary>{t.developer}</summary><p>{t.experiment}</p>
+        <button onClick={() => move('scope')}>{t.diagnostics}</button>
+      </details>
+    </footer></main>}
     {view === 'scope' && <Scope lang={lang} initial={reply} request={request} advance={r => move('job',r)}/>}
     {view === 'job' && p && <main className="working"><Character code="PCDS"/><h2 role="status">{t[p.stage]} {'file' in p && p.file + ' / ' + p.total}</h2>
       <button onClick={() => request({action:'cancel'})}>{t.cancel}</button></main>}
-    {(view === 'result' || sample) && <><div className="toolbar">
-      {sample ? <><label>{t.sample}<select value={demo} onChange={e => { choose(e.target.value as Demo); window.scrollTo(0,0) }}>
-        {demos.map(d => <option value={d} key={d}>{d === 'gap' ? t.gapCase : t[d]}</option>)}</select></label>
-        <button onClick={() => reset('scope')}>{t.personal}</button></> : <>
-        <button onClick={edit}>{t.adjust}</button><button onClick={edit}>{t.rerun}</button>
-        <button onClick={() => reset('demo')}>{t.demo}</button></>}
-      {canSave && <button className="primary" onClick={save}>{t.save} ↓</button>}
-    </div>
-    {report ?? <p role="alert">{t.failed}</p>}</>}
+    {view === 'demo' && !sample && <main className="working">
+      <div className="eyebrow">{t.sample} {index+1} / {samples.length}</div>
+      <h2 role={phase === 'sampleFailed' ? 'alert' : 'status'}>{t[phase]}</h2>
+      {phase !== 'sampleFailed' && <progress aria-label={t[phase]}/>}
+    </main>}
+    {sample && <><div className="toolbar">
+      <label>{t.sample} <select value={index} onChange={e => analyzeSample(Number(e.target.value))}>
+        {samples.map((_,i) => <option value={i} key={i}>{i+1} / {samples.length}</option>)}</select></label>
+      <button onClick={() => analyzeSample((index+1) % samples.length)}>{t.another} →</button>
+      <button className="primary" onClick={save}>{t.save} ↓</button>
+    </div>{report}</>}
+    {view === 'result' && <>{report ?? <p role="alert">{t.failed}</p>}
+      <div className="toolbar"><button onClick={edit}>{t.adjust}</button></div></>}
   </>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
