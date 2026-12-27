@@ -1,3 +1,4 @@
+import { rolloutName, versionCounts } from '../adapters/codex/filename.js'
 import { basename, resolve as absolute } from 'node:path'
 import type { BatchResult, Coverage, FileResult, Observation, Reason, Ref, Run, RunLimit, Selection } from '../contracts/index.js'
 import { Claude } from '../adapters/claude/index.js'
@@ -14,7 +15,7 @@ export type ScanProgress =
   | { stage: 'checking' | 'verifying'; file: number; total: number }
   | { stage: 'resolving' | 'evaluating' }
 
-export type Input = Selection & { reviewed?: Review }
+export type Input = Selection & { reviewed?: Review; expectedVersions?: number }
 
 interface Hooks {
   progress?: ((p: ScanProgress) => void) | undefined
@@ -121,6 +122,7 @@ function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: num
         if (!(e instanceof Gap)) throw e
         invalid(r.o, tail && ['invalid_json','invalid_utf8'].includes(e.reason) ? 'unparsed_tail' : e.reason)
       }
+      if (tail) p.unterminated = true
       rows.push(r)
     })
     p.thread = adapter.thread
@@ -229,6 +231,7 @@ function batch(selection: readonly Input[], run: Run, hooks: Hooks, grouped: boo
     const inside = calendar(run)
     const inputs = selection.map(s => ({ ...s, path: absolute(s.path) }))
     const selected = new Set(inputs.filter(s => s.source === 'codex').map(s => s.path))
+    const versions = versionCounts(Array.from(selected, path => ({ source:'codex', name:basename(path) })))
     const seen = new Set<string>()
     for (const input of inputs) {
       const result: FileResult = { type: 'file_result', file: files.length + 1, source: input.source,
@@ -238,8 +241,18 @@ function batch(selection: readonly Input[], run: Run, hooks: Hooks, grouped: boo
       hooks.progress?.({ stage: 'checking', file: result.file, total: inputs.length })
       const reason = skip(input, selected, seen)
       if (reason) result.reasons.push(reason)
-      else if (!grouped) read(p, input, budget, hooks, inputs.length)
       else {
+        if (input.source === 'codex') {
+          const name = rolloutName(basename(input.path))
+          if (name) {
+            p.rollout = name
+            p.expected = input.expectedVersions ?? versions.get(name.thread) ?? 0
+          }
+        }
+        if (!grouped) {
+          read(p, input, budget, hooks, inputs.length)
+          continue
+        }
         inventory(p, input, budget, probe)
         if (result.status === 'rejected') continue
         const key = p.thread ? input.source + ':' + p.thread : 'unknown:' + result.file

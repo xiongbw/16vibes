@@ -1,3 +1,4 @@
+import { rolloutName, versionCounts } from '../adapters/codex/filename.js'
 import { useRef, useState } from 'react'
 import type { Source } from '../contracts/index.js'
 import type { Language } from '../report/copy.js'
@@ -18,13 +19,14 @@ function span(d: Dates) {
 const tools = ['claude','codex'] as const
 const compactLimit = 8
 
-function FileGroup({ rows, lang, size, toggle }: {
+function FileGroup({ rows, lang, size, toggle, versions }: {
+  versions: boolean
   rows: Candidate[]; lang: Language; size: (n: number) => string
   toggle: (rows: Candidate[], checked: boolean) => void
 }) {
   const t = words(lang)
   const first = rows[0]!
-  const title = tool(first.source) + ' · ' + (first.standard ? t.standard : t.unchecked)
+  const title = tool(first.source) + ' · ' + (versions ? t.versions : first.standard ? t.standard : t.unchecked)
   const large = rows.length > compactLimit
   const [expanded, expand] = useState(false)
   const [largest, sort] = useState(false)
@@ -57,6 +59,9 @@ function FileGroup({ rows, lang, size, toggle }: {
 export function Scope({ lang, initial, request, advance }: Props) {
   const t = words(lang)
   const [files,setFiles] = useState<Candidate[]>(initial.files ?? [])
+  const versions = versionCounts(files)
+  const versioned = files.filter(f => f.source === 'codex' && versions.has(rolloutName(f.name)?.thread ?? ''))
+  const versionSet = new Set(versioned)
   const active = tools.filter(s => files.some(f => f.source === s))
   const [mode, setMode] = useState<'add' | 'replace'>()
   const choices = mode ? tools.filter(s => !active.includes(s)) : active.length ? active : tools
@@ -203,9 +208,10 @@ export function Scope({ lang, initial, request, advance }: Props) {
         <div><strong>{excess}</strong>{t.reduce}</div>
       </div>}
       {(['claude','codex'] as const).flatMap(s => [true,false].map(standard => {
-        const rows = files.filter(f => f.source === s && f.standard === standard)
-        return rows.length ? <FileGroup key={s+standard} rows={rows} lang={lang} size={size} toggle={toggle}/> : null
+        const rows = files.filter(f => f.source === s && f.standard === standard && !versionSet.has(f))
+        return rows.length ? <FileGroup versions={false} key={s+standard} rows={rows} lang={lang} size={size} toggle={toggle}/> : null
       }))}
+      {!!versioned.length && <FileGroup versions rows={versioned} lang={lang} size={size} toggle={toggle}/>}
       <div className="eyebrow">03 · {t.periodTitle}</div>
       <small id="period-hint">{t.periodHint}</small>
       <div className="actions">

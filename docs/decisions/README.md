@@ -391,3 +391,7 @@ Keep all [file groups](../architecture/overview.md#analysis-scope-and-consent) c
 ## 0097 · Accepted · Keep routine actions self-explanatory
 
 Avoid instructions that repeat visible controls. Keep capability limits, one-run consent and recovery actions visible on the [check page](../architecture/overview.md#analysis-scope-and-consent). Disclose discovery and scan mechanics on demand. Explain runtime limits when they affect the check.
+
+## 0098 · Accepted · Verify Codex session versions before counting records
+
+Recognize underscore-suffixed rollouts as [session versions](../architecture/overview.md#candidate-file-defaults). Selecting the old file alone can restore withdrawn records. Combining every suffix can double-count or discard continuations. Resolve only verified [paginated chains](../architecture/adapter-validation.md#codex-session-versions) within consent, withhold disputed histories and preserve independent threads. Do not infer the active version from timestamps or read a vendor database.

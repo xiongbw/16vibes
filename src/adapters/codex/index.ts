@@ -72,6 +72,13 @@ export class Codex {
     if (this.fork && label(bytes, p.forked_from_id) && natural(p.forked_from_ordinal_exclusive)) {
       this.cutoff = p.forked_from_ordinal_exclusive
     }
+    r.forked = this.fork
+    if (p.history_base != null) {
+      const base = fields(p.history_base)
+      const id = label(bytes, base?.thread_id)
+      r.base = id && natural(base?.end_ordinal_exclusive) && natural(base?.end_byte_offset)
+        ? { id, end:base.end_ordinal_exclusive, offset:base.end_byte_offset } : null
+    }
     if (this.fork || p.history_base != null) {
       r.link('inheritance')
       add(o, 'missing_parent')

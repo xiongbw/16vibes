@@ -33,6 +33,8 @@ export class Row {
   turn?: string
   action?: 'start' | 'end' | 'input' | 'rollback'
   rollback?: number
+  base?: { id: string; end: number; offset: number } | null
+  forked = false
   signature = ''
   identity = ''
   constructor(file: number, row: number, source: Source, profile: Profile,

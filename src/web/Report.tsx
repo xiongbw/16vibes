@@ -209,15 +209,17 @@ export function Coverage({ data, lang, edit }: L & { data: CoverageReport; edit?
   const outside = checked && !omitted.length && !unknown.length && checked.rows.excluded > 0 &&
     checked.issues.outside_window === Object.values(checked.rows).reduce((sum,n) => sum + n,0)
   const offerDates = outside && checked.window.from !== 'all'
-  const title = !checked ? t.noFiles : outside ? t.outside : checked.candidates ? t.recordsFound : t.noInput
+  const versionGap = !!checked?.issues.unresolved_version
+  const title = !checked ? t.noFiles : versionGap && !checked.candidates ? t.versionTitle : outside ? t.outside : checked.candidates ? t.recordsFound : t.noInput
   const hint = !checked ? t.checkFiles : outside ? (offerDates ? t.changeDates : t.cutoff) : checked.candidates
-    ? t.detected.replace('{n}',String(checked.candidates)) : t.reviewDetails
+    ? t.detected.replace('{n}',String(checked.candidates)) : versionGap ? t.versionGap : t.reviewDetails
   return <main id="diagnostics"><section><div className="eyebrow">{t.developer} · {t.noScore}</div>
     <h2>{title}</h2><p>{hint}</p>
     {checked && <small>{checked.window.from === 'all' ? t.all : checked.window.from} — {checked.window.through} · {checked.window.zone}</small>}
     {(omitted.length > 0 || unknown.length > 0) && <p className="notice">
       {t.omitted} {omitted.length} · {t.unrecognized} {unknown.length} {changed && t.changedFile}
     </p>}
+    {versionGap && !!checked?.candidates && <p className="notice">{t.versionGap}</p>}
     {offerDates && edit ? <div className="actions">
       <button className="primary" onClick={() => edit(true)}>{t.adjustDates}</button>
       <button onClick={() => edit()}>{t.adjustFiles}</button>

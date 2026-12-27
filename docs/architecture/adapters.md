@@ -51,7 +51,7 @@ Use fixed reason codes with a scope and optional run-local references. Multiple 
 | --- | --- |
 | File | `unreadable`, `unused_sibling`, `unsupported_compression`, `decode_failed`, `decoded_limit`, `file_changed`, `verification_failed` |
 | Row | `invalid_json`, `invalid_utf8`, `duplicate_key`, `unparsed_tail`, `size_limit`, `depth_limit`, `structure_limit`, `unknown_event`, `unsupported_mode` |
-| Fragment or link | `unknown_origin`, `unlinked_view`, `missing_parent`, `identity_conflict`, `order_uncertain`, `withdrawn`, `date_unresolved` |
+| Fragment or link | `unknown_origin`, `unlinked_view`, `missing_parent`, `identity_conflict`, `order_uncertain`, `withdrawn`, `unresolved_version`, `date_unresolved` |
 | Batch | `run_limit`, `incomplete_verification` |
 
 A `run_limit` interruption may carry a `limit` field identifying the exhausted budget (`files`, `readBytes` or `units`). Leave it absent if the cause is unknown. No provisional evidence survives an interruption.

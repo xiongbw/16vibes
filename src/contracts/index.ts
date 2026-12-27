@@ -22,7 +22,7 @@ export type Reason =
   | 'size_limit' | 'depth_limit' | 'structure_limit' | 'unknown_event' | 'unsupported_mode'
   | 'missing_header' | 'unknown_origin' | 'automation' | 'subagent' | 'generated' | 'summary'
   | 'unlinked_view' | 'inherited' | 'missing_parent' | 'missing_call' | 'order_uncertain'
-  | 'identity_conflict' | 'repeated_identity' | 'withdrawn' | 'ambiguous_history'
+  | 'identity_conflict' | 'repeated_identity' | 'withdrawn' | 'ambiguous_history' | 'unresolved_version'
   | 'date_unresolved' | 'outside_window' | 'write_fallback' | 'invalid_span'
   | 'unknown_block' | 'mixed_origin' | 'run_limit' | 'incomplete_verification'
 export type Ref = { file: number; row: number }

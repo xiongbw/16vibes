@@ -1,3 +1,4 @@
+import { rolloutName, versionCounts } from '../adapters/codex/filename.js'
 import { randomUUID } from 'node:crypto'
 import type { Source } from '../contracts/index.js'
 import type { CoverageReport, Progress } from './coverage.js'
@@ -126,9 +127,12 @@ export class Session {
     if (a.action !== 'start' || !scope || scope.grant !== a.grant) throw Error()
     const run = resolveDates(scope.dates, this.now())
     if (run.from !== scope.run.from || run.through !== scope.run.through) return { error: 'changed' }
+    const versions = versionCounts(this.entries.map(e => e.meta))
     const selection = scope.ids.map(id => {
       const { path, meta, reviewed } = this.entries.find(e => e.meta.id === id)!
-      return { path, source: meta.source, reviewed }
+      const name = meta.source === 'codex' && rolloutName(meta.name)
+      const expectedVersions = name && versions.get(name.thread)
+      return { path, source: meta.source, reviewed, ...(expectedVersions && { expectedVersions }) }
     })
     const task = this.current = new AbortController()
     this.progress = { stage: 'checking', file: 1, total: selection.length }

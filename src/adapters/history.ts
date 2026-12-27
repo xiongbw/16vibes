@@ -1,9 +1,14 @@
 import { add, calls, exclude, type Row } from './row.js'
+import { recoverVersions } from './codex/versions.js'
+import type { rolloutName } from './codex/filename.js'
 import { chains } from './claude/index.js'
 
 export interface History {
   thread: string | undefined
   rows: Row[]
+  rollout?: NonNullable<ReturnType<typeof rolloutName>>
+  expected?: number
+  unterminated?: boolean
 }
 
 function identities(rows: Row[]) {
@@ -113,7 +118,7 @@ function turns(rows: Row[], asOf: number) {
 
 export function resolve(files: History[], asOf: number) {
   const threads = new Map<string, Row[][]>()
-  for (const { thread, rows } of files) {
+  for (const { thread, rows } of recoverVersions(files, asOf)) {
     if (!thread || !rows.length) continue
     identities(rows)
     const source = rows[0]!.o.source

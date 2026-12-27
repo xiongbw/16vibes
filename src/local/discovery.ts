@@ -1,3 +1,4 @@
+import { rolloutName } from '../adapters/codex/filename.js'
 import { opendir } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
@@ -36,7 +37,7 @@ export async function discover(source: Source, kind: Location, paths: string[], 
       const reviewed = reviewFile(path)
       if (seen.has(reviewed.identity)) { skipped++; return }
       seen.add(reviewed.identity)
-      const standard = names[source].test(name)
+      const standard = names[source].test(name) || source === 'codex' && !!rolloutName(name)
       entries.push({ path, reviewed, meta: { id: randomUUID(), name, source, bytes: reviewed.size,
         standard, checked: standard || kind === 'files' } })
     } catch { skipped++ }

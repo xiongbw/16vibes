@@ -47,7 +47,7 @@ After confirmation, validate the selected files with the designated adapter. Ski
 
 During folder discovery, apply the [input exclusions](#initial-input-scope) first. Preselect eligible JSONL files whose names match the chosen tool’s main transcript naming convention. List other eligible JSONL files separately, unchecked, so users can opt in to renamed backups. An eligible file selected directly by the user starts checked even if renamed. Neither route can override exclusions.
 
-Show the selection for review before analysis. Never open unchecked files to identify their format. Names only determine initial checkboxes. Confirm the format from the contents of authorized files before treating them as transcripts.
+Show the selection for review before analysis. Never open unchecked files to identify their format. Recognize Codex filenames ending in a thread UUID followed by an underscore and a rollout UUID. Preselect them alongside the original in **Session versions**. Names guide grouping and initial selection. They cannot prove a version is current. Confirm the format from the contents of authorized files before treating them as transcripts.
 
 ### Analysis scope and consent
 
@@ -230,6 +230,8 @@ When records under the same verified key disagree on evidence-bearing fields, fl
 Resolve the effective conversation for the selected inputs at the fixed analysis instant before filtering evidence dates. Distinguish a confirmed removal of conversation turns from restoring files, summarizing context, starting a fork or merely requesting a rewind. None of those other signals alone proves that earlier turns were withdrawn. Preserve independently eligible originals through summarization. A summary supplies no new user choice.
 
 Use format-specific structural evidence. A turn count refers to turns under the relevant protocol. Never subtract that many physical lines. Several files can represent successive states of a single thread. Neither file modification time nor the last physical row establishes the active version. If several versions remain plausible, retain only choices independently supported with identical identity, attribution, goal, axis, direction, grade and date in every plausible version. Report disputed coverage separately from confirmed withdrawals. Never follow an unselected history reference.
+
+For [Codex version recovery](adapter-validation.md#codex-session-versions), verify the selected paginated chain before resolving ordinary rollback events or applying dates. Do not revive an earlier version when a known member is unchecked or fails verification. Skip unresolved version groups and flag the gap. Never consult the local Codex database or discover additional files during recovery.
 
 ### Compaction and continuity
 
