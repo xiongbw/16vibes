@@ -143,7 +143,6 @@ export function Scope({ lang, initial, request, advance }: Props) {
   }
   return <main className="scope"><section><div className="eyebrow">{t.diagnostics} · 01</div>
     <h2>{active.length ? t.currentSources : t.firstSource}</h2>
-    {!active.length && <p>{t.metadata}</p>}
     <fieldset disabled={finding || starting}>
       <div aria-live="polite">{active.map(s => {
         const rows = files.filter(f => f.source === s)
@@ -197,7 +196,7 @@ export function Scope({ lang, initial, request, advance }: Props) {
         <small>{(['claude','codex'] as const).filter(s => files.some(f => f.source === s))
           .map(s => tool(s) + ' × ' + checked.filter(f => f.source === s).length).join(' · ')}</small>
       </div>
-      <small>{t.perRun} {coverageLimits.files} {t.filesMax} · {size(maxSelectionBytes)}　{t.budgetNote}</small>
+      <small>{t.perRun} {coverageLimits.files} {t.filesMax} · {size(maxSelectionBytes)}</small>
       {!checked.length && <p role="status">{t.chooseOne}</p>}
       {overLimit && <div className="scope-limit" role="alert" ref={limitAlert} tabIndex={-1}>
         <span aria-hidden="true">!</span>
@@ -218,7 +217,7 @@ export function Scope({ lang, initial, request, advance }: Props) {
           : dates.period !== 'all' && <strong aria-live="polite">{range ? range.from + ' — ' + range.through : t.invalidRange}</strong>}
       </div>
       <p>{t.consent}</p>
-      <details className="read-details"><summary>{t.readDetails}</summary><p>{t.safe} {t.scopeNote}</p></details>
+      <details className="read-details"><summary>{t.readDetails}</summary><p>{t.metadata} {t.safe} {t.scopeNote}</p></details>
       <p className="notice">{t.experiment}</p>
       {warning && ['reduce','changed','invalid'].includes(warning) && <p role="alert">{t[warning]}</p>}
       {overLimit && <div className="scope-blocked">

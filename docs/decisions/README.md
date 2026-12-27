@@ -387,3 +387,7 @@ Showing dates above the file list implied that discovery had already checked rec
 ## 0096 · Accepted · Separate file disclosure from selection
 
 Keep all [file groups](../architecture/overview.md#analysis-scope-and-consent) collapsed initially, replacing the small-group exception in 0086. The checkbox changes selection and the rest of the row shows or hides files. Keep the permission summary visible and let readers expand scan details. Show preset dates inline when space permits. Use a two-click calendar for custom dates from January 2022 through today without limiting all dates or changing the CLI.
+
+## 0097 · Accepted · Keep routine actions self-explanatory
+
+Avoid instructions that repeat visible controls. Keep capability limits, one-run consent and recovery actions visible on the [check page](../architecture/overview.md#analysis-scope-and-consent). Disclose discovery and scan mechanics on demand. Explain runtime limits when they affect the check.

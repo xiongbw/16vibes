@@ -150,8 +150,9 @@ test('file groups start collapsed with independent checkboxes and disclosure but
       assert.match(body, /class="group-head"><input [^>]*aria-label="[^"]+"[^>]*\/><button aria-expanded="false"/)
       assert.ok(body.includes('(1/' + count + ')'))
       assert.doesNotMatch(body, /class="list"|datalist|list="zones"/)
-      assert.ok(body.includes(t.consent))
-      assert.ok(body.includes('<details class="read-details"><summary>' + t.readDetails + '</summary><p>' + t.safe + ' ' + t.scopeNote))
+      const primary = body.split('<details')[0]!
+      assert.ok(primary.includes(t.consent) && !primary.includes(t.metadata))
+      assert.ok(body.includes('<details class="read-details"><summary>' + t.readDetails + '</summary><p>' + t.metadata + ' ' + t.safe + ' ' + t.scopeNote))
     }
   }
 })
