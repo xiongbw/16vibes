@@ -96,11 +96,22 @@ test('scope disables analysis for excessive bytes or count, including a one-byte
     const max = 128 * 1024 ** 2
     const disabled = /<button disabled="" class="primary"/
     assert.doesNotMatch(render([max]), disabled)
-    assert.match(render([max, 1]), disabled)
-    assert.match(render([max, 1]), /1 B/)
-    assert.match(render([400 * 1024 ** 2]), /272 MiB/)
+    assert.doesNotMatch(render([max]), /scope-limit/)
+    const t = words(lang)
+    const checkLimit = (sizes: number[], ...excess: string[]) => {
+      const body = render(sizes)
+      assert.match(body, disabled)
+      const reason = body.match(/id="scope-limit-reason"[^>]*>(.*?)<\/strong>/)?.[1]
+      assert.ok(reason?.includes(t.cannotStart) && excess.every(value => reason.includes(value)))
+      assert.match(body, /<button disabled=""[^>]*aria-describedby="scope-limit-reason"/)
+      assert.ok(body.includes(t.adjustFiles))
+      assert.equal(body.match(/role="alert"/g)?.length, 1)
+    }
+    checkLimit([max, 1], '1 B')
+    checkLimit([400 * 1024 ** 2], '272 MiB')
     assert.doesNotMatch(render(Array(256).fill(1)), disabled)
-    assert.match(render(Array(257).fill(1)), disabled)
+    checkLimit(Array(257).fill(1), '1 ' + t.file)
+    checkLimit([max,...Array(256).fill(1)], '256 B', '1 ' + t.file)
   }
 })
 

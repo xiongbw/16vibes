@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Source } from '../contracts/index.js'
 import type { Language } from '../report/copy.js'
 import type { Candidate } from '../local/discovery.js'
@@ -27,12 +27,14 @@ export function Scope({ lang, initial, request, advance }: Props) {
   const [dates, update] = useState<Dates>(initial.dates ?? { period: '90', zone: Intl.DateTimeFormat().resolvedOptions().timeZone, from: '', through: '' })
   const [largest, sortBySize] = useState(false)
   const [starting, lock] = useState(false)
+  const limitAlert = useRef<HTMLDivElement>(null)
   const range = span(dates)
   const checked = files.filter(f => f.checked)
   const bytes = checked.reduce((a,f) => a + f.bytes,0)
   const extraBytes = bytes - maxSelectionBytes
   const extraFiles = checked.length - defaults.files
-  const blocked = !checked.length || extraFiles > 0 || extraBytes > 0 || !range
+  const overLimit = extraFiles > 0 || extraBytes > 0
+  const blocked = !checked.length || overLimit || !range
   const numbers = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 })
   function size(n: number) {
     if (n < 1024) return n + ' B'
@@ -44,6 +46,10 @@ export function Scope({ lang, initial, request, advance }: Props) {
     }
     return rounded + ' MiB'
   }
+  const excess = [
+    extraBytes > 0 && t.oversize + ' ' + size(extraBytes),
+    extraFiles > 0 && t.tooMany + ' ' + extraFiles + ' ' + (extraFiles === 1 ? t.file : t.filesMax)
+  ].filter(Boolean).join(' · ')
   function toggle(rows: Candidate[], checked: boolean) {
     const selected = new Set(rows)
     setFiles(files.map(f => selected.has(f) ? { ...f, checked } : f))
@@ -92,10 +98,9 @@ export function Scope({ lang, initial, request, advance }: Props) {
       <h2 aria-live="polite">{t.eligible} {checked.length} / {files.length} · {size(bytes)}</h2>
       <b>{t.perRun} {defaults.files} {t.filesMax} · {size(maxSelectionBytes)}</b>
       <small>{t.budgetNote}</small>
-      {(extraFiles > 0 || extraBytes > 0) && <div className="notice" role="alert">
-        {extraBytes > 0 && <div><b>{t.oversize} {size(extraBytes)}</b></div>}
-        {extraFiles > 0 && <div><b>{t.tooMany} {extraFiles} {t.filesMax}</b></div>}
-        {t.reduce}
+      {overLimit && <div className="scope-limit" role="alert" ref={limitAlert} tabIndex={-1}>
+        <span aria-hidden="true">!</span>
+        <div><strong>{excess}</strong>{t.reduce}</div>
       </div>}
       <div className="actions">
         <button onClick={() => sortBySize(!largest)}>{largest ? t.original : t.largest}</button>
@@ -127,7 +132,15 @@ export function Scope({ lang, initial, request, advance }: Props) {
       <p><b>{range ? (range.from === 'all' ? t.all : range.from) + ' — ' + range.through : t.invalid}</b></p>
       <p>{t.safe} {t.scopeNote}</p><p className="notice">{t.experiment}</p>
       {warning && <p role="alert">{t[warning]}</p>}
-      <div className="actions"><button disabled={blocked} className="primary" onClick={run}>{t.run}</button>
+      {overLimit && <div className="scope-blocked">
+        <strong id="scope-limit-reason">{t.cannotStart} · {excess}</strong>
+        <button onClick={() => {
+          limitAlert.current?.focus({ preventScroll: true })
+          limitAlert.current?.scrollIntoView({ block: 'center' })
+        }}>{t.adjustFiles} ↑</button>
+      </div>}
+      <div className="actions"><button disabled={blocked} className="primary"
+        aria-describedby={overLimit ? 'scope-limit-reason' : undefined} onClick={run}>{t.run}</button>
         <button onClick={async () => { await request({action:'home'}); setFiles([]); sortBySize(false); count(0); notify(undefined) }}>{t.reset}</button></div>
     </fieldset>}
   </section></main>

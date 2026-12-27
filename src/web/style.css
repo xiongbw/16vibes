@@ -86,7 +86,13 @@ details:last-child{padding-bottom:0}
 .working svg{height:260px}
 .warn{position:fixed;top:15px;left:50%;transform:translateX(-50%);z-index:4;background:#ffdd86}
 .scope{max-width:860px}
-.scope div.notice{margin-top:14px}
+.scope-limit,.scope-blocked{display:flex;align-items:center;gap:12px;color:#94231e;margin-top:16px}
+.scope-limit{background:#fff0ea;border:2px solid #c73c30;border-radius:14px;padding:16px;font-size:.93rem}
+.scope-limit span{flex:none;align-self:flex-start;display:grid;place-items:center;background:#b62e24;color:white;border-radius:50%;width:30px;height:30px;font-weight:850;font-size:1.2rem;line-height:1}
+.scope-limit strong{display:block;font-size:1.16rem;line-height:1.45;margin-bottom:4px}
+.scope-blocked{flex-wrap:wrap;gap:6px 16px}
+.scope-blocked button{color:var(--deep);padding:6px 12px}
+.scope-blocked+.actions{margin-top:10px}
 fieldset{border:0;padding:0;min-width:0}
 fieldset+fieldset,fieldset .eyebrow{margin-top:36px}
 label{font-size:.94rem;font-weight:600}
@@ -97,6 +103,7 @@ input[type=checkbox]{margin-right:10px;width:18px;height:18px;accent-color:var(-
 .list strong{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--deep)}
 .list label:hover{background:#f5eedf}
 @media(max-width:860px){
+  .scope-blocked{justify-content:center;text-align:center}
   .hero,.reveal.full{grid-template-columns:1fr}
   .cast{grid-row:1;width:min(82%,370px);margin:auto}
   .hero,.reveal.full{text-align:center;padding:26px 0}
