@@ -4,6 +4,7 @@ import type { CoverageReport, Progress } from './coverage.js'
 import { discover, roots, type Candidate, type Entry, type Location } from './discovery.js'
 import { picker, type Picker } from './picker.js'
 import { AnalysisRunner } from './runner.js'
+import { defaults, maxSelectionBytes } from '../reader/limits.js'
 import { resolveDates, type Dates } from './scope.js'
 
 export type Action =
@@ -20,7 +21,7 @@ export type Reply = {
   progress?: Progress
   report?: CoverageReport
   warn?: boolean
-  error?: 'busy' | 'invalid' | 'limit' | 'unavailable' | 'terminal' | 'failed' | 'cancelled' | 'changed'
+  error?: 'busy' | 'invalid' | 'limit' | 'oversize' | 'unavailable' | 'terminal' | 'failed' | 'cancelled' | 'changed'
 }
 type Scope = { grant: string; ids: string[]; dates: Dates; run: ReturnType<typeof resolveDates> }
 export class Session {
@@ -97,13 +98,16 @@ export class Session {
     if (a.action === 'find') return this.find(a)
     if (a.action === 'review') {
       const { ids, dates } = a
-      if (!Array.isArray(ids) || !ids.length || ids.length > 256 || new Set(ids).size !== ids.length ||
+      if (!Array.isArray(ids) || !ids.length || ids.length > defaults.files || new Set(ids).size !== ids.length ||
           !ids.every(id => this.entries.some(e => e.meta.id === id))) throw Error()
+      const selected = new Set(ids)
+      const bytes = this.entries.reduce((sum, e) => sum + (selected.has(e.meta.id) ? e.reviewed.size : 0), 0)
+      if (bytes > maxSelectionBytes) return { error: 'oversize' }
       const run = resolveDates(dates, this.now())
       const { period, zone, from, through } = dates
       if (run.from !== from || run.through !== through) return { error: 'changed' }
       this.dates = { period, zone, from, through }
-      for (const { meta } of this.entries) meta.checked = ids.includes(meta.id)
+      for (const { meta } of this.entries) meta.checked = selected.has(meta.id)
       this.scope = { grant: randomUUID(), dates: this.dates, ids, run }
       return { grant: this.scope.grant }
     }

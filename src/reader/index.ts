@@ -1,5 +1,5 @@
 import { basename, resolve as absolute } from 'node:path'
-import type { BatchResult, Coverage, FileResult, Observation, Reason, Ref, Run, Selection } from '../contracts/index.js'
+import type { BatchResult, Coverage, FileResult, Observation, Reason, Ref, Run, RunLimit, Selection } from '../contracts/index.js'
 import { Claude } from '../adapters/claude/index.js'
 import { Codex } from '../adapters/codex/index.js'
 import { resolve, type History } from '../adapters/history.js'
@@ -134,10 +134,11 @@ function deliver(p: Pending, inside: ReturnType<typeof calendar>, hooks: Hooks) 
 export function scan(selection: readonly Input[], run: Run, hooks: Hooks = {}): BatchResult {
   const files: Pending[] = []
   const base = { type: 'batch_result' as const, selected: selection.length, files: [] as FileResult[], coverage: empty() }
+  let limit: RunLimit | undefined
   let stopped: 'run_limit' | 'incomplete_verification' | undefined
   try {
     const budget = new Budget(run.limits)
-    if (selection.length > budget.limits.files) throw new Stop()
+    if (selection.length > budget.limits.files) throw new Stop('files')
     if (!selection.every(s => (s.source === 'codex' || s.source === 'claude') &&
         typeof s.path === 'string' && s.path.length > 0)) throw new Error('invalid_selection')
     const asOf = run.asOf
@@ -176,6 +177,7 @@ export function scan(selection: readonly Input[], run: Run, hooks: Hooks = {}): 
       }
     }
   } catch (e) {
+    if (e instanceof Stop) limit = e.limit
     stopped = e instanceof Stop ? 'run_limit' : 'incomplete_verification'
   }
   for (const { result, rows } of files) {
@@ -190,7 +192,7 @@ export function scan(selection: readonly Input[], run: Run, hooks: Hooks = {}): 
     }
     base.files.push(result)
   }
-  if (stopped) return { ...base, status: 'interrupted', reason: stopped,
+  if (stopped) return { ...base, status: 'interrupted', reason: stopped, ...(limit && { limit }),
     action: stopped === 'run_limit' ? 'narrow_selection' : 'retry' }
   return { ...base, status: 'complete', evidence: [] }
 }

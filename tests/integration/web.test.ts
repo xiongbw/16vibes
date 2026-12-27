@@ -6,6 +6,7 @@ import { demos } from '../../src/analysis/demo.js'
 import { demoReport } from '../../src/report/example.js'
 import { coverageReport } from '../../src/local/coverage.js'
 import { SampleReport, Coverage, percent } from '../../src/web/Report.js'
+import { Scope } from '../../src/web/Scope.js'
 import { standalone } from '../../src/web/export.js'
 import { words } from '../../src/web/words.js'
 import { Fraction } from '../../src/scoring/fraction.js'
@@ -81,5 +82,38 @@ test('review summary separates verified bytes, unknown formats and omitted files
     assert.ok(summary.includes(t.recognized + ' 1 / 3'))
     assert.ok(summary.includes(t.omitted + ' 1'))
     assert.ok(summary.includes(t.unrecognized + ' 1'))
+  }
+})
+
+test('scope disables analysis for excessive bytes or count, including a one-byte excess', () => {
+  for (const lang of ['en', 'zh-CN'] as const) {
+    const render = (sizes: number[]) => {
+      const files = sizes.map((bytes,i) => ({ id: String(i), name: i + '.jsonl', bytes,
+        standard: true, checked: true, source: i % 2 ? 'claude' as const : 'codex' as const }))
+      return renderToStaticMarkup(createElement(Scope, { lang, initial: { files },
+        request: async () => assert.fail(), advance: () => assert.fail() }))
+    }
+    const max = 128 * 1024 ** 2
+    const disabled = /<button disabled="" class="primary"/
+    assert.doesNotMatch(render([max]), disabled)
+    assert.match(render([max, 1]), disabled)
+    assert.match(render([max, 1]), /1 B/)
+    assert.match(render([400 * 1024 ** 2]), /272 MiB/)
+    assert.doesNotMatch(render(Array(256).fill(1)), disabled)
+    assert.match(render(Array(257).fill(1)), disabled)
+  }
+})
+
+test('runtime budget messages explain why a smaller selection is needed without publishing a partial result', t => {
+  const selection = [fixture(t, 'legacy', lines(ordinary('legacy')))]
+  for (const limit of ['readBytes', 'units'] as const) {
+    const data = coverageReport({ selection, run: { ...run, limits: { [limit]: 1 } } }, () => {})
+    assert.equal(data.status, 'interrupted')
+    for (const lang of ['en','zh-CN'] as const) {
+      const text = words(lang)
+      const body = renderToStaticMarkup(createElement(Coverage,{data,lang}))
+      assert.ok(body.includes(text[`${limit}Limit`]) && body.includes(text.discarded))
+      assert.ok(!body.includes('run_limit') && !body.includes(text.coverage))
+    }
   }
 })

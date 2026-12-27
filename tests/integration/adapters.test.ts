@@ -76,6 +76,7 @@ for (const format of profiles) {
         const result = scan(selection, { ...run, limits })
         assert.equal(result.status, 'interrupted')
         assert.equal(result.reason, 'run_limit')
+        assert.equal(result.limit, Object.keys(limits)[0])
         assert.equal(result.action, 'narrow_selection')
         assert.ok(!('evidence' in result))
         assert.equal(result.coverage.rows.candidate, 0)

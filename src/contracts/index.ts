@@ -6,6 +6,7 @@ export type Limits = {
   lineBytes: number; depth: number; values: number
   files: number; readBytes: number; units: number
 }
+export type RunLimit = 'files' | 'readBytes' | 'units'
 export type Run = {
   asOf: number
   zone?: string
@@ -94,6 +95,6 @@ export type BatchResult = {
   files: FileResult[]
   coverage: Coverage
 } & (
-  | { status: 'interrupted'; reason: 'run_limit' | 'incomplete_verification'; action: 'narrow_selection' | 'retry' }
+  | { status: 'interrupted'; reason: 'run_limit' | 'incomplete_verification'; limit?: RunLimit; action: 'narrow_selection' | 'retry' }
   | { status: 'complete'; evidence: BehaviorEvent[] }
 )

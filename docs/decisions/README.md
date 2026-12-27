@@ -323,3 +323,7 @@ Use [React, TypeScript and Vite](../architecture/overview.md#frontend-and-report
 ## 0080 · Accepted · Keep path selection outside the browser
 
 Use a tool-specific [native picker](../architecture/overview.md#manual-selection) for files or a folder, with interactive terminal input if unavailable. Browsers receive review metadata and temporary references. Only inspect subfolders of a custom location on explicit request. Bind each one-run authorization to reviewed file identities, tools and dates. Keep discovery and analysis separate and verify exclusions, cancellation and replacement on synthetic inputs.
+
+## 0081 · Accepted · Check the two full scans before authorizing a browser run
+
+The [existing ceilings](../architecture/adapter-validation.md#safety-and-limitations) apply across tools. Both the initial scan and verification read the selected files in full. Check count and total size from metadata at [scope review](../architecture/overview.md#resource-limits) and on the service before issuing a grant. Let readers adjust the selection explicitly. Automatic batching could separate linked histories and change duplicate or rollback resolution. Distinguish runtime limits and discard partial results. Evaluate larger ceilings independently on synthetic workloads.

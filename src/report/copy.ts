@@ -25,6 +25,9 @@ const en = {
   strong: 'strong', medium: 'medium', event: 'event', write: 'original write',
   P: 'compare before building', V: 'trial to choose a direction', C: 'personal choice', T: 'explicit delegation',
   D: 'volunteered requirements', B: 'self-contained brief', S: 'intermediate review', A: 'final review only',
+  unitsLimit: 'The number of records and related details exceeded the processing limit. Choose files with fewer records.',
+  readBytesLimit: 'Reading and verification used up the read budget. Choose smaller files. Shortening the date range still requires full scans.',
+  filesLimit: 'Too many files were selected.',
   narrow_selection: 'Analysis interrupted. Select fewer files.', retry: 'Verification interrupted. Retry with stable files.',
   verified: 'verified', skipped: 'skipped', rejected: 'rejected',
   none: 'none', reasons: 'Reason codes (may overlap)', noFiles: 'No verified file. Check the selection.'
@@ -55,7 +58,10 @@ const zh: typeof en = {
   strong: '强', medium: '中', event: '事件', write: '原始写入',
   P: '实施前比较', V: '试做后定方向', C: '自主选择', T: '明确授权',
   D: '主动提出具体条件', B: '独立完整的简述', S: '中途验收', A: '仅最终验收',
-  narrow_selection: '分析中断。请减少选择的文件。', retry: '核验中断。请在文件稳定后重试。',
+  unitsLimit: '记录及其关联信息的数量超出处理上限。请改选记录较少的文件。',
+  readBytesLimit: '读取和核验的累计数据量超过上限。请改选较小的文件，缩短日期范围仍需扫描完整文件。',
+  filesLimit: '所选文件数量超过上限。',
+  narrow_selection: '分析中断，请缩小文件范围。', retry: '核验中断。请在文件稳定后重试。',
   verified: '已核验', skipped: '已跳过', rejected: '已拒绝',
   none: '无', reasons: '原因码（可能重叠）', noFiles: '没有通过核验的文件，请检查选择。'
 }

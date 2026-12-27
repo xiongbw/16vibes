@@ -35,7 +35,8 @@ export function render(report: Report, lang: Language) {
       const reasons = [...file.reasons, ...Object.entries(file.coverage.reasons).map(([r, n]) => r + '=' + n)]
       lines.push(['F' + file.file, file.source, file.profile, t[file.status], ...reasons].join(' · '))
     }
-    if (batch.status === 'interrupted') return [...lines, t[batch.action], batch.reason].join('\n')
+    if (batch.status === 'interrupted') return [...lines, t[batch.action],
+      ...(batch.limit ? [t[`${batch.limit}Limit`]] : []), batch.reason].join('\n')
     if (report.status !== 'complete') return [...lines, t.noFiles].join('\n')
     lines.push(t.rows + ' ' + Object.values(batch.coverage.rows).reduce((a, b) => a + b, 0))
     for (const o of batch.observations) {

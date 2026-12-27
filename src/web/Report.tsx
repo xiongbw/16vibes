@@ -171,7 +171,10 @@ export function SampleReport({ data, lang }: L & { data: Example }) {
 
 export function Coverage({ data, lang }: L & { data: CoverageReport }) {
   const t = words(lang)
-  if (data.status === 'interrupted') return <main><h2>{t[data.action]}</h2><p>{data.reason} · {data.attempted}/{data.selected}</p></main>
+  if (data.status === 'interrupted') return <main><section><h2>{t[data.action]}</h2>
+    {data.limit && <p className="notice">{t[`${data.limit}Limit`]}</p>}
+    <p>{t.attempted} {data.attempted} / {data.selected} · {t.discarded}</p>
+  </section></main>
   const omitted = data.files.filter(f => f.status !== 'verified')
   const unknown = data.files.filter(f => f.status === 'verified' && f.profile === 'unknown')
   const changed = omitted.some(f => f.reasons.includes('file_changed'))

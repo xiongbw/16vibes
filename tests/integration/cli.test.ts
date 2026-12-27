@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { transcriptReport } from '../../src/report/index.js'
+import { render, transcriptReport } from '../../src/report/index.js'
 import { fixture, id, lines, marker, ordinary, profiles, run, thread } from '../fixtures/sessions.js'
 
 function cli(...args: string[]) {
@@ -84,6 +84,8 @@ test('three ordinary formats reach only unverified coverage with no private byte
   for (const order of [selected,selected.toReversed()]) {
     const r = transcriptReport(order,{ ...run, limits: { units: 2 } })
     assert.equal(r.status,'interrupted')
+    assert.match(render(r, 'zh-CN'), /记录及其关联信息/)
+    assert.match(render(r, 'en'), /records and related details/)
     assert.ok(!('score' in r) && !('evidence' in r))
   }
 })

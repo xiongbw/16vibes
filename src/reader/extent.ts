@@ -1,14 +1,14 @@
 import { verifyReview, type Review } from './review.js'
 import { type BigIntStats, constants, openSync, fstatSync, lstatSync, readSync, closeSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import type { Limits } from '../contracts/index.js'
+import type { Limits, RunLimit } from '../contracts/index.js'
 import { Gap } from './json.js'
+import { defaults } from './limits.js'
+export { defaults }
 
-export const defaults: Limits = {
-  lineBytes: 4 * 1024 ** 2, depth: 64, values: 65536,
-  files: 256, readBytes: 256 * 1024 ** 2, units: 100000
+export class Stop extends Error {
+  constructor(readonly limit?: RunLimit) { super() }
 }
-export class Stop extends Error {}
 export class Budget {
   readonly limits: Limits
   private bytes = 0
@@ -21,10 +21,10 @@ export class Budget {
     }
   }
   charge(n: number) {
-    if ((this.units += n) > this.limits.units) throw new Stop()
+    if ((this.units += n) > this.limits.units) throw new Stop('units')
   }
   read(fd: number, buffer: Buffer, size: number, offset: number) {
-    if ((this.bytes += size) > this.limits.readBytes) throw new Stop()
+    if ((this.bytes += size) > this.limits.readBytes) throw new Stop('readBytes')
     let done = 0
     while (done < size) {
       const n = readSync(fd, buffer, done, size - done, offset + done)

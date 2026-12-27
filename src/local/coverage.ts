@@ -13,7 +13,7 @@ export function coverageReport({ selection, run }: Job, progress: (p: Progress) 
   const batch = analyze(selection, run, progress)
   if (batch.status === 'interrupted') {
     return { status: 'interrupted' as const, reason: batch.reason, action: batch.action,
-      selected: batch.selected, attempted: batch.files.length }
+      ...(batch.limit && { limit: batch.limit }), selected: batch.selected, attempted: batch.files.length }
   }
 
   // Only finalized, verified observations can contribute to the report.

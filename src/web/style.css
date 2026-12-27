@@ -86,13 +86,15 @@ details:last-child{padding-bottom:0}
 .working svg{height:260px}
 .warn{position:fixed;top:15px;left:50%;transform:translateX(-50%);z-index:4;background:#ffdd86}
 .scope{max-width:860px}
+.scope div.notice{margin-top:14px}
 fieldset{border:0;padding:0;min-width:0}
 fieldset+fieldset,fieldset .eyebrow{margin-top:36px}
 label{font-size:.94rem;font-weight:600}
 label select,label input:not([type=checkbox]){margin-left:10px}
 input[type=checkbox]{margin-right:10px;width:18px;height:18px;accent-color:var(--accent);vertical-align:middle}
 .list{max-height:340px;overflow:auto}
-.list label{display:block;padding:9px;font-size:.86rem;cursor:pointer}
+.list label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;align-items:center;padding:9px;font-size:.86rem;cursor:pointer}
+.list strong{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--deep)}
 .list label:hover{background:#f5eedf}
 @media(max-width:860px){
   .hero,.reveal.full{grid-template-columns:1fr}

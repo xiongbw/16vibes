@@ -54,6 +54,8 @@ Use fixed reason codes with a scope and optional run-local references. Multiple 
 | Fragment or link | `unknown_origin`, `unlinked_view`, `missing_parent`, `identity_conflict`, `order_uncertain`, `withdrawn`, `date_unresolved` |
 | Batch | `run_limit`, `incomplete_verification` |
 
+A `run_limit` interruption may carry a `limit` field identifying the exhausted budget (`files`, `readBytes` or `units`). Leave it absent if the cause is unknown. No provisional evidence survives an interruption.
+
 ## First fixture suite
 
 Generate temporary JSONL during tests and clean it up after each run. Keep the repository-wide history ignore rules. Never derive expected results from the adapter under test or pass labels into the reader. For each profile, record the versioned source basis, required fields, limitations and the evidence for interactive origin and time semantics.

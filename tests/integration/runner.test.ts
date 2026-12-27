@@ -64,7 +64,10 @@ test('failed, skipped and interrupted jobs withhold provisional observations', a
   assert.equal(omitted.status, 'unavailable')
   assert.deepEqual(progress, [{ stage: 'checking', file: 1, total: 1 }])
   assert.deepEqual(await start({ selection, run: { ...run, limits: { units: 1 } } }), {
-    status: 'interrupted', reason: 'run_limit', action: 'narrow_selection', selected: 1, attempted: 1
+    status: 'interrupted', reason: 'run_limit', limit: 'units', action: 'narrow_selection', selected: 1, attempted: 1
+  })
+  assert.deepEqual(await start({ selection, run: { ...run, limits: { readBytes: 1 } } }), {
+    status: 'interrupted', reason: 'run_limit', limit: 'readBytes', action: 'narrow_selection', selected: 1, attempted: 1
   })
   assert.ok(progress.every(p => p.stage === 'checking'))
   assert.ok(!JSON.stringify({ progress, omitted }).includes(marker))

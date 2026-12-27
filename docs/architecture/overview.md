@@ -252,6 +252,8 @@ Use common safety limits across formats. Bound record bytes during reading and e
 
 Report limit counts by source and format where established. Leave unknown formats unattributed. Compare equivalent synthetic choices across formats and poles using the [resource controls](../algorithm/cases.md#resource-controls). Do not infer lost directions or adjust weights from record length.
 
+Before issuing a browser grant, compare the reviewed file count and combined byte size with the [reader limits](../../src/reader/limits.ts). The initial scan and integrity pass each consume the full file size. Reserve both passes even for a short reporting period. Show the excess, allow manual changes, and preserve selection order when sorting the display. Never trim a selection or merge independent runs automatically. A successful preflight cannot predict extra reads or retained state.
+
 If a run-wide resource limit prevents completing the scan or required verification, suppress all scores and types. Return safe coverage diagnostics only, distinguish unread input from confirmed skips and suggest a smaller selection. Processing order must never select the evidence for a profile. The [prototype ceilings](adapter-validation.md#safety-and-limitations) count JSON values and retained state. Production defaults still require calibration.
 
 ### Archives and compressed rollouts

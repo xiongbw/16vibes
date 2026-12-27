@@ -1,7 +1,7 @@
 import test, { type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { linkSync, realpathSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
+import { linkSync, realpathSync, mkdirSync, truncateSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fixture, lines, marker, ordinary, thread, run } from '../fixtures/sessions.js'
 import { discover } from '../../src/local/discovery.js'
@@ -193,4 +193,22 @@ test('worker receives review metadata and withholds replaced files even after ap
     return
   }
   assert.fail('worker timed out')
+})
+
+test('review refuses oversized selections before granting access, even for short windows', async t => {
+  const { roots, file, bucket } = tree(t)
+  const other = join(bucket, 'extra.jsonl')
+  truncateSync(file, 128 * 1024 ** 2)
+  writeFileSync(other, 'x')
+  const session = new Session(roots, undefined, () => run.asOf)
+  const { files } = await session.handle(find)
+  const ids = files!.map(f => f.id)
+  const review = { action: 'review', dates, ids: ids.slice(0, 1) } as const
+  const { grant } = await session.handle(review)
+  assert.ok(grant)
+  assert.deepEqual(await session.handle({ ...review, ids }), { error: 'oversize' })
+  await assert.rejects(session.handle({ action: 'start', grant }))
+  assert.deepEqual(await session.handle({ ...review, ids,
+    dates: { ...dates, period: '7', from: '2026-02-22' } }), { error: 'oversize' })
+  assert.ok((await session.handle({ ...review, ids: ids.slice(1) })).grant)
 })

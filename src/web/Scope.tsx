@@ -4,6 +4,7 @@ import type { Language } from '../report/copy.js'
 import type { Candidate } from '../local/discovery.js'
 import type { Action, Reply } from '../local/session.js'
 import { periods, resolveDates, type Dates } from '../local/scope.js'
+import { defaults, maxSelectionBytes } from '../reader/limits.js'
 import { words } from './words.js'
 
 type Props = { lang: Language; initial: Reply; request: (a: Action) => Promise<Reply>; advance: (r: Reply) => void }
@@ -24,10 +25,25 @@ export function Scope({ lang, initial, request, advance }: Props) {
   const [warning, notify] = useState<keyof typeof t>()
   const [skipped, count] = useState(0)
   const [dates, update] = useState<Dates>(initial.dates ?? { period: '90', zone: Intl.DateTimeFormat().resolvedOptions().timeZone, from: '', through: '' })
+  const [largest, sortBySize] = useState(false)
   const [starting, lock] = useState(false)
   const range = span(dates)
   const checked = files.filter(f => f.checked)
   const bytes = checked.reduce((a,f) => a + f.bytes,0)
+  const extraBytes = bytes - maxSelectionBytes
+  const extraFiles = checked.length - defaults.files
+  const blocked = !checked.length || extraFiles > 0 || extraBytes > 0 || !range
+  const numbers = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 })
+  function size(n: number) {
+    if (n < 1024) return n + ' B'
+    if (n < 1024 ** 2) return numbers.format(n / 1024) + ' KiB'
+    const rounded = numbers.format(n / 1024 ** 2)
+    // Do not round a nearby selection onto the exact limit.
+    if (n !== maxSelectionBytes && rounded === numbers.format(maxSelectionBytes / 1024 ** 2)) {
+      return numbers.format(n) + ' B'
+    }
+    return rounded + ' MiB'
+  }
   function toggle(rows: Candidate[], checked: boolean) {
     const selected = new Set(rows)
     setFiles(files.map(f => selected.has(f) ? { ...f, checked } : f))
@@ -48,13 +64,13 @@ export function Scope({ lang, initial, request, advance }: Props) {
     }
   }
   async function run() {
-    if (!range || starting) return
+    if (blocked || !range || starting) return
     lock(true)
     const review = await request({ action: 'review', ids: checked.map(f => f.id), dates: { ...dates, from: range.from, through: range.through } })
     const reply = review.grant ? await request({ action: 'start', grant: review.grant }) : review
     lock(false)
     if (reply.progress) advance(reply)
-    else notify(reply.error === 'changed' ? 'changed' : 'invalid')
+    else notify(reply.error === 'oversize' ? 'reduce' : reply.error === 'changed' ? 'changed' : 'invalid')
   }
   return <main className="scope"><section><div className="eyebrow">01 · JSONL</div>
     <h2>{t.source}</h2><p>{t.metadata}</p><p className="notice">{t.experiment}</p>
@@ -72,15 +88,31 @@ export function Scope({ lang, initial, request, advance }: Props) {
     {warning && <p className="notice" role="alert">{t[warning]}</p>}
     {skipped > 0 && <small>{t.skippedFiles} {skipped}</small>}
     {files.length > 0 && <fieldset disabled={starting || finding}>
-      <div className="eyebrow">02 · {t.scope}</div><h2>{t.eligible} {checked.length} / {files.length} · {bytes.toLocaleString(lang)} B</h2>
+      <div className="eyebrow">02 · {t.scope}</div>
+      <h2 aria-live="polite">{t.eligible} {checked.length} / {files.length} · {size(bytes)}</h2>
+      <b>{t.perRun} {defaults.files} {t.filesMax} · {size(maxSelectionBytes)}</b>
+      <small>{t.budgetNote}</small>
+      {(extraFiles > 0 || extraBytes > 0) && <div className="notice" role="alert">
+        {extraBytes > 0 && <div><b>{t.oversize} {size(extraBytes)}</b></div>}
+        {extraFiles > 0 && <div><b>{t.tooMany} {extraFiles} {t.filesMax}</b></div>}
+        {t.reduce}
+      </div>}
+      <div className="actions">
+        <button onClick={() => sortBySize(!largest)}>{largest ? t.original : t.largest}</button>
+        <button disabled={!checked.length} onClick={() => toggle(files,false)}>{t.deselect}</button>
+      </div>
       {(['claude','codex'] as const).flatMap(s => [true,false].map(standard => {
         const rows = files.filter(f => f.source === s && f.standard === standard)
         if (!rows.length) return null
+        const position = new Map(rows.map((f,i) => [f.id, i + 1]))
+        if (largest) rows.sort((a,b) => b.bytes - a.bytes)
         const n = rows.filter(f => f.checked).length
-        return <details key={s+standard}><summary>{tool(s)} · {standard ? t.standard : t.unchecked} · {n}/{rows.length} · {rows.reduce((a,f) => a + (f.checked ? f.bytes : 0),0).toLocaleString(lang)} B</summary>
+        return <details key={s+standard}><summary>{tool(s)} · {standard ? t.standard : t.unchecked} · {n}/{rows.length} · {size(rows.reduce((a,f) => a + (f.checked ? f.bytes : 0),0))}</summary>
           <button onClick={() => toggle(rows,n !== rows.length)}>{n === rows.length ? t.uncheck : t.check}</button>
-          <div className="list">{rows.map((f,i) => <label key={f.id}>
-            <input type="checkbox" checked={f.checked} onChange={e => toggle([f],e.target.checked)}/>#{i+1}　<bdi>{f.name}</bdi>　{f.bytes} B
+          <div className="list">{rows.map(f => <label key={f.id}>
+            <input type="checkbox" checked={f.checked} onChange={e => toggle([f],e.target.checked)}/>
+            <span>#{position.get(f.id)}　<bdi>{f.name}</bdi>{f.bytes > maxSelectionBytes && <small>{t.tooLarge}</small>}</span>
+            <strong title={f.bytes.toLocaleString(lang) + ' B'}>{size(f.bytes)}</strong>
           </label>)}</div></details>
       }))}
       <div className="actions">
@@ -94,10 +126,9 @@ export function Scope({ lang, initial, request, advance }: Props) {
         <label key={k}>{k === 'from' ? t.start : t.end}<input type="date" value={dates[k]} onChange={e => update({ ...dates, [k]: e.target.value })}/></label>)}</div>}
       <p><b>{range ? (range.from === 'all' ? t.all : range.from) + ' — ' + range.through : t.invalid}</b></p>
       <p>{t.safe} {t.scopeNote}</p><p className="notice">{t.experiment}</p>
-      {checked.length > 256 && <p role="alert">{t.limit}</p>}
       {warning && <p role="alert">{t[warning]}</p>}
-      <div className="actions"><button disabled={!checked.length || checked.length > 256 || !range} className="primary" onClick={run}>{t.run}</button>
-        <button onClick={async () => { await request({action:'home'}); setFiles([]); count(0); notify(undefined) }}>{t.reset}</button></div>
+      <div className="actions"><button disabled={blocked} className="primary" onClick={run}>{t.run}</button>
+        <button onClick={async () => { await request({action:'home'}); setFiles([]); sortBySize(false); count(0); notify(undefined) }}>{t.reset}</button></div>
     </fieldset>}
   </section></main>
 }
