@@ -1,13 +1,14 @@
 import test, { type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { linkSync, realpathSync, mkdirSync, truncateSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, linkSync, utimesSync, realpathSync, mkdirSync, truncateSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
 import { setTimeout as pause } from 'node:timers/promises'
-import { fixture, lines, marker, ordinary, thread, run } from '../fixtures/sessions.js'
+import { at, block, fixture, legacy, lines, marker, ordinary, page, profiles, project, thread, run } from '../fixtures/sessions.js'
 import { discover } from '../../src/local/discovery.js'
 import { dialog } from '../../src/local/picker.js'
 import { Session, type Action } from '../../src/local/session.js'
 import { serve } from '../../src/local/server.js'
+import { coverageReport } from '../../src/local/coverage.js'
 import { resolveDates } from '../../src/local/scope.js'
 import { scan } from '../../src/reader/index.js'
 import { reviewFile } from '../../src/reader/review.js'
@@ -98,6 +99,39 @@ test('calendar presets include today and handle leap days', () => {
   assert.equal(resolveDates({ ...dates, period: '7' }, run.asOf).from, '2026-02-22')
   assert.equal(resolveDates({ ...dates, period: 'year' }, Date.parse('2024-02-29')).from, '2023-03-01')
   assert.throws(() => resolveDates({ ...dates, period: 'custom', through: '2027-01-01' }, run.asOf))
+})
+
+test('standard discovery keeps January sessions with a December follow-up in the last 90 days', async t => {
+  const timestamp = '2026-12-20T11:00:00Z'
+  const instant = Date.parse(timestamp)
+  const window = resolveDates({ ...dates, zone:'Asia/Shanghai' }, Date.parse('2026-12-27T12:00:00+08:00'))
+  assert.equal(window.from,'2026-09-29')
+  for (const format of profiles) {
+    const { root, file } = tree(t)
+    const source = format === 'claude-project' ? 'claude' : 'codex'
+    const path = source === 'claude' ? join(root,'project',thread + '.jsonl') : file
+    if (source === 'claude') mkdirSync(join(root,'project'))
+    writeFileSync(path,lines(ordinary(format),true))
+    const item = page([block('Continue.')],4)
+    const row = format === 'claude-project' ? { ...project(5,'Continue.'), timestamp }
+      : format === 'legacy' ? { ...legacy('Continue.',4), timestamp }
+      : { ...item, timestamp, payload:{ ...item.payload, started_at_ms:instant, completed_at_ms:instant } }
+    appendFileSync(path,lines([row],true))
+    // A restored file can also have an old modification time.
+    utimesSync(path,new Date(at),new Date(at))
+    const { entries } = await discover(source,'standard',[root],false,new AbortController().signal)
+    const selection = entries.filter(e => e.meta.checked).map(e => ({ source:e.meta.source, path:e.path, reviewed:e.reviewed }))
+    assert.deepEqual(selection.map(e => e.path),[path])
+    const check = (from: string) => coverageReport({ selection, run:{ ...window, from } }, () => {})
+    const recent = check(window.from)
+    assert.equal(recent.status,'coverage')
+    assert.equal(recent.candidates,1,format)
+    assert.deepEqual(recent.days,['2026-12-20'])
+    const all = check('all')
+    assert.equal(all.status,'coverage')
+    assert.equal(all.candidates,3,format)
+    assert.deepEqual(all.days,['2026-01-10','2026-12-20'])
+  }
 })
 
 test('loopback launch rejects foreign and stale requests, keeps coverage separate and ends on exit', async t => {
