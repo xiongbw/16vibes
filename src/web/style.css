@@ -28,7 +28,8 @@ header,.split,.steps{justify-content:space-between}
 header{padding:24px 0;border-bottom:1px solid var(--line)}
 header button{background:transparent;border-color:transparent;padding:7px 10px}
 .brand{display:inline-flex;align-items:center;font-size:1.6rem;padding:4px 0;gap:15px}
-.brand i{width:13px;height:13px;margin:0 6px;transform:rotate(-14deg);border-radius:5px 0;box-shadow:-7px -7px #8a49ce,8px -7px #275fde,-7px 8px #ef7325,8px 8px #008773}
+.brand-mark{display:block;width:1em;height:1em;transform:rotate(-14deg);border-radius:38% 0;box-shadow:-.54em -.54em #8a49ce,.61em -.54em #275fde,-.54em .61em #ef7325,.61em .61em #008773}
+.brand .brand-mark{font-size:13px;margin:0 6px}
 .hero,.reveal.full{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:1rem}
 .hero{min-height:clamp(485px,65vh,660px);padding:44px 0}
 .pitch h1{font-size:clamp(2.7rem,5.2vw,4.2rem);letter-spacing:-.035em;line-height:1.08}
@@ -90,7 +91,14 @@ details:last-child{padding-bottom:0}
 .methods>summary{color:inherit;font-weight:540}
 .methods article{margin-top:14px;color:var(--ink)}
 .working{text-align:center;padding:50px 0}
-.working svg{height:260px}
+.check-progress{display:grid;justify-items:center;align-content:center;min-height:75vh;padding:32px 0}
+.check-progress .brand-mark{font-size:clamp(42px,8vmin,66px);margin:.85em auto 1.25em}
+.check-progress h2{font-size:clamp(1.4rem,4.5vw,2rem);margin:0 0 28px}
+.check-progress h2 span{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){
+  .check-progress .brand-mark{animation:breathe 2.4s ease-in-out infinite}
+  @keyframes breathe{50%{transform:rotate(0deg) scale(1.12)}}
+}
 .warn{position:fixed;top:15px;left:50%;transform:translateX(-50%);z-index:4;background:#ffdd86}
 .scope{max-width:860px}
 .scope .actions{margin:15px 0}

@@ -399,3 +399,7 @@ Recognize underscore-suffixed rollouts as [session versions](../architecture/ove
 ## 0099 · Accepted · Keep source selection visible
 
 Replacing the initial controls with add and change actions made combined selection hard to predict. Keep both [source cards](../architecture/overview.md#source-selection) visible throughout selection. Each card toggles one tool and its file section. Scope manual additions to that section, keep file checkboxes independent and require separate consent for reading. This supersedes 0090.
+
+## 0100 · Accepted · Keep local check progress neutral
+
+A single character during a [local check](../architecture/overview.md#experimental-analysis-and-progress) can look like a prediction. Use the four-color brand mark with optional motion. Let the worker determine the stage and file counts. Never hold a result for the animation to finish.

@@ -65,7 +65,7 @@ Keep one-run permission for checked files, local processing, no upload and no mo
 
 Label local file checks as experimental developer tools. Before asking for content access, explain that the [current transcript profiles](../algorithm/report-validation.md#resolution) can show coverage but cannot verify who made the choices. These inputs cannot yield a personal profile in this version. Selecting more files cannot resolve this limitation. Offer a separate, explicitly labeled synthetic demo that requires no personal history. Never substitute it for an analysis result or mix personal data into it.
 
-Show actual work as it happens, from file checks and format verification through history resolution, evidence evaluation and report generation. Show counts only when the total and completed work are known. A file scanned may still need verification. Skip inapplicable stages. Character illustrations and lightweight animation must never delay completion or suggest a personality result. Keep transcript text, project names and full paths out of progress and error messages.
+Show actual work as it happens, from file checks and format verification through history resolution, evidence evaluation and report generation. Show the current file number and total only during stages that supply both. A file scanned may still need verification. Skip inapplicable stages. Local checks use the four-color 16Vibes mark to avoid suggesting a personality result. Its gentle animation respects reduced motion and never delays cancellation or completion. Keep transcript text, project names and full paths out of progress and error messages.
 
 | Outcome | User experience |
 | --- | --- |

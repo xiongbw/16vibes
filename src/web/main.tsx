@@ -8,6 +8,7 @@ import type { Action, Reply } from '../local/session.js'
 import { SampleReport, Coverage } from './Report.js'
 import { axesCopy, words } from './words.js'
 import { Character } from './Character.js'
+import { CheckProgress } from './CheckProgress.js'
 import { Scope } from './Scope.js'
 import { clipboard, standalone } from './export.js'
 import css from './style.css?inline'
@@ -141,7 +142,7 @@ function App() {
   if (view === 'done' || view === 'lost') return <main><section><h2>16Vibes</h2><p>{t[view]}</p></section></main>
   const p = reply.progress
   return <>
-    <header><button className="brand" onClick={() => reset('home')}><i/>16Vibes</button>
+    <header><button className="brand" onClick={() => reset('home')}><i className="brand-mark" aria-hidden="true"/>16Vibes</button>
       <nav>{view !== 'home' && <button onClick={() => reset('home')}>{t.home}</button>}
         <button onClick={changeLanguage}>{lang === 'en' ? '简体中文' : 'English'}</button>
         <button onClick={async () => { await request({ action:'exit' }); key = ''; move('done') }}>{t.exit} ↗</button></nav>
@@ -161,8 +162,7 @@ function App() {
       </details>
     </footer></main>}
     {view === 'scope' && <Scope lang={lang} initial={reply} request={request} advance={r => move('job',r)}/>}
-    {view === 'job' && p && <main className="working"><Character code="PCDS"/><h2 role="status">{t[p.stage]} {'file' in p && p.file + ' / ' + p.total}</h2>
-      <button onClick={() => request({action:'cancel'})}>{t.cancel}</button></main>}
+    {view === 'job' && p && <CheckProgress progress={p} lang={lang} cancel={() => request({action:'cancel'})}/>}
     {view === 'demo' && !sample && <main className="working">
       <div className="eyebrow">{t.sample} {index+1} / {samples.length}</div>
       <h2 role={phase === 'sampleFailed' ? 'alert' : 'status'}>{t[phase]}</h2>

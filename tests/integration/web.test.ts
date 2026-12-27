@@ -8,6 +8,7 @@ import { coverageReport } from '../../src/local/coverage.js'
 import { roles } from '../../src/web/Character.js'
 import { SampleReport, Coverage, percent } from '../../src/web/Report.js'
 import { Scope } from '../../src/web/Scope.js'
+import { CheckProgress } from '../../src/web/CheckProgress.js'
 import { standalone } from '../../src/web/export.js'
 import { words } from '../../src/web/words.js'
 import { Fraction } from '../../src/scoring/fraction.js'
@@ -42,6 +43,18 @@ test('synthetic inputs resolve deterministically across all roles and mixed evid
 
 for (const lang of ['zh-CN','en'] as const) {
   const t = words(lang)
+  test('local progress shows the brand and only supplied file counts in ' + lang, () => {
+    for (const progress of [{stage:'checking',file:1,total:12}, {stage:'verifying',file:7,total:12},
+      {stage:'resolving'}, {stage:'evaluating'}, {stage:'reporting'}] as const) {
+      const body = renderToStaticMarkup(createElement(CheckProgress, {progress,lang,cancel:() => {}}))
+      assert.match(body, /class="brand-mark" aria-hidden="true"/)
+      assert.doesNotMatch(body, /data-role|character|%/)
+      assert.ok(body.includes('role="status">' + t[progress.stage]))
+      assert.ok(body.includes('<button>' + t.cancel + '</button>'))
+      if ('file' in progress) assert.ok(body.includes(progress.file + ' / ' + progress.total))
+      else assert.ok(body.includes('role="status">' + t[progress.stage] + '</h2>'))
+    }
+  })
   test('shared report and standalone file cover all synthetic inputs in ' + lang, async () => {
     for (const name of samples) {
       const data = demoReport(name)
