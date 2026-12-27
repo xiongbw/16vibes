@@ -247,3 +247,67 @@ Accept built-in synthetic facts only in demo mode. Analysis accepts explicitly s
 ## 0061 · Accepted · Resolve established replacements before removing undated contributions
 
 An undated change cannot earn weight. Filtering it first can restore a superseded instruction. When synthetic facts establish the scope, sequence and replacement independently, resolve the change first and exclude undated contributions from the result. An inherited copy cannot replace an original. Withhold a brief judgment if disputed additions could change it. Preserve unrelated choices. See [date requirements](../algorithm/scoring.md#inputs-and-boundaries).
+
+## 0062 · Accepted · Launch the local browser experience from the terminal
+
+One launch command will open the [local browser interface](../architecture/overview.md#planned-local-browser-experience) for selection, consent, progress and results. This keeps the ordinary user journey in one place and leaves technical diagnostics available on demand. Decision 0060 continues to govern explicit CLI commands. The browser flow is planned. It changes neither the attribution rules nor the permission to read selected sources.
+
+## 0063 · Accepted · Separate discovery from analysis
+
+In the [planned browser flow](../architecture/overview.md#source-selection), users choose which tools to search and initiate discovery. Manual selection also accommodates relocated transcripts. Discovery is limited to file metadata. Confirm the analysis scope separately before reading session contents. The location of a file establishes neither its format nor the author of any message.
+
+## 0064 · Accepted · Bind manual selections to an explicit tool
+
+The planned [manual selection](../architecture/overview.md#manual-selection) accepts individual files, multiple files or a folder for a named tool. This supports relocated histories while keeping discovery within the authorized location. Skip symbolic links and unsupported inputs. Explain mismatches without guessing another format or expanding access.
+
+## 0065 · Accepted · Leave unfamiliar filenames unchecked during discovery
+
+A backup folder can contain both renamed transcripts and unrelated JSONL data. Use [candidate file defaults](../architecture/overview.md#candidate-file-defaults) to preselect standard names and files the user chose individually. Require explicit selection of other eligible files. Confirm the final list before reading contents. Filename matching grants no exception to input exclusions or format validation.
+
+## 0066 · Accepted · Review dates and authorize one analysis together
+
+Combine file review, date selection and the local data handling explanation on the [analysis scope page](../architecture/overview.md#analysis-scope-and-consent). A single explicit action authorizes one run. Discovery consent never carries over to content access. Showing the requested interval separately from verified coverage keeps users from mistaking file metadata for a record of their activity.
+
+## 0067 · Accepted · Disclose attribution limits before experimental analysis
+
+Keep [experimental analysis](../architecture/overview.md#experimental-analysis-and-progress) available for local coverage checks. Explain the current attribution limit before consent so users can decide whether coverage alone is useful. Show real progress and allow cancellation. Distinguish an interrupted run from a completed check with no attributable choices. A synthetic report always requires a separate user action and a clear label.
+
+## 0068 · Accepted · Give coverage a standalone summary
+
+Use a [coverage report](../architecture/overview.md#standalone-coverage-report) with visible limitations and expandable diagnostic details. This lets users check what the analysis covered even when no personal profile is available. Defer activity heatmaps, usage trends and personal tool comparisons for separate evaluation. Candidate timestamps and file counts alone cannot establish who was active.
+
+## 0069 · Accepted · Keep profile explanations and limitations together
+
+Organize the [complete profile report](../architecture/overview.md#complete-profile-report) as one scrollable page with five sections. Readers can move freely between the character, preferences, evidence, collaboration suggestions and reliability checks. Surface material uncertainty where it changes the interpretation. Ground personal statements in scored evidence and label general advice separately. The entire reading experience must work offline.
+
+## 0070 · Accepted · Personalize explanations within each profile
+
+Two people with the same four letters can differ in how often they made opposing choices. Keep character identity fixed and [adapt the explanation](../architecture/overview.md#evidence-based-personalization) to supported behavior. Include contrary observations and fall back to conservative copy when details lack support. Keep all copy selection deterministic and downstream of scoring.
+
+## 0071 · Accepted · Introduce the character before showing percentages
+
+Use a [Classic profile reveal](../architecture/overview.md#profile-reveal) with a recognizable character, a playful headline and a short, evidence-based description. Allow up to four supported tags. Readers encounter the four pairs of percentages together in the next section so they can interpret each pair in context. Show limitations that affect the headline immediately.
+
+## 0072 · Accepted · Show each preference on a two-ended scale
+
+Use [four horizontal scales](../architecture/overview.md#four-preference-scales). A radar chart would give one pole more area despite both choices having equal standing. Distinguish balance, insufficient support and an absence of evidence. Explain the observed choices and limitations next to each result and link to the evidence. Keep percentages separate from reliability and defer strength grades until calibrated.
+
+## 0073 · Accepted · Explain choices with inspectable evidence cards
+
+Identical scores can reflect different combinations of choices. Give each axis a [behavior evidence card](../architecture/overview.md#behavior-evidence-cards) that describes both sides and mixed goals. Keep events, goals, independent support and weight distinct. Show limitations up front and let readers inspect the arithmetic and individual contributions using local references. Keep transcript content and source identities out of every view.
+
+## 0074 · Accepted · Ground collaboration suggestions in observed choices
+
+The [collaboration guide](../architecture/overview.md#your-ai-collaboration-guide) separates observed patterns, conditional trade-offs and optional experiments. Identical profiles can arise from choices in different goals. Require evidence for any claimed connection or sequence. Use offline localized templates and let readers copy a visible example on request. Readers decide where to use it. The report never applies it for them.
+
+## 0075 · Accepted · Explain reliability through eligible removal outcomes
+
+The [reliability section](../architecture/overview.md#report-reliability) separates coverage, eligibility, sensitivity, limitations and privacy. A removal can preserve the numerical direction while leaving too little evidence to classify. Count each [final outcome](../algorithm/scoring.md#explain-sensitivity-separately) once and keep the two overlapping audit metrics available. Present known gaps separately. Make the explanation and calculations available offline.
+
+## 0076 · Accepted · Explain unresolved preferences on their own terms
+
+A balanced axis and an axis with insufficient evidence can produce identical codes. In [partial and exploratory reports](../architecture/overview.md#partial-and-exploratory-reports), use the reason to explain each unresolved axis. Present two characters with equal prominence only for a single balanced axis alongside three directed axes. Show a group only when both defining preferences resolve. Retain supported guidance and reliability details without introducing progress toward a type or changing eligibility.
+
+## 0077 · Accepted · Keep reports temporary unless the reader saves one
+
+Use an [in-memory session](../architecture/overview.md#report-actions-and-session-lifetime) with explicit and automatic shutdown. Returning home clears the current analysis. Reanalysis requires fresh consent. Language changes reuse the result. Offer a [standalone HTML report](../architecture/overview.md#standalone-html-report) for private offline use on request. Explain the sensitivity of the saved file and preserve limitations and demo labels. Omit automatic history, trend comparisons, PDF and share cards from this milestone.

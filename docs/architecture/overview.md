@@ -7,6 +7,175 @@
 3. The local report explains the evidence and any gaps. Map resolved codes to [localized profiles](../algorithm/profiles.md) after scoring. Partial and exploratory reports preserve unresolved reasons. A share card uses verified aggregates that the user can preview.
 4. Optional agent commentary operates on a reviewed summary. Declining it leaves the profile and report available.
 
+## Planned local browser experience
+
+The default launch command will open a local page in the user's browser. The user selects sources and a date range, reviews the scope, authorizes analysis, follows progress and reads the report there. Launching the page grants no access to personal history. The page and core analysis must work offline after installation. Keep the public demo limited to synthetic data.
+
+The [current CLI prototype](../algorithm/report-validation.md#local-command) supports explicit commands with terminal or JSON output. Preserve that path for scripts and advanced use without opening a browser. Both interfaces must use the same evidence rules and explain incomplete results.
+
+### Source selection
+
+After users select one or more tools and request discovery, look for candidate files in the selected tools’ standard locations. Offer manual selection for nonstandard locations. Show file metadata such as counts and sizes before asking for confirmation. Read session contents only after users confirm the selection for analysis. Both routes share the same [input scope](#initial-input-scope), format checks and attribution requirements. The current CLI accepts individual files only.
+
+### Manual selection
+
+For each manual selection, users specify Claude Code or Codex and choose one or more files or a folder. Apply the selected tool’s discovery rules within the authorized folder. Do not follow symbolic links or cross the folder boundary. Keep the same restrictions when opening files for analysis.
+
+After confirmation, validate the selected files with the designated adapter. Skip unsupported inputs with an explanation. Never switch adapters automatically. Show file verification, format recognition and evidence eligibility separately. A readable file can contain an unsupported format, and a recognized transcript can still lack attributable choices.
+
+### Candidate file defaults
+
+During folder discovery, apply the [input exclusions](#initial-input-scope) first. Preselect eligible JSONL files whose names match the chosen tool’s main transcript naming convention. List other eligible JSONL files separately, unchecked, so users can opt in to renamed backups. An eligible file selected directly by the user starts checked even if renamed. Neither route can override exclusions.
+
+Show the selection for review before analysis. Never open unchecked files to identify their format. Names only determine initial checkboxes. Confirm the format from the contents of authorized files before treating them as transcripts.
+
+### Analysis scope and consent
+
+Use one page to review the selected tools, checked file counts and sizes, date range and time zone. Let users inspect and revise the file list. Show only file metadata at this stage. Report actual coverage after verification. File modification times cannot establish session dates.
+
+Offer the last 7, 30 or 90 days, the past year, all available history in the checked files and a custom date range. Default to 90 local calendar dates, including today up to the analysis instant. Show the resolved dates. Use the system time zone by default and offer a run-specific override. Apply the same [date rules](../algorithm/scoring.md#inputs-and-boundaries) across tools. If the displayed dates change before confirmation, refresh the review before proceeding.
+
+Explain that analysis runs locally without a model call, upload, account or telemetry. Leave originals unchanged and do not save transcript text. Verification can scan the checked files in full. Resolving [rollback](#conversation-rollback) can require structural metadata outside the chosen dates. Skip message bodies outside the interval under the [privacy requirements](privacy.md).
+
+**Start analysis** (**开始分析**) authorizes only the displayed selection and interval for one run. No additional checkbox or dialog is required. Never add files discovered after confirmation. Require fresh confirmation for each subsequent run, including retries.
+
+### Experimental analysis and progress
+
+Label personal analysis as experimental. Before asking for content access, explain that the [current transcript profiles](../algorithm/report-validation.md#resolution) can show coverage but cannot verify who made the choices. These inputs cannot yield a personal profile in this version. Selecting more files cannot resolve this limitation. Offer a separate, explicitly labeled synthetic demo that requires no personal history. Never substitute it for an analysis result or mix personal data into it.
+
+Show actual work as it happens, from file checks and format verification through history resolution, evidence evaluation and report generation. Show counts only when the total and completed work are known. A file scanned may still need verification. Skip inapplicable stages. Character illustrations and lightweight animation must never delay completion or suggest a personality result. Keep transcript text, project names and full paths out of progress and error messages.
+
+| Outcome | User experience |
+| --- | --- |
+| User cancels | Stop work, discard provisional data and return to scope review. |
+| Damaged, changed or unsupported inputs | Explain the omissions. Keep independently verified coverage when dependencies can be resolved safely. |
+| No matching records | Explain whether the selection, format or dates prevented coverage. Offer to review the relevant selection. |
+| Run limit or incomplete verification | Show safe diagnostics only. Suggest fewer files for a limit or a new run for a verification failure. |
+| Candidates with unverified authorship | Show observed coverage and explain why a personal profile is unavailable. |
+
+Follow the [integrity rules](#reading-changing-or-damaged-transcripts) and [resource limits](#resource-limits). Never silently retry, broaden the scope or score an interrupted run.
+
+### Standalone coverage report
+
+For a completed personal analysis, give coverage its own readable result. Show the requested interval and time zone, verified file counts by tool, the number of distinct dates with candidate records and the number of candidate inputs. Count a date once across files and tools. Label candidate dates as potentially provisional. A file check establishes consistency only. Candidate records cannot establish personal activity, session counts or independent choices.
+
+Keep material gaps and the reason a profile is unavailable visible in the summary. Offer separate actions to review the selection or open the labeled synthetic demo. Do not suggest adding records to resolve an attribution limit. Interrupted runs retain the diagnostic treatment above.
+
+Collapse technical details by default. Include file verification and format status, observed candidate dates, duplicate, damaged, unsupported and excluded records, unresolved authorship, date limitations, scoring rules and run parameters. Explain when reason counts overlap. Use run-local references and omit raw text. See the [current coverage fields](../algorithm/report-validation.md#resolution).
+
+### Complete profile report
+
+When [all four axes resolve](../algorithm/scoring.md#from-scores-to-a-report), present five sections on one freely scrollable page. Keep the synthetic label visible for demonstrations. Show material limitations beside the affected conclusions, including on the opening screen when they affect the profile.
+
+1. **Profile reveal.** Introduce the [character, code and group](../algorithm/profiles.md) with a brief description of the collaboration style during the selected period.
+2. **Four preferences.** Explain each pair of alternatives and show both shares. Describe the tendency in everyday language.
+3. **Evidence.** Explain why the result fits the observed choices. Link each personal claim to supporting evidence without exposing transcript text.
+4. **Working with an assistant.** Separate observed patterns from general suggestions and possible friction. Frame suggestions as experiments the reader can try.
+5. **Reliability.** Show coverage, evidence weight, independent support, dates, [sensitivity](../algorithm/scoring.md#explain-sensitivity-separately) and gaps. Make calculation details available for inspection.
+
+Generate all five sections offline using deterministic rules and separate English and Simplified Chinese copy. Do not infer ability, population rank or rarity. Sharing and optional model commentary remain outside this report milestone.
+
+### Evidence-based personalization
+
+Use the resolved code to look up the character and group in the [profile key](../algorithm/profiles.md). Each of the 16 characters has consistent artwork and a core description. Select headlines, tags, explanations and suggestions from localized copy using the scored choices, evidence strength and sensitivity checks. When the evidence cannot support a more specific claim, use the basic description or omit the claim. Preserve evidence on both sides of an axis.
+
+For example, two Director reports can both lean toward staged review. In seven independent goals with one strong review choice each, seven staged reviews support a different description from four staged and three final-only reviews. In the second case, dropping any one staged review brings the result to balance. Explain that limitation alongside the preference. Refer to the observed review arrangements without inferring why they were chosen.
+
+Apply these rules after scoring. Changing copy or language must leave scores, evidence and profile identity unchanged. Identical inputs, rule and copy versions, and language must produce the same text. Do not vary the wording randomly.
+
+### Profile reveal
+
+Open a complete report with the [Classic visual style](../design/design-system.md) on warm ivory. Place the original full-body, faceted character on the left and the text on the right on wide screens. Stack the illustration above the text on narrow screens. Identify the group by name and color. Show the localized character name, four-letter code and English name from the profile key without repeating identical labels.
+
+Use a gently playful headline, a short account of the observed collaboration style and up to four evidence-backed tags. Apply the [personalization rules](#evidence-based-personalization) to all three. A tag can describe a mix of behaviors. Omit unsupported tags and keep material caveats visible beside the relevant text. Keep the demo label visible throughout a synthetic report.
+
+Invite readers to scroll to the four preferences. Show percentages there, leaving the opening focused on the character and the choices behind it. No click or page change is required.
+
+### Four preference scales
+
+Use four horizontal, two-ended scales in [profile order](../algorithm/profiles.md). Start each with its everyday question and label both ends with the letter and localized name. Keep the poles in the same order across reports. For eligible results, show both smoothed shares and position a marker toward the favored end, with the midpoint at 50%. Mark the open interval between 45% and 55% as the balance region. Use the [exact result](../algorithm/scoring.md#resolve-each-axis) for placement and classification. Increase display precision when rounding would obscure a boundary.
+
+| Evidence and result | Presentation |
+| --- | --- |
+| Directed | Name the preference and explain the observed behavior, including contrary choices. |
+| Balanced | Show both shares and the actual position within the balance region. Explain the mix. |
+| Some evidence below the required minimum | Show an empty track without a marker or percentages. Explain which requirements failed. |
+| No eligible evidence | Omit the scale and percentages. Explain why no choice could be scored. |
+
+Give each axis a brief evidence summary, relevant limitations and a link to its supporting details on the same page. Keep [sensitivity and eligibility](../algorithm/scoring.md#explain-sensitivity-separately) separate from preference percentages. Omit combined confidence scores and uncalibrated strength grades. Personal runs with unverified authorship use the [coverage report](#standalone-coverage-report).
+
+### Behavior evidence cards
+
+Give each [preference scale](#four-preference-scales) a corresponding card in the third section of a complete report. Use a playful heading, a short interpretation, behavior counts and visible limitations. Generate all claims offline from structured evidence and deterministic localized copy. Include contrary choices. Distinguish goals with evidence on only one side from goals with evidence on both sides. A mixed goal alone cannot establish the sequence of choices or the reason for a change.
+
+Keep four quantities distinct. Count retained behavior events once each, count distinct goal groups from their memberships, take independent support from the [matching rule](../algorithm/scoring.md#from-events-to-a-score) and use the engine's allocated and capped weights for scoring. A shared event may cover several goals. A goal can support both sides, so adding their support counts can overstate the independent total.
+
+For example, seven goals with one strong review choice each, four staged and three final-only, give the same weights as three staged-only goals, two final-only goals and two mixed goals with one strong choice on each side. Each mixed goal contributes half to each side. The samples contain seven and nine events respectively. Both yield a staged share of 5/9.
+
+Collapse the calculation and per-goal details by default. Let readers inspect the rule, contributions, exact calculation and decision boundary using run-local goal references. Apply the [report privacy requirements](privacy.md) to the summary and all expanded views.
+
+### Your AI collaboration guide
+
+Title the fourth section **Your AI collaboration guide** in English and **你的 AI 协作指南** in Simplified Chinese. Combine the character's core description with deterministic, offline templates selected from the [behavior evidence](#behavior-evidence-cards). Use the following limits as ceilings. Omit items that lack support.
+
+| Section | Maximum | Content |
+| --- | ---: | --- |
+| Collaboration patterns · 协作特点 | 3 | Describe observed choices and link to the evidence. |
+| Possible friction · 可能遇到的协作摩擦 | 2 | Describe conditions under which a trade-off might matter. Avoid implying the user experienced it. |
+| Try next time · 下次可以试试 | 3 | Offer an experiment the reader can try, with at most one optional, copyable example instruction per suggestion. |
+
+Check goal membership before saying that two behaviors occurred in the same goal. Verify the relevant order separately before describing a sequence. A profile code and marginal scores alone establish neither. Where the evidence only supports separate observations, keep them separate. Avoid ability judgments, causal claims and promises of improvement.
+
+Show the complete example instruction before offering a one-click copy action. Select the wording from local English or Simplified Chinese templates and follow the [clipboard rules](privacy.md). Copying has no effect on the score or assistant configuration.
+
+### Report reliability
+
+Title the fifth section **How reliable is this report?** in English and **这份报告有多可靠？** in Simplified Chinese. Lead with plain language. Keep material limitations visible and let readers expand the technical details. Do not assign a confidence score, accuracy estimate or uncalibrated rating.
+
+1. **Analysis overview.** Distinguish the requested period, verified coverage and dates with eligible choices. Count each unit once at the appropriate level. Label synthetic inputs and omit unavailable statistics.
+2. **Evidence by axis.** Show weight, independent support, dates and the [eligibility checks](../algorithm/scoring.md#resolve-each-axis). Explain any unmet conditions.
+3. **Sensitivity.** Summarize the [four removal outcomes](../algorithm/scoring.md#explain-sensitivity-separately) separately for goals and sessions. Show the raw direction and eligibility counts in the details. Explain when a check is unavailable.
+4. **Limitations.** Explain relevant omissions, dependence on broad follow-up questions and [known gaps](../algorithm/scoring.md#sensitivity-to-known-gaps). Separate hypothetical scenarios from removal checks. Mark unbounded effects as unknown. Limit conclusions to the observed collaboration period.
+5. **Privacy and scoring.** Make the [privacy rules](privacy.md), run parameters, rule version, exact calculations and evidence references available offline. External links are optional.
+
+### Partial and exploratory reports
+
+Give readers a self-contained account of the choices the evidence supports. Use the [report state and each unresolved reason](../algorithm/scoring.md#from-scores-to-a-report). The same question mark can represent balance or insufficient evidence.
+
+| Result | What readers see first |
+| --- | --- |
+| Three directed axes, one balanced | Present both adjacent characters with equal prominence. Explain the shared preferences and the one distinction that remains balanced. |
+| Three directed axes, one insufficient | Describe the three supported preferences and the missing evidence. Omit character candidates. |
+| Up to two directed axes | Lead with the observed preferences and any balanced axes. Omit character matches. |
+| All axes balanced | Explain the mix of choices on each axis. Balance can persist with ample evidence. |
+| All axes insufficient | Explain what was observed and which conditions were unmet. Distinguish sparse evidence from no evidence. |
+
+For example, a balanced opening in `?TDS` gives Director and Curator equal standing. With too few opening choices, the same code gives no candidates. Show the group whenever both opening and decision preferences resolve, including in `PT??`. Never pick a group from a candidate alone.
+
+Keep the [scales](#four-preference-scales), evidence explanations and [reliability section](#report-reliability) available. Include [suggestions and copyable examples](#your-ai-collaboration-guide) only where supported, without borrowing a candidate's identity. Keep the scoring gates unchanged. Avoid progress toward a character, extra types and prompts to resolve balance by collecting more data. Personal inputs with unverifiable authorship use the separate [coverage report](#standalone-coverage-report).
+
+### Report actions and session lifetime
+
+Keep the selection and current result in memory for the active local session. Refreshing the page during that session may restore the view without reading files again. Switching between English and Simplified Chinese preserves the report, evidence and reading position. Do not reread files or rescore to change language.
+
+| Action | Effect |
+| --- | --- |
+| Adjust scope · 调整分析范围 | Return to the existing selection to edit tools, files, dates or time zone. |
+| Analyze again · 重新分析 | Review the current parameters. Require [fresh confirmation](#analysis-scope-and-consent) before any content read, even when nothing changed. |
+| Save offline report · 保存离线报告 | Explain what the file contains and offer to save or cancel. |
+| Return home · 返回首页 | Discard selection, access grants, analysis state and report. Leave the local interface available for a new session. |
+| End session · 结束体验 | Stop work, release temporary state and stop the local service. Leave explicitly saved files alone. |
+
+In a synthetic demo, offer a case selector and a separate entry to personal source selection in place of scope adjustment and reanalysis. Entering the personal flow gives no file access.
+
+Handle terminal interruption as an exit. After a lost connection allow a brief reconnection window for refresh, then shut down if the browser stays disconnected. Warn connected users before an idle timeout. Do not depend solely on the browser reporting tab closure.
+
+### Standalone HTML report
+
+Offer an explicit save action on complete, partial, exploratory and coverage reports, including labeled demos. Warn that dates, activity counts and collaboration preferences can be sensitive. Canceling must leave no report file. Keep the live result available after canceling or a failed save.
+
+Produce a single self-contained HTML file with the report's visuals, local assets, explanations, limitations and expandable details. Preserve the synthetic label throughout demo exports. Follow the [export restrictions](privacy.md). The file must work offline after the service exits, without source access, a local installation or a server. Omit live controls for source selection, analysis and session management. Defer share cards, historical comparisons and PDF export.
+
 ## Initial input scope
 
 Use only the [main session transcripts](../../GLOSSARY.md) the user selects locally. For Claude Code this means project transcripts. For Codex it means session rollouts. A transcript can include generated context and copies of earlier messages. Count only attributable user choices, once each. Exclude separate subagent transcripts and standalone prompt histories, including both tools' `history.jsonl` files.

@@ -27,12 +27,19 @@ test('offline command, localized output and repeatable language-independent JSON
     const zh = cli(...args,'--lang','zh-CN').stdout
     assert.match(zh,/合成演示/)
     assert.ok(zh.includes(code))
-    if (name === 'complete') assert.match(zh,/总导演 · 导演者/)
+    if (name === 'complete') {
+      assert.match(zh,/总导演 · 导演者/)
+      assert.match(zh,/逐个移除目标 · 保持原方向 0\/4 · 回到平衡 0\/4 · 转向另一侧 0\/4 · 证据不足 4\/4/)
+      assert.deepEqual(r.score.results[0].sensitivity.goal, { retained: 4, total: 4, lostEligibility: 4,
+        outcomes: { same: 0, balanced: 0, opposite: 0, insufficient: 4 } })
+    }
     if (name === 'partial') assert.match(zh,/PTDS 总导演 \/ VTDS 策展人/)
     if (name === 'sparse') assert.doesNotMatch(zh,/75.00%/)
     if (name === 'balanced') assert.match(zh,/倾向平衡 · 50.00% \/ 50.00%/)
   }
   assert.match(cli('demo','complete').stdout,/Director · Directors/)
+  assert.match(cli('demo','gap').stdout,
+    /Remove one session · Same direction 3\/7 · Back to balance 4\/7 · Opposite direction 0\/7 · Insufficient evidence 0\/7/)
   const gap = JSON.parse(cli('demo','gap','--json').stdout)
   assert.equal(gap.evidence.length,7)
   assert.equal(gap.opportunity.reason,'respondent')

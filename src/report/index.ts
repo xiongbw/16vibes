@@ -70,8 +70,13 @@ export function render(report: Report, lang: Language) {
     if (r.failed.length) lines.push(r.failed.map(reason => t[reason]).join(' · '))
     if (r.sensitivity) for (const by of ['goal', 'session'] as const) {
       const a = r.sensitivity[by]
-      lines.push(t[by] + ' · ' + (a ? t.retained + ' ' + a.retained + '/' + a.total +
-        ' · ' + t.lost + ' ' + a.lostEligibility + '/' + a.total : t.unavailable))
+      if (!a) {
+        lines.push(t[by] + ' · ' + t.unavailable)
+        continue
+      }
+      const { same, balanced, opposite, insufficient } = a.outcomes
+      lines.push([t[by], t.same + ' ' + same + '/' + a.total, t.balanced + ' ' + balanced + '/' + a.total,
+        t.opposite + ' ' + opposite + '/' + a.total, t.INSUFFICIENT + ' ' + insufficient + '/' + a.total].join(' · '))
     }
     if (r.broad && r.state !== 'INSUFFICIENT') {
       const { detailed, brief, comparison } = r.broad

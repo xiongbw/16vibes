@@ -93,13 +93,19 @@ function retention(parts: Part[], by: 'goal' | 'session', original: Side, cutoff
   const key = (p: Part) => by === 'goal' ? p.goal : p.event.session
   const units = new Set(parts.map(key))
   if (units.has(undefined)) return null
-  let retained = 0, lostEligibility = 0
+  let retained = 0
+  const outcomes = { same: 0, balanced: 0, opposite: 0, insufficient: 0 }
   for (const id of units) {
     const reduced = calculate(parts.filter(p => key(p) !== id), cutoff)
+    // Raw direction can survive a failed gate. Count report outcomes after all gates.
     if (reduced.direction === original) retained++
-    if (reduced.base.failed.length) lostEligibility++
+    const state = reduced.base.state
+    if (state === 'INSUFFICIENT') outcomes.insufficient++
+    else if (state === 'BALANCED') outcomes.balanced++
+    else if (state === original) outcomes.same++
+    else outcomes.opposite++
   }
-  return { retained, total: units.size, lostEligibility }
+  return { retained, total: units.size, lostEligibility: outcomes.insufficient, outcomes }
 }
 
 export function scoreAxis(axis: Axis, events: readonly BehaviorEvent[], cutoff: Cutoff = 55,

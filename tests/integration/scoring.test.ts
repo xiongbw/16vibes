@@ -51,7 +51,8 @@ test('all 16 annotated axis cases, worked report and cutoff comparison', () => {
     assert.equal(Number(r.right.n) / Number(r.right.d), Number(right))
     if (i >= 12) worked.push(...events)
     if (name === 'sensitive') {
-      assert.deepEqual(r.sensitivity?.goal, { retained: 4, total: 10, lostEligibility: 0 })
+      assert.deepEqual(r.sensitivity?.goal, { retained: 4, total: 10, lostEligibility: 0,
+        outcomes: { same: 4, balanced: 6, opposite: 0, insufficient: 0 } })
       assert.equal(scoreAxis(axis, events, 60).state, 'BALANCED')
     }
     if (name === 'rounding') assert.equal(String(r.share), '6/11')
@@ -83,7 +84,8 @@ test('16 annotated scoring inputs, single-axis neighbors and localized mappings'
     assert.ok(guide.includes(label(result.code,'en') + ' ' + label(result.code,'zh-CN')))
     for (const r of result.results) {
       assert.equal(String(r.state === 'LEFT' ? r.share : r.opposite), '5/6')
-      assert.deepEqual(r.sensitivity?.goal, { retained: 4, total: 4, lostEligibility: 4 })
+      assert.deepEqual(r.sensitivity?.goal, { retained: 4, total: 4, lostEligibility: 4,
+        outcomes: { same: 0, balanced: 0, opposite: 0, insufficient: 4 } })
     }
     codes.add(result.code)
   }
@@ -95,13 +97,19 @@ test('16 annotated scoring inputs, single-axis neighbors and localized mappings'
 
 test('all 256 state patterns preserve groups and distinguish insufficient from balanced', () => {
   const counts = { complete: 0, partial: 0, exploratory: 0 }
+  const codes = table('profiles').map(row => row[0]!)
   for (let i = 0; i < 256; i++) {
     const states = axes.map((_,n) => (i >> (2*n)) & 3)
     const letters = axes.map((a,n) => a[states[n]!] ?? '?')
     const result = profile(letters, states.map(n => n === 2))
     counts[result.kind]++
-    assert.equal(Boolean(result.group), states[0]! < 2 && states[1]! < 2)
-    assert.equal(result.neighbors.length, result.kind === 'partial' && states.includes(2) ? 2 : 0)
+    const directed = states.filter(n => n < 2).length
+    assert.equal(result.kind, directed === 4 ? 'complete' : directed === 3 ? 'partial' : 'exploratory')
+    assert.equal(result.code, letters.join(''))
+    assert.equal(result.group, states[0]! < 2 && states[1]! < 2 ? letters.slice(0, 2).join('') : null)
+    const candidates = directed === 3 && states.includes(2)
+      ? codes.filter(code => letters.every((letter, n) => letter === '?' || letter === code[n])) : []
+    assert.deepEqual(result.neighbors.toSorted(), candidates.toSorted())
   }
   assert.deepEqual(counts, { complete: 16, partial: 64, exploratory: 176 })
 })
@@ -123,6 +131,22 @@ test('eight independent report perturbations preserve the reason for each unknow
   assert.ok(score(demo('balanced').evidence).results.every(r => r.state === 'BALANCED'))
 })
 
+test('raw direction can survive without a single eligible same-direction session removal', () => {
+  for (const [a,b] of [['L','R'],['R','L']] as const) {
+    // Three sessions on separate dates: SS, SAAA, S and the mirror image.
+    const events = sample(a.repeat(2), a + b.repeat(3) + a, 'SA')
+    events.forEach((event,i) => {
+      event.session = i < 2 ? 1 : i < 6 ? 2 : 3
+      event.day = '2026-01-1' + event.session
+    })
+    const r = scoreAxis('SA',events)
+    assert.equal(String(a === 'L' ? r.share : r.opposite),'5/9')
+    assert.deepEqual(r.sensitivity?.session, { retained: 1, total: 3, lostEligibility: 1,
+      outcomes: { same: 0, balanced: 1, opposite: 1, insufficient: 1 } })
+    assert.deepEqual(r.sensitivity?.goal?.outcomes, { same: 3, balanced: 4, opposite: 0, insufficient: 0 })
+  }
+})
+
 test('all 128 session partitions leave scores unchanged, missing provenance disables session checks', () => {
   const events = sample('LLLLLLLL', 'RRRR')
   for (let mask = 0; mask < 128; mask++) {
@@ -131,7 +155,15 @@ test('all 128 session partitions leave scores unchanged, missing provenance disa
       if (i && mask & (1 << (i - 1))) session++
       events[i]!.session = session
     }
-    assert.equal(String(scoreAxis('PV', events).share), '9/14')
+    const result = scoreAxis('PV', events)
+    assert.equal(String(result.share), '9/14')
+    for (const check of [result.sensitivity?.goal, result.sensitivity?.session]) {
+      assert.ok(check)
+      const { same, balanced, opposite, insufficient } = check.outcomes
+      assert.equal(same + balanced + opposite + insufficient, check.total)
+      assert.equal(insufficient, check.lostEligibility)
+      assert.ok(same <= check.retained && check.retained <= same + insufficient)
+    }
   }
   delete events[0]!.session
   assert.equal(scoreAxis('PV', events).sensitivity?.session, null)
@@ -156,7 +188,8 @@ test('shared allocation, caps, distinct witnesses and reassignment', () => {
   const shared = sample('LL','LL')
   shared[0]!.goals = [1,5]
   // Removing either half must lose eligibility even though four goals remain.
-  assert.deepEqual(scoreAxis('PV',shared).sensitivity?.goal, { retained: 5, total: 5, lostEligibility: 5 })
+  assert.deepEqual(scoreAxis('PV',shared).sensitivity?.goal, { retained: 5, total: 5, lostEligibility: 5,
+    outcomes: { same: 0, balanced: 0, opposite: 0, insufficient: 5 } })
 })
 
 test('mirrors at both cutoffs, separate broad follow-ups and bounded gaps', () => {

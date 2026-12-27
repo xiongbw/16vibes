@@ -152,7 +152,9 @@ Show the group whenever the first two axes are directed. Thus `PC??` has a group
 
 Show evidence weight, supporting goals and dates alongside the tendency. For a directed result, remove each contributing goal in turn and recompute the unrounded direction using the same cutoffs. Report the fraction retaining the original direction. A change to balance counts as a change. Check minimum coverage on the full sample and report any loss of eligibility separately. Remove only the excluded goal’s allocated share. Leave all other allocations fixed. Repeat by session where provenance permits. These checks do not veto the result or estimate long-term stability.
 
-Candidate display bands, with each lower bound inclusive, are slight at 55%, clear at 65% and strong at 80%. After the coverage gates pass, evidence bands start at 4, 10 and 25 units. Retention below 80% is sensitive, from 80% moderately stable and from 95% stable. Do not claim stability when the check cannot be evaluated.
+Classify each removal exactly once using the reduced sample's final state. A failed gate counts as **insufficient** regardless of the numerical direction. Otherwise count **same direction**, **balanced** or **opposite direction** relative to the original result. These four counts sum to the number of removals. The raw direction retention count may include ineligible removals. Keep it for audit alongside the eligibility loss count. If any contributing event lacks session provenance, mark the session check unavailable.
+
+The [M3 preference scales](../architecture/overview.md#four-preference-scales) omit uncalibrated grades. For future evaluation only, candidate bands start at 55%, 65% and 80% for slight, clear and strong preferences, at 4, 10 and 25 units for evidence after eligibility checks, and at 80% and 95% retention for moderately stable and stable results. Candidate lower bounds are inclusive. Do not claim stability when the check cannot be evaluated.
 
 ### Sensitivity to broad follow-up questions
 
