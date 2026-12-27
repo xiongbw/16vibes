@@ -40,9 +40,9 @@ function FileGroup({ rows, lang, size, toggle, versions }: {
         ref={el => { if (el) el.indeterminate = !all && selected.length > 0 }}
         onChange={e => toggle(rows,e.target.checked)}/>
       <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
+        <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
         <span>{title} ({selected.length}/{rows.length})</span>
         <small>{size(selected.reduce((total,f) => total + f.bytes,0))}</small>
-        <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
       </button>
     </div>
     {expanded && <>
@@ -198,8 +198,6 @@ export function Scope({ lang, initial, request, advance }: Props) {
       <div className="eyebrow">02 · {t.scope}</div>
       <div className="selection">
         <strong aria-live="polite">{t.eligible.replace('{n}',String(checked.length)).replace('{total}',String(files.length))} · {size(bytes)}</strong>
-        <small>{(['claude','codex'] as const).filter(s => files.some(f => f.source === s))
-          .map(s => tool(s) + ' × ' + checked.filter(f => f.source === s).length).join(' · ')}</small>
       </div>
       <small>{t.perRun} {coverageLimits.files} {t.filesMax} · {size(maxSelectionBytes)}</small>
       {!checked.length && <p role="status">{t.chooseOne}</p>}
@@ -212,10 +210,9 @@ export function Scope({ lang, initial, request, advance }: Props) {
         return rows.length ? <FileGroup versions={false} key={s+standard} rows={rows} lang={lang} size={size} toggle={toggle}/> : null
       }))}
       {!!versioned.length && <FileGroup versions rows={versioned} lang={lang} size={size} toggle={toggle}/>}
-      <div className="eyebrow">03 · {t.periodTitle}</div>
-      <small id="period-hint">{t.periodHint}</small>
+      <div className="eyebrow" id="period-title">03 · {t.periodTitle}</div>
       <div className="actions">
-        <label>{t.dateLabel}<select id="record-period" aria-describedby="period-hint" value={dates.period}
+        <label>{t.dateLabel}<select id="record-period" aria-describedby="period-title" value={dates.period}
           onChange={e => update({ ...dates, period:e.target.value as Dates['period'], from:'', through:'' })}>
           {periods.map(k => <option key={k} value={k}>{t[k]}</option>)}</select></label>
         {dates.period === 'custom' && today

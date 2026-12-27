@@ -193,8 +193,10 @@ test('scope disables analysis for excessive bytes or count, including a one-byte
     assert.ok(summary.indexOf(t.scope) < summary.indexOf('type="checkbox"'))
     assert.ok(summary.lastIndexOf('type="checkbox"') < summary.indexOf(t.periodTitle))
     assert.match(summary, /<option value="90" selected=""/)
-    assert.ok(summary.indexOf(t.periodHint) < summary.indexOf(t.consent))
-    assert.ok(summary.includes(t.periodHint))
+    assert.ok(summary.indexOf(t.periodTitle) < summary.indexOf(t.consent))
+    assert.doesNotMatch(summary, /period-hint|Codex ×/)
+    assert.doesNotMatch(render([1,2]), /(?:Claude Code|Codex) ×/)
+    assert.ok(summary.includes(lang === 'zh-CN' ? '我们承诺不会上传或修改原文件' : 'We promise never to upload or modify your files'))
     assert.ok(summary.includes('401.67 MiB') && summary.includes('1 GiB'))
     assert.doesNotMatch(summary, disabled)
     const checkLimit = (sizes: number[], ...excess: string[]) => {
