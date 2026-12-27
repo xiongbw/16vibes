@@ -157,6 +157,33 @@ test('file groups start collapsed with independent checkboxes and disclosure but
   }
 })
 
+test('source cards stay visible and group manual selection under the corresponding tool', () => {
+  for (const lang of ['en','zh-CN'] as const) {
+    const t = words(lang)
+    for (const sources of [[], ['codex'], ['codex','claude']] as const) {
+      const files = sources.map(source => ({ id:source, name:'test.jsonl', bytes:1, source, standard:true, checked:false }))
+      const body = renderToStaticMarkup(createElement(Scope,{ lang, initial:{ files },
+        request:async () => assert.fail(), advance:() => assert.fail() }))
+      assert.equal(body.match(/aria-pressed=/g)?.length,2)
+      assert.equal(body.match(/aria-pressed="true"/g)?.length ?? 0,files.length)
+      assert.equal(body.match(/class="source-files"/g)?.length ?? 0,files.length)
+      assert.ok(body.includes('01 · ' + t.diagnostics))
+      assert.ok(body.includes('<h2 id="sources-title">' + t.source + '</h2>'))
+      assert.doesNotMatch(body, /可多选|Select one or both/)
+      assert.ok(!body.includes(t.recursive))
+      if (files.length === 1) assert.ok(body.includes(lang === 'en' ? '1 file, 0 selected' : '共 1 个文件，已选 0 个'))
+      if (files.length === 2) assert.ok(body.includes(lang === 'en' ? '2 files, 0 selected' : '共 2 个文件，已选 0 个'))
+      for (const source of sources) {
+        const name = source === 'codex' ? 'Codex' : 'Claude Code'
+        const block = body.split('aria-labelledby="' + source + '"')[1]!.split('class="source-files"')[0]!
+        assert.ok(block.includes(t.addLocal + ' · ' + name))
+        assert.ok(block.includes('aria-label="' + name + ' · ' + t.standard + '"'))
+        assert.ok(block.includes('>' + t.standard + ' (0/1)'))
+      }
+    }
+  }
+})
+
 test('custom checks require two dates and all dates has no extra date label', () => {
   for (const lang of ['en','zh-CN'] as const) {
     const t = words(lang)

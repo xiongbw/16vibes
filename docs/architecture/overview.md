@@ -33,11 +33,13 @@ Keep the initial dependency set small and the repository in one package. Use Rea
 
 ### Source selection
 
-Each tool button requests standard discovery for that tool directly. After the first selection, distinguish adding the other tool from changing sources. Adding preserves prior checkboxes. Replace the original list only when discovery returns new eligible files. Cancellation, errors and empty or duplicate-only searches preserve the selection. When both tools are present, allow removing either one. Invalidate pending grants and discard removed references. Offer manual selection on demand, showing recursion only for folder selection. Show file metadata such as counts and sizes before asking for confirmation. Read session contents only after users confirm the selection for analysis. Both routes share the same [input scope](#initial-input-scope), format checks and attribution requirements. The current CLI accepts individual files only.
+Keep both tool cards visible and initially off. Selecting a card requests standard discovery for that tool only. Show a separate file section for each selected tool, with collapsed groups and an **Add local files** control even if discovery finds nothing. Selecting a tool and checking its files are independent. Deselecting a tool invalidates pending grants and drops its references, including manual additions, without affecting other tools or the files on disk. Reselecting runs standard discovery again. Cancellation, errors and duplicate-only searches preserve previous selections.
+
+Show file metadata such as counts and sizes before asking for confirmation. Read session contents only after users confirm the selection for analysis. Both routes share the same [input scope](#initial-input-scope), format checks and attribution requirements. The current CLI accepts individual files only.
 
 ### Manual selection
 
-For each manual selection, users specify Claude Code or Codex and choose one or more files or a folder. Apply the selected tool’s discovery rules within the authorized folder. Do not follow symbolic links or cross the folder boundary. Keep the same restrictions when opening files for analysis.
+Start manual selection inside the relevant tool section. Choose one or more files or a folder. Apply the selected tool’s discovery rules within the authorized folder. Do not follow symbolic links or cross the folder boundary. Keep the same restrictions when opening files for analysis.
 
 Use a native file or folder picker launched by the local service. If unavailable, offer explicit interactive terminal input. Cancellation leaves the selection unchanged. Inspect only the selected directory by default. Require explicit opt-in for bounded recursion. Use temporary references and check identity from discovery through opening. Test platform behavior separately with synthetic files.
 

@@ -360,7 +360,7 @@ Repeated disclosures interrupted the [behavior evidence cards](../architecture/o
 
 Even an optional override adds a second decision to date selection. Use the browser’s local time zone when opening or revisiting the scope page. Keep the effective zone in coverage reports and exports for reproducibility. The CLI still supports explicit zones.
 
-## 0090 · Accepted · Separate adding a source from replacing it
+## 0090 · Superseded by [0099](#0099--accepted--keep-source-selection-visible) · Separate adding a source from replacing it
 
 A highlighted tool could obscure files still selected from another tool. Start with a direct search per tool. Offer explicit addition or replacement after discovery and removal when both sources are present. Commit replacements only after finding new eligible files. Preserve unchecked items during additions. Reveal manual selection and folder recursion on demand. All discovery remains metadata-only until separate consent.
 
@@ -395,3 +395,7 @@ Avoid instructions that repeat visible controls. Keep capability limits, one-run
 ## 0098 · Accepted · Verify Codex session versions before counting records
 
 Recognize underscore-suffixed rollouts as [session versions](../architecture/overview.md#candidate-file-defaults). Selecting the old file alone can restore withdrawn records. Combining every suffix can double-count or discard continuations. Resolve only verified [paginated chains](../architecture/adapter-validation.md#codex-session-versions) within consent, withhold disputed histories and preserve independent threads. Do not infer the active version from timestamps or read a vendor database.
+
+## 0099 · Accepted · Keep source selection visible
+
+Replacing the initial controls with add and change actions made combined selection hard to predict. Keep both [source cards](../architecture/overview.md#source-selection) visible throughout selection. Each card toggles one tool and its file section. Scope manual additions to that section, keep file checkboxes independent and require separate consent for reading. This supersedes 0090.

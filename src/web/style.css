@@ -95,10 +95,27 @@ details:last-child{padding-bottom:0}
 .scope{max-width:860px}
 .scope .actions{margin:15px 0}
 .scope .eyebrow{margin-top:24px}
+.scope fieldset>.eyebrow:first-child{margin-top:0}
 .scope section>.eyebrow{margin-top:0}
 .selection{margin:10px 0}
 .selection strong{font-size:1.22rem}
-.file-group{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-top:14px;padding:8px}
+.source-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.source-cards button{display:flex;position:relative;align-items:center;justify-content:center;gap:12px;padding:22px 32px;font-size:1.16rem;letter-spacing:-.02em;border-radius:18px}
+.source-cards button:hover:not(:disabled){background:#fffefa;border-color:var(--accent)}
+.source-cards button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#faf6ff;color:var(--deep)}
+.source-cards [aria-disabled=true]{cursor:progress}
+.source-cards span{position:absolute;right:12px;top:12px;width:19px;height:19px;border:1px solid #b8aea2;border-radius:6px;font-size:14px;line-height:17px}
+.source-cards [aria-pressed=true] span{background:var(--accent);color:white;border-color:var(--accent)}
+.source-files{border:1px solid var(--line);border-radius:18px;background:var(--card);margin-top:16px;padding:0 18px 6px}
+.source-head,.source-head h3{display:flex;align-items:center;gap:10px}
+.source-head{justify-content:space-between;flex-wrap:wrap;padding:14px 0 10px}
+.source-head h3{margin:0;font-size:1.12rem}
+.source-head svg{width:28px;height:28px}
+.source-head button{padding:5px 10px;font-size:.85rem;color:var(--deep);border-radius:10px}
+.picker,.file-group{border-top:1px solid var(--line)}
+.picker p{font-size:.88rem}
+.file-group{padding:5px 0}
+.source-files>small{margin-bottom:6px}
 .group-head{display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
 .group-head>*{grid-area:1/1}
 .group-head input[type=checkbox]{margin:0 0 0 32px;z-index:1}
@@ -160,6 +177,15 @@ input[type=checkbox]{margin-right:10px;width:18px;height:18px;accent-color:var(-
   nav{margin-left:auto}
   .pitch h1{font-size:clamp(2.15rem,10vw,3.2rem)}
   .pitch button{padding:10px 13px}
+  .source-cards{gap:10px}
+  .source-cards button{flex-direction:column;gap:4px;font-size:1rem;padding:17px 4px 10px}
+  .source-cards span{top:8px;right:8px}
+  .source-files{padding:0 10px 4px}
+  .source-head{gap:5px}
+  .source-head h3{gap:5px;font-size:1rem}
+  .source-head button{padding:6px}
+  .group-head button{padding-inline:4px}
+  .group-head input[type=checkbox]{margin-left:26px}
   .steps>div,.steps>div:first-child{padding:10px}
   .actions{gap:8px}
   .split{font-size:.82rem}

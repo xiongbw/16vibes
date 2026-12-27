@@ -10,7 +10,7 @@ import { resolveDates, type Dates } from './scope.js'
 
 export type Action =
   | { action: 'remove'; source: Source }
-  | { action: 'find'; replace?: boolean; source: Source; kind: Location; recursive: boolean; terminal: boolean }
+  | { action: 'find'; source: Source; kind: Location; recursive: boolean; terminal: boolean }
   | { action: 'review'; ids: string[]; dates: Dates }
   | { action: 'start'; grant: string }
   | { action: 'status' | 'cancel' | 'home' | 'exit' | 'edit' | 'touch' | 'ping' }
@@ -51,8 +51,7 @@ export class Session {
     const { kind, source, recursive, terminal } = a
     if ((source !== 'claude' && source !== 'codex') || !['standard','files','folder'].includes(kind) ||
         typeof recursive !== 'boolean' || typeof terminal !== 'boolean' || (recursive && kind !== 'folder')) throw Error()
-    if (a.replace !== undefined && typeof a.replace !== 'boolean') throw Error()
-    const route = source + kind + recursive + !!a.replace
+    const route = source + kind + recursive
     if (terminal && this.fallback !== route) throw Error()
     this.fallback = ''
     const task = this.current = new AbortController()
@@ -66,21 +65,19 @@ export class Session {
       if (!paths.length) return { error: 'cancelled' }
       const found = await discover(source, kind, paths, recursive, task.signal)
       task.signal.throwIfAborted()
-      // Commit a replacement only after successful, nonempty discovery.
       const known = new Map(this.entries.map(e => [e.reviewed.identity, e]))
       const additions = found.entries.filter(e => !known.has(e.reviewed.identity))
-      const retained = a.replace && additions.length ? [] : this.entries
-      if (retained.length + additions.length > 4096) return { error: 'limit' }
+      if (this.entries.length + additions.length > 4096) return { error: 'limit' }
       // A direct pick can opt into an already listed backup, never change its adapter.
       const selected: string[] = []
-      if (!a.replace && kind === 'files') for (const entry of found.entries) {
+      if (kind === 'files') for (const entry of found.entries) {
         const prior = known.get(entry.reviewed.identity)
         if (prior?.meta.source === source && prior.path === entry.path) {
           prior.meta.checked = true
           selected.push(prior.meta.id)
         }
       }
-      this.entries = retained.concat(additions)
+      this.entries = this.entries.concat(additions)
       return { ...this.list(), selected,
         repeated: found.entries.length - additions.length - selected.length,
         skipped: found.skipped + found.entries.length - additions.length - selected.length }
