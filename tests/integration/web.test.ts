@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { demos } from '../../src/analysis/demo.js'
+import { demos, samples } from '../../src/analysis/demo.js'
 import { demoReport } from '../../src/report/example.js'
 import { coverageReport } from '../../src/local/coverage.js'
+import { roles } from '../../src/web/Character.js'
 import { SampleReport, Coverage, percent } from '../../src/web/Report.js'
 import { Scope } from '../../src/web/Scope.js'
 import { standalone } from '../../src/web/export.js'
@@ -17,6 +18,21 @@ test('eligible percentages never round across the balance boundaries', () => {
   assert.equal(percent(new Fraction(549999,1000000)), '54.9999%')
   assert.equal(percent(new Fraction(450001,1000000)), '45.0001%')
   assert.equal(percent(new Fraction(5,9)), '55.56%')
+})
+
+test('synthetic inputs resolve deterministically across all roles and mixed evidence', () => {
+  assert.equal(samples.length, 21)
+  const codes = new Set<string>()
+  for (const input of samples) {
+    const data = demoReport(input)
+    assert.deepEqual(data, demoReport(input))
+    if (data.score.kind === 'complete') codes.add(data.score.code)
+    if (input === 'mixed') {
+      assert.equal(data.score.code, 'PTDS')
+      assert.ok(data.score.results.every(r => r.left.n && r.right.n))
+    }
+  }
+  assert.deepEqual(codes, new Set(roles))
 })
 
 for (const lang of ['zh-CN','en'] as const) {
