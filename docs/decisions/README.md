@@ -344,7 +344,7 @@ Following [synthetic capacity checks](../algorithm/report-validation.md#coverage
 
 Evaluate the [offline prototype](../algorithm/report-validation.md) on synthetic evidence and transcript coverage separately. Require a dedicated review of automatic attribution and choice extraction before proceeding to sharing. Passing synthetic tests cannot establish personal profiling accuracy.
 
-## 0086 · Partially superseded by 0096 · Make file consent directly inspectable
+## 0086 · Partially superseded by 0096 and 0104 · Make file consent directly inspectable
 
 Nested disclosures obscured the files behind a selection. Show small groups directly, provide a partially checked state for mixed selections and put the selected count on the [analysis button](../architecture/overview.md#analysis-scope-and-consent). Keep explicit per-run consent and the existing resource checks.
 
@@ -415,3 +415,7 @@ A verified file can contain valid records outside the adapter's projection or bu
 ## 0103 · Accepted · Preserve bounded Codex start signals
 
 Expose [start counts](../architecture/adapters.md#codex-start-diagnostics) in developer diagnostics. A session header cannot describe every later start and a start cannot establish who supplied each input. Keep only categorical signals, count lineage separately and leave unresolved authors unscored.
+
+## 0104 · Accepted · Simplify manual selection and check labels
+
+Open the picker directly from either file or folder selection. Group the optional subfolder checkbox with the folder button and default it to off. Keep the count in the [selection summary](../architecture/overview.md#analysis-scope-and-consent) and use a fixed **Start check** label. One-run consent and limits remain unchanged.

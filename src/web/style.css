@@ -122,6 +122,10 @@ details:last-child{padding-bottom:0}
 .source-head button{padding:5px 10px;font-size:.85rem;color:var(--deep);border-radius:10px}
 .picker,.file-group{border-top:1px solid var(--line)}
 .picker p{font-size:.88rem}
+.folder-choice{display:flex;align-items:stretch;max-width:100%;background:var(--card);border-radius:14px}
+.folder-choice button{border-radius:14px 0 0 14px}
+.folder-choice label{display:flex;align-items:center;padding:0 14px;border:1px solid #d6ccbf;border-left-width:0;border-radius:0 14px 14px 0;font-size:.85rem;font-weight:500;cursor:pointer}
+.folder-choice input[type=checkbox]{flex:none;margin:0 8px 0 0}
 .file-group{padding:5px 0}
 .source-files>small{margin-bottom:6px}
 .group-head{display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
@@ -180,6 +184,9 @@ input[type=checkbox]{margin-right:10px;width:18px;height:18px;accent-color:var(-
   section{padding:32px 0}
 }
 @media(max-width:520px){
+  .picker .actions,.folder-choice{flex-direction:column;align-items:stretch}
+  .folder-choice button{border-radius:14px 14px 0 0}
+  .folder-choice label{justify-content:center;min-height:44px;border-width:0 1px 1px;border-radius:0 0 14px 14px}
   :root{font-size:15px}
   header,main,.toolbar{width:92%}
   nav{margin-left:auto}

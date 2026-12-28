@@ -70,7 +70,6 @@ export function Scope({ lang, initial, request, advance }: Props) {
     Object.fromEntries(files.map(f => [f.source, {}])))
   const active = tools.filter(s => sources[s])
   const [manual, showManual] = useState<Source>()
-  const [folder, showFolder] = useState(false)
   const [recursive, include] = useState(false)
   const [finding, wait] = useState<Source>()
   const [fallback, offer] = useState<Find>()
@@ -109,7 +108,7 @@ export function Scope({ lang, initial, request, advance }: Props) {
     setFiles(files.map(f => selected.has(f) ? { ...f, checked } : f))
   }
   function resetPicker(target?: Source) {
-    showManual(target); showFolder(false); include(false); offer(undefined)
+    showManual(target); include(false); offer(undefined)
   }
   async function remove(source: Source) {
     wait(source)
@@ -201,14 +200,11 @@ export function Scope({ lang, initial, request, advance }: Props) {
               ? '~/.claude/projects/…/….jsonl' : '~/.codex/sessions/…/rollout-….jsonl'}</code></p>
             <div className="actions">
               <button onClick={() => find(source,'files')}>{t.addFiles}</button>
-              <button aria-expanded={folder} onClick={() => {
-                showFolder(!folder); include(false); offer(undefined)
-              }}>{t.addFolder}</button>
+              <div className="folder-choice">
+                <button onClick={() => find(source,'folder')}>{t.addFolder}</button>
+                <label><input type="checkbox" checked={recursive} onChange={e => { include(e.target.checked); offer(undefined) }}/>{t.recursive}</label>
+              </div>
             </div>
-            {folder && <div className="actions">
-              <label><input type="checkbox" checked={recursive} onChange={e => { include(e.target.checked); offer(undefined) }}/>{t.recursive}</label>
-              <button onClick={() => find(source,'folder')}>{t.browse}</button>
-            </div>}
             {fallback && <p>{t.unavailablePicker} <button onClick={() => find(source,fallback.kind,true)}>{t.fallback}</button></p>}
           </div>}
           {warning && <p role="status">{t[warning]}</p>}
@@ -242,7 +238,7 @@ export function Scope({ lang, initial, request, advance }: Props) {
         }}>{t.adjustFiles} ↑</button>
       </div>}
       <div className="actions"><button disabled={blocked} className="primary"
-        aria-describedby={overLimit ? 'scope-limit-reason' : undefined} onClick={run}>{checked.length ? (checked.length === 1 ? t.runOne : t.runMany).replace('{n}',String(checked.length)) : t.run}</button>
+        aria-describedby={overLimit ? 'scope-limit-reason' : undefined} onClick={run}>{t.run}</button>
         <button onClick={async () => { await request({action:'home'}); setFiles([]); setSources({}); notify(undefined); resetPicker() }}>{t.reset}</button></div>
     </fieldset>}
   </section></main>

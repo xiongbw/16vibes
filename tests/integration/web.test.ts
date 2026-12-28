@@ -160,7 +160,7 @@ test('file groups start collapsed with independent checkboxes and disclosure but
     }
     for (const count of [1,8,9,151]) {
       const body = render(count)
-      assert.ok(body.includes(t.runOne))
+      assert.ok(body.includes('>' + t.run + '</button>'))
       assert.equal(body.match(/<select\b/g)?.length, 1)
       assert.equal(body.match(/type="checkbox"/g)?.length, 1)
       assert.match(body, /class="group-head"><input [^>]*aria-label="[^"]+"[^>]*\/><button aria-expanded="false"/)
