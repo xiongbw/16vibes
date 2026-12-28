@@ -87,7 +87,7 @@ const pairs = {
   methods: ['How the analysis works', '了解分析方法'],
   limited: ['A small sample gives just a snapshot of this period.', '这次参考的记录较少，只能看出这段时间的倾向。'],
   varied: ['A twist in the story. ', '也有例外。'],
-  reviewCaution: ['A final-only review in that missing choice would bring the two sides level.', '那次验收如果选了整包交付，两边就会打平。'],
+  reviewCaution: ['A final-only review in that missing choice would put this preference in the balanced range.', '那次验收如果选了整包交付，这项倾向就会落入平衡区间。'],
   reviewGap: ['One review choice was left out because its author is unknown. It could change the review result.', '有一次验收安排不确定是谁选的，没算进去。算上它，验收偏好可能会变。'],
   detail: ['Removal details','查看移除复算明细'], calculations: ['View scoring details','查看详细评分过程'], no: ['No eligible choices in this sample','样本没有可计分的选择'],
   privacy: ['Privacy and scoring','隐私与评分透明度'], gates: ['Minimum weight 4, three independent goals, two dates and two independent supports for a winning side. Strong choices start at 1, medium at ½. Shared choices split evenly.', '每轴至少需要权重 4、3 个独立目标和 2 个证据日期，定向还需要优势侧至少 2 份独立支持。强证据起始权重 1，中等为 ½，共享选择均分。'],
@@ -103,13 +103,13 @@ const pairs = {
   issues: ['File checks and omissions','文件检查与缺口'], reasonsOverlap: ['Counts may overlap. A verified file can still contain unsupported records.', '各原因可能重叠。核验通过的文件仍可能包含不支持的记录。'],
   recognized: ['Recognized format','格式已识别'], consistency: ['File checks passed','文件核验通过'],
   omitted: ['Files omitted','未纳入文件'], unrecognized: ['Verified files with unknown format','核验通过但格式未知'],
-  changedFile: ['A reviewed file changed. Clear the selection and find it again before retrying.', '有文件在选择后发生变化。请清空选择并重新查找，再确认分析。'],
+  changedFile: ['A file changed. Choose it again under the same tool and confirm the updated selection.', '有文件在选择后发生变化。请在原工具下重新选择该文件，再确认检查。'],
   match: ['Matched','一致'], appended: ['New content appended','有新增内容'], uncheckedFile: ['Unchecked','未核验'],
   unknownFormat: ['Unknown format','未知格式'], unavailableEvidence: ['No attributable choices','没有可归属的选择'],
   activity: ['Dates with eligible choices','有有效选择的日期'], overview: ['Analysis overview','分析概览'], preset: ['Preset facts only · no transcript files', '仅使用预设事实 · 未读取会话文件'],
   insufficient: ['There are too few eligible choices to name a style.', '可用的选择还不够，暂时无法判断协作风格。'],
   even: ['A mix across all four preferences','四个维度都呈现混合偏好'],
-  several: ['What stands out so far','已经能看出的偏好'], caveat: ['The two profiles differ on the balanced preference. Both fit equally.', '两个角色只在平衡的维度上不同，目前同等符合。'],
+  several: ['What stands out so far','已经能看出的偏好'], caveat: ['The two profiles differ on the balanced preference. Either is possible.', '两个角色只在平衡的维度上不同，目前都有可能。'],
   duplicate: ['Duplicates','重复行'], excluded: ['Excluded','已排除'], unsupported: ['Unsupported','暂不支持'], unprocessed: ['Unprocessed','未能处理'], context: ['Context','上下文'],
   provisional: ['Scanned files and tentative dates are separate from eligible evidence.', '核验文件和候选日期均不能等同于有效证据。'],
   updated: ['Copy version','文案版本'], example: ['Example','示例'], noScore: ['No personal score','不生成人格评分']
@@ -158,15 +158,24 @@ export const habits = {
     A: ['整体交付','你指定过只在最终交付时验收。','如果到最后才调整方向，返工范围可能更大。','请一次性交付完整改动，并附上已验证事项清单。']
   }
 } as const
-export const lines = {
-  en: ['Even the first brick gets a blueprint and a checkup.', 'You draw the plans and call the final inspection.', 'A two-line opening. Your move after every round.', 'You pick the route. See you at the landing.',
-    'AI picks the camera angle. You still get to yell “Cut!”', 'You write the brief down to the last detail. AI takes it from there.', 'A short pitch, room to improvise, a few stops for edits.', 'You set the destination. AI gets the keys.',
-    'One rough cut, then you decide where to carve.', 'Try it first. You get the final vote.', 'A short brief and a magnifying glass for the first draft.', 'Straight to the trial run. You call it at the finish.',
-    'AI gets to experiment. You get a sneak preview.', 'A detailed wish list and room for AI to dream.', 'A few words set AI off exploring. Send postcards!', 'A tiny prompt, a free hand and one big reveal.'],
-  'zh-CN': ['第一块砖还没砌，你连验收图都画好了。','图纸你来定，竣工那天见。','开局就两句，每一步棋你都要看。','航线你来定，落地见分晓。',
-    '镜头交给 AI，喊「咔」归你！','剧本写到最后一个细节，接下来交给 AI。','开场白很短，AI 自由发挥，记得分段交稿。','你定目的地，车钥匙交给 AI。',
-    '先试一刀，下一刀往哪儿刻你说了算。','先试出个样子，最后一票留给自己。','开场只说两句，看初稿却带了放大镜。','先跑一圈，终点再由你拍板。',
-    'AI 尽管试，你要先睹为快。','愿望清单写得细，做梦的空间留给 AI。','三言两语派 AI 去探险，记得沿途寄明信片。','交代两句就放手，最后等 AI 变个魔术。']
+// Role metaphors describe preferences. The four axes can come from different goals.
+export const headlines: Record<string, readonly [string, string]> = {
+  PCDS: ['You like blueprints and hard-hat tours.', '图纸要看，工地也要逛。'],
+  PCDA: ['You draw the plans and call the final inspection.', '图纸你来定，竣工那天见。'],
+  PCBS: ['A short opening. Your seat at the chessboard is reserved.', '开场白很短，棋盘边得给你留个座。'],
+  PCBA: ['You pick the route. See you at the landing.', '航线你来定，落地见分晓。'],
+  PTDS: ['AI gets the camera. You get to yell “Cut!”', '镜头交给 AI，喊「咔」归你！'],
+  PTDA: ['A detailed script with room for AI to improvise.', '剧本写得细，也给 AI 留了即兴发挥的戏份。'],
+  PTBS: ['A short pitch, room for AI to improvise, and a request for drafts.', '开场白很短，AI 自由发挥，记得分段交稿。'],
+  PTBA: ['You set the destination. AI gets the keys.', '你定目的地，车钥匙交给 AI。'],
+  VCDS: ['Clay for experiments. A chisel in your hand.', '泥巴拿来试手，刻刀握在自己手里。'],
+  VCDA: ['A taste for experiments and a vote you keep for yourself.', '爱做实验，拍板权留给自己。'],
+  VCBS: ['A bite-sized brief. You like a peek under the hood.', '需求短小精悍，你还想中途掀开引擎盖看看。'],
+  VCBA: ['You pick the course. Save the replay for the finish line.', '赛道自己选，回放留到终点看。'],
+  VTDS: ['AI gets to play with the layout. You like a preview before the exhibition.', '布展交给 AI，开幕前你想先逛逛。'],
+  VTDA: ['A detailed wish list and room for AI to dream.', '愿望清单写得细，做梦的空间留给 AI。'],
+  VTBS: ['A short brief for the expedition. AI picks the route. Send postcards!', '探险任务写得短，路线由 AI 选，记得沿途寄明信片。'],
+  VTBA: ['A short spell, room for AI to improvise and a taste for grand reveals.', '咒语要短，魔术由 AI 变，你爱看大揭晓。']
 }
 
 export const balanceTips = {

@@ -10,7 +10,7 @@ import { SampleReport, Coverage, percent } from '../../src/web/Report.js'
 import { Scope } from '../../src/web/Scope.js'
 import { CheckProgress } from '../../src/web/CheckProgress.js'
 import { standalone } from '../../src/web/export.js'
-import { words } from '../../src/web/words.js'
+import { headlines, words } from '../../src/web/words.js'
 import { Fraction } from '../../src/scoring/fraction.js'
 import { fixture, lines, marker, ordinary, run, thread } from '../fixtures/sessions.js'
 
@@ -28,6 +28,7 @@ test('eligible percentages never round across the balance boundaries', () => {
 
 test('synthetic inputs resolve deterministically across all roles and mixed evidence', () => {
   assert.equal(samples.length, 21)
+  assert.deepEqual(new Set(Object.keys(headlines)), new Set(roles))
   const codes = new Set<string>()
   for (const input of samples) {
     const data = demoReport(input)
@@ -90,6 +91,8 @@ for (const lang of ['zh-CN','en'] as const) {
       const positions = body.match(/style="left:/g) ?? []
       assert.equal(positions.length, name === 'sparse' ? 0 : name === 'gap' ? 1 : 4)
       if (data.score.kind === 'complete') {
+        const text = headlines[data.score.code]![lang === 'en' ? 0 : 1]
+        assert.ok(text && reveal.includes(text))
         assert.ok(reveal.includes('data-role="' + data.score.code.toLowerCase() + '"'))
       }
       if (name === 'complete') {

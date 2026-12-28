@@ -3,14 +3,14 @@ import { label, startSummary } from '../report/copy.js'
 import type { demoReport } from '../report/example.js'
 import type { CoverageReport } from '../local/coverage.js'
 import type { Fraction } from '../scoring/fraction.js'
-import { Character, roles } from './Character.js'
-import { axesCopy, balanceTips, habits, issueSummary, lines, words } from './words.js'
+import { Character } from './Character.js'
+import { axesCopy, balanceTips, habits, headlines, issueSummary, words } from './words.js'
 
 type Example = ReturnType<typeof demoReport>
 type Result = Example['score']['results'][number]
 type Pole = keyof typeof habits.en
 type L = { lang: Language }
-export const copyVersion = '1.2'
+export const copyVersion = '1.3'
 
 export function percent(q: Fraction, compact = false) {
   // Round complementary shares symmetrically, including exact half ties.
@@ -46,7 +46,7 @@ function SampleReveal({ data, lang }: L & { data: Example }) {
   const complete = kind === 'complete'
   const directed = results.filter(r => r.pole !== '?')
   const balanced = results.filter(r => r.state === 'BALANCED')
-  const summary = complete ? lines[lang][roles.indexOf(code)] : neighbors.length ? t.caveat :
+  const summary = complete ? headlines[code]![lang === 'en' ? 0 : 1] : neighbors.length ? t.caveat :
     balanced.length === 4 ? t.even : directed.length || balanced.length ? t.several : t.insufficient
   const limited = directed.some(r => r.sensitivity?.goal?.outcomes.insufficient)
   const mixed = directed.find(r => r.left.n && r.right.n)
