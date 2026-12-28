@@ -18,6 +18,12 @@ style.textContent = css
 document.head.append(style)
 let key = location.hash.slice(1)
 history.replaceState(null, '', '/')
+// Reopening the launch link in the same tab can be a fragment-only navigation.
+window.addEventListener('hashchange', () => {
+  if (!/^#[a-f0-9]{64}$/.test(location.hash)) return
+  if (!key) location.reload()
+  else history.replaceState(null, '', '/')
+})
 const initialLang = navigator.language.startsWith('zh') ? 'zh-CN' : 'en'
 clipboard()
 type View = 'home' | 'demo' | 'scope' | 'job' | 'result' | 'lost' | 'done'
