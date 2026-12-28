@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { rolloutName, versionCounts } from '../adapters/codex/filename.js'
 import { randomUUID } from 'node:crypto'
 import type { Source } from '../contracts/index.js'
@@ -66,18 +67,25 @@ export class Session {
       const found = await discover(source, kind, paths, recursive, task.signal)
       task.signal.throwIfAborted()
       const known = new Map(this.entries.map(e => [e.reviewed.identity, e]))
-      const additions = found.entries.filter(e => !known.has(e.reviewed.identity))
-      if (this.entries.length + additions.length > 4096) return { error: 'limit' }
-      // A direct pick can opt into an already listed backup, never change its adapter.
+      const byPath = new Map(this.entries.map(e => [e.path, e]))
+      const additions: Entry[] = []
+      const replacements = new Map<Entry, Entry>()
       const selected: string[] = []
-      if (kind === 'files') for (const entry of found.entries) {
-        const prior = known.get(entry.reviewed.identity)
-        if (prior?.meta.source === source && prior.path === entry.path) {
-          prior.meta.checked = true
-          selected.push(prior.meta.id)
+      for (const entry of found.entries) {
+        const prior = byPath.get(entry.path)
+        const owner = known.get(entry.reviewed.identity)
+        if (owner && owner !== prior) continue
+        if (!prior) additions.push(entry)
+        else if (kind === 'files' && prior.meta.source === source) {
+          // Only an explicit re-pick can refresh the snapshot. Retire the old ID on change.
+          const next = isDeepStrictEqual(prior.reviewed, entry.reviewed)
+            ? { ...prior, meta: { ...prior.meta, checked: true } } : entry
+          replacements.set(prior, next)
+          selected.push(next.meta.id)
         }
       }
-      this.entries = this.entries.concat(additions)
+      if (this.entries.length + additions.length > 4096) return { error: 'limit' }
+      this.entries = this.entries.map(e => replacements.get(e) ?? e).concat(additions)
       return { ...this.list(), selected,
         repeated: found.entries.length - additions.length - selected.length,
         skipped: found.skipped + found.entries.length - additions.length - selected.length }

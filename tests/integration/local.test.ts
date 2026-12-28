@@ -200,6 +200,47 @@ test('direct pick opts into one listed backup, repeated discovery never rebinds 
   assert.equal(second.skipped, 1)
 })
 
+test('explicit retry refreshes an appended or replaced file and requires fresh approval', async t => {
+  const { roots, file } = tree(t)
+  const session = new Session(roots, async () => [file], () => run.asOf)
+  const pick = { ...find, kind: 'files' } as const
+  const first = await session.handle(pick)
+  let id = first.files![0]!.id
+  for (const change of ['append', 'replace']) {
+    const review: Action = { action: 'review', ids: [id], dates }
+    if (change === 'append') appendFileSync(file, '\n')
+    else {
+      renameSync(file, file + '.old')
+      writeFileSync(file, lines(ordinary('legacy')))
+    }
+    const rediscovered = await session.handle(find)
+    assert.deepEqual(rediscovered.files!.filter(f => f.standard).map(f => f.id), [id])
+    const other = await session.handle({ ...pick, source: 'claude' })
+    assert.equal(other.repeated, 1)
+    assert.ok(other.files!.every(f => f.source === 'codex'))
+    const { grant } = await session.handle(review)
+    const retry = await session.handle(pick)
+    assert.equal(retry.files!.length, 2) // standard discovery also listed an unchecked backup
+    const fresh = retry.files!.find(f => f.standard)!
+    assert.equal(fresh.bytes, reviewFile(file).size)
+    assert.notEqual(fresh.id, id)
+    assert.deepEqual(retry.selected, [fresh.id])
+    await assert.rejects(session.handle({ action: 'start', grant: grant! }))
+    await assert.rejects(session.handle(review))
+    id = fresh.id
+  }
+  const { grant } = await session.handle({ action: 'review', ids: [id], dates })
+  await session.handle({ action: 'start', grant: grant! })
+  for (let i = 0; i < 200; i++) {
+    const reply = await session.handle({ action: 'status' })
+    if (reply.progress) { await pause(10); continue }
+    assert.equal(reply.report?.status, 'coverage')
+    assert.equal(reply.report.candidates, 2)
+    return
+  }
+  assert.fail('worker timed out')
+})
+
 test('discard late picks and invalidate stale review when returning home', async t => {
   const { roots, file } = tree(t)
   let finish!: (paths: string[]) => void
