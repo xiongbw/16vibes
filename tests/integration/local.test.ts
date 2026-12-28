@@ -1,7 +1,7 @@
 import test, { type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
-import { appendFileSync, linkSync, utimesSync, realpathSync, mkdirSync, truncateSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
+import { readFileSync, appendFileSync, linkSync, utimesSync, realpathSync, mkdirSync, truncateSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
 import { setTimeout as pause } from 'node:timers/promises'
 import { at, block, fixture, legacy, lines, marker, ordinary, page, profiles, project, thread, run } from '../fixtures/sessions.js'
 import { discover } from '../../src/local/discovery.js'
@@ -148,7 +148,12 @@ test('loopback launch rejects foreign and stale requests, keeps coverage separat
   const call = async (a: Action) => (await post(a)).json() as Promise<import('../../src/local/session.js').Reply>
   const page = await fetch(origin)
   assert.equal(page.headers.get('cache-control'), 'no-store')
-  assert.ok(!(await page.text()).includes(hash.slice(1)))
+  const html = await page.text()
+  assert.ok(!html.includes(hash.slice(1)))
+  const script = html.match(/src="(\/assets\/[\w-]+\.js)"/)?.[1]
+  assert.ok(script)
+  const bundle = await (await fetch(origin + script)).text()
+  assert.ok(bundle.includes(readFileSync(new URL('../../../THIRD_PARTY_NOTICES.md', import.meta.url), 'utf8')))
   for (const patch of [{ origin: 'null' }, { origin: 'http://localhost' }, { authorization: '' }, { authorization: 'Bearer test' }]) {
     assert.equal((await post(find, patch)).status, 403)
   }

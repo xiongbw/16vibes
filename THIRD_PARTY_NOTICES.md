@@ -1,10 +1,16 @@
-# Source logos
+# Browser bundle notices
+
+## Source logos
 
 The [Claude Code](https://github.com/lobehub/lobe-icons/blob/master/packages/static-svg/icons/claudecode-color.svg) and [Codex](https://github.com/lobehub/lobe-icons/blob/master/packages/static-svg/icons/codex-color.svg) icons in [SourceLogo.tsx](src/web/SourceLogo.tsx) are adapted from LobeHub's SVGs. Product names and marks belong to their respective owners. Their use identifies supported sources and implies no endorsement.
 
-## LobeHub icons
+## React, React DOM, Scheduler, Vite runtime and LobeHub icons
 
 MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Copyright (c) 2019-present, VoidZero Inc. and Vite contributors
 
 Copyright (c) 2023 LobeHub
 
