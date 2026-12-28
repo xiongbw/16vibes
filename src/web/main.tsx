@@ -32,6 +32,7 @@ function App() {
   const [warn, warning] = useState(false)
   const t = words(lang)
   function analyzeSample(id: number) {
+    if (view === 'demo' && id === index && sample) return
     choose(id)
     finish(null)
     step('sampleEvidence')
@@ -54,11 +55,13 @@ function App() {
     return () => cancelAnimationFrame(frame)
   }, [view,index])
   async function request(a: Action): Promise<Reply> {
+    if (!key) return { error:'failed' }
     try {
       const res = await fetch('/api', { method:'POST', credentials:'omit', cache:'no-store',
         headers: { Authorization:'Bearer ' + key, 'Content-Type':'application/json' }, body:JSON.stringify(a) })
       if (!res.ok) throw Error()
       const r = await res.json() as Reply
+      if (!key) return { error:'failed' }
       warning(!!r.warn)
       return r
     } catch {
@@ -67,8 +70,15 @@ function App() {
     }
   }
   function move(next: View, result: Reply = {}) {
+    if (!key && next !== 'lost' && next !== 'done') return
     if (next !== 'demo') finish(null)
     set(result); show(next); window.scrollTo(0,0)
+  }
+  async function exit() {
+    const reply = await request({ action:'exit' })
+    if (reply.error) return
+    key = ''
+    move('done')
   }
   async function reset(next: View) {
     const r = await request({action:'home'})
@@ -145,7 +155,7 @@ function App() {
     <header><button className="brand" onClick={() => reset('home')}><i className="brand-mark" aria-hidden="true"/>16Vibes</button>
       <nav>{view !== 'home' && <button onClick={() => reset('home')}>{t.home}</button>}
         <button onClick={changeLanguage}>{lang === 'en' ? '简体中文' : 'English'}</button>
-        <button onClick={async () => { await request({ action:'exit' }); key = ''; move('done') }}>{t.exit} ↗</button></nav>
+        <button onClick={exit}>{t.exit} ↗</button></nav>
     </header>
     {warn && <button className="warn" onClick={() => request({action:'touch'})}>{t.idle}</button>}
     {view === 'home' && <main><div className="hero">
