@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { createInterface } from 'node:readline/promises'
+import { createInterface } from 'node:readline'
 import { join } from 'node:path'
 
 export type Pick = { kind: 'files' | 'folder'; terminal: boolean }
@@ -45,15 +45,23 @@ export function dialog(platform: string, folder: boolean) {
   }
 }
 
+export async function terminalPaths(stdin: NodeJS.ReadableStream, stdout: NodeJS.WritableStream, signal: AbortSignal) {
+  signal.throwIfAborted()
+  const input = createInterface({ input: stdin, output: stdout, historySize: 0, signal })
+  try {
+    return await new Promise<string[]>(resolve => {
+      // Ctrl+D closes readline without answering its pending question.
+      input.once('close', () => resolve([]))
+      input.once('SIGINT', () => { input.close(); process.emit('SIGINT', 'SIGINT') })
+      input.question('Absolute path · 绝对路径 (Enter to cancel / 回车取消) > ', path => resolve(path ? [path] : []))
+    })
+  } finally { input.close(); stdin.pause() }
+}
+
 export const picker: Picker = async ({ kind, terminal }, signal) => {
   if (terminal) {
     if (!process.stdin.isTTY || !process.stdout.isTTY) return null
-    const input = createInterface({ input: process.stdin, output: process.stdout, historySize: 0 })
-    try {
-      input.on('SIGINT', () => { input.close(); process.emit('SIGINT', 'SIGINT') })
-      const path = await input.question('Absolute path · 绝对路径 (Enter to cancel / 回车取消) > ', { signal })
-      return path ? [path] : []
-    } finally { input.close(); process.stdin.pause() }
+    return terminalPaths(process.stdin, process.stdout, signal)
   }
   const command = dialog(process.platform, kind === 'folder')
   if (!command) return null
