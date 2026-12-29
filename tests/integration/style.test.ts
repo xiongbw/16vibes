@@ -63,8 +63,8 @@ test('style accounts for every selected file by client without changing votes', 
   const files = [a,b,a]
   const result = styleReport(files,run)
   assert.deepEqual(result.sources,{
-    claude:{selected:1,contributing:1,duplicate:0,empty:0,withheld:0},
-    codex:{selected:2,contributing:1,duplicate:1,empty:0,withheld:0}
+    claude:{selected:1,contributing:1,duplicate:0,empty:0,withheld:0,outside:0,subagent:0,single:1},
+    codex:{selected:2,contributing:1,duplicate:1,empty:0,withheld:0,outside:0,subagent:0,single:1}
   })
   assert.equal(result.axes[0]?.left,2)
   assert.equal(result.code,'????')
@@ -72,6 +72,9 @@ test('style accounts for every selected file by client without changing votes', 
   assert.equal(outside.sources.claude.empty,1)
   assert.equal(outside.sources.codex.empty,1)
   assert.equal(outside.sessions,0)
+  assert.equal(outside.sources.claude.outside,1)
+  assert.equal(outside.sources.codex.outside,1)
+  assert.equal(outside.sources.codex.single,0)
   const damaged = fixture(t,'legacy',lines([header('legacy'),legacy(marker)])+'{')
   const partial = styleReport([b,damaged],run)
   assert.equal(partial.sources.codex.withheld,1)
@@ -111,4 +114,13 @@ test('Claude queue and last-prompt metadata never vote or disqualify valid dialo
     const f = fixture(t,'claude-project',lines([bad,...dialogue]))
     assert.equal(styleReport([f],run).sources.claude.withheld,1)
   }
+})
+
+test('subagent-only files explain empty coverage without casting votes', t => {
+  const h = header('paginated')
+  const file = fixture(t,'paginated',lines([{...h,payload:{...h.payload,agent_role:'helper'}},page([block(marker)])]))
+  const result = styleReport([file],run)
+  assert.equal(result.sources.codex.subagent,1)
+  assert.equal(result.sources.codex.empty,1)
+  assert.equal(result.sessions,0)
 })

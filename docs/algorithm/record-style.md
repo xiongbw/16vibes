@@ -18,3 +18,5 @@ Each verified session with eligible input contributes once per dimension. Count 
 A completed report accounts for every selected file per client. Repeated selections, files withheld by verification or version checks, verified files with no eligible input in the window, and contributing sessions are mutually exclusive. Only the last category enters the vote denominator. Blocked runs return no partial counts.
 
 Claude Code queue operations (enqueue and dequeue) and last-prompt entries can repeat an input. Treat recognized metadata as a boundary and never measure its text. Require consistent session IDs. Mixed message shapes and unknown operations still prevent the affected history from voting.
+
+Show subagent-only files and files with out-of-window input candidates as subsets of files without eligible input. A contributing session with only one eligible input can vote on span alone. These counts explain coverage and do not alter any thresholds.

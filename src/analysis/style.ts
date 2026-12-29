@@ -20,7 +20,7 @@ function history() {
       else pairs++
     } else if (o.fragments.some(f => f.kind === 'call' || f.kind === 'result')) uncertain = true
   }
-  return { record, finish: () => lengths.length ?
+  return { record, count: () => lengths.length, finish: () => lengths.length ?
     sessionStyle(lengths, uncertain || calls.size ? undefined : pairs) : undefined }
 }
 
@@ -28,22 +28,29 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
   const members = new Map<number,number | undefined>()
   const repeated = new Set<number>(), groups = new Set<number>()
   const codes = new Map<number,string>()
+  const outside = new Set<number>(), single = new Set<number>()
+
   let current = history()
   const batch = scanStyle(selection,run,{
-    record: (o,length,search) => current.record(o,length,search),
+    record(o,length,search) {
+      if (o.reasons.includes('outside_window') && o.reasons.includes('unknown_origin') &&
+          o.fragments.some(f => f.kind === 'text' && f.origin === 'native')) outside.add(o.file)
+      current.record(o,length,search)
+    },
     member(file,group) {
       members.set(file,group)
       if (group && groups.has(group)) repeated.add(group)
       if (group) groups.add(group)
       const code = current.finish()
       if (code) codes.set(file,code)
+      if (current.count() === 1) single.add(file)
       current = history()
     }
   },progress)
   const status = 'style' as const
   const verified = batch.status === 'complete' && verifiedGroups(batch.files,members)
   const votes = []
-  const counts = () => ({ selected:0, contributing:0, withheld:0, empty:0, duplicate:0 })
+  const counts = () => ({ selected:0, contributing:0, withheld:0, empty:0, duplicate:0, outside:0, subagent:0, single:0 })
   const sources = { claude:counts(), codex:counts() }
   if (verified) for (const file of batch.files) {
     const tally = sources[file.source]
@@ -52,7 +59,15 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
     const group = verified.eligible(file)
     if (!group || repeated.has(group)) { tally.withheld++; continue }
     const code = codes.get(file.file)
-    if (!code) { tally.empty++; continue }
+    if (!code) {
+      tally.empty++
+      const { rows, reasons } = file.coverage
+      if (rows.excluded && reasons.subagent === rows.excluded && !rows.context &&
+          !rows.candidate && !rows.duplicate) tally.subagent++
+      else if (outside.has(file.file)) tally.outside++
+      continue
+    }
+    if (single.has(file.file)) tally.single++
     tally.contributing++
     votes.push({ source:file.source, code })
   }

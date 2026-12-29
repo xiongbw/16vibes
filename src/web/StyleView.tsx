@@ -29,6 +29,15 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
           <div className="tags"><span>{t.sessions} · {sessions}</span>
             {clients.map(key => <span key={key}>{labels[key]} · {sources[key].contributing}</span>)}
           </div>
+          {clients.map(key => {
+            const c = sources[key]
+            if (!c.outside && !c.subagent && !c.single) return null
+            return <p key={key}><small><strong>{labels[key]}</strong>
+              {!!c.outside && <><br/>{t.outside} · {c.outside}</>}
+              {!!c.subagent && <><br/>{t.subagent} · {c.subagent}</>}
+              {!!c.single && <><br/>{t.single} · {c.single}</>}
+            </small></p>
+          })}
           <details>
             <summary>{t.details}{!!withheld && <> · {t.withheld} {withheld}</>}</summary>
             {clients.map(key => {

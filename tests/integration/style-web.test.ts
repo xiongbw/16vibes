@@ -10,7 +10,7 @@ import { styleNames } from '../../src/web/styleCopy.js'
 import { fixture, header, legacy, lines, marker, run } from '../fixtures/sessions.js'
 
 function sources(n: number) {
-  const empty = {selected:0,contributing:0,duplicate:0,empty:0,withheld:0}
+  const empty = {selected:0,contributing:0,duplicate:0,empty:0,withheld:0,outside:0,subagent:0,single:0}
   return {claude:empty,codex:{...empty,selected:n,contributing:n}}
 }
 
@@ -36,7 +36,7 @@ test('style consent is one-use, isolated and returns no message, path or individ
     await new Promise(resolve => setTimeout(resolve,10))
     result = await session.handle({action:'status'})
   }
-  assert.deepEqual(result,{report:{status:'style',blocked:false,sessions:1,sources:sources(1),
+  assert.deepEqual(result,{report:{status:'style',blocked:false,sessions:1,sources:{...sources(1),codex:{...sources(1).codex,single:1}},
     ...aggregateStyle([{source:'codex',code:'S???'}])}})
   await session.handle({action:'edit'})
   await assert.rejects(session.handle(start))
