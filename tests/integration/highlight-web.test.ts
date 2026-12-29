@@ -10,7 +10,7 @@ import { words } from '../../src/web/words.js'
 import { marker } from '../fixtures/sessions.js'
 
 const examples: Highlight[] = [
-  {kind:'solo'}, {kind:'stairs'}, {kind:'extra',outer:1,middle:3}, {kind:'interlude',outer:50000,middle:1},
+  {kind:'catch',count:17}, {kind:'solo'}, {kind:'stairs'}, {kind:'extra',outer:1,middle:3}, {kind:'interlude',outer:50000,middle:1},
   {kind:'balance'}, {kind:'reverse',count:8}, {kind:'middle'}, {kind:'bookmark'}, {kind:'landing'}, {kind:'mirror'}, {kind:'tie'},
   {kind:'cut',trace:'UCUR'}, {kind:'run',trace:'UUUA'}, {kind:'rally',trace:'UAUAUAUA'},
   {kind:'peak',counts:[0,6,1]}, {kind:'dip',counts:[7,0,9]}, {kind:'burst',count:50000},

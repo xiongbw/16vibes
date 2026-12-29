@@ -427,3 +427,7 @@ Offer [collaboration highlights](../architecture/overview.md#collaboration-highl
 ## 0106 · Accepted · Use recorded dates for quiet selections
 
 When a complete [highlights](../architecture/overview.md#collaboration-highlights) run has no single-history scene, allow one three-day pattern across selected sessions. Count adjacent pairs within each file and date. Never assemble dialogue across files, infer a routine or store activity dates. Withhold this fallback on partial data or multiple versions of a history.
+
+## 0107 · Accepted · Count distinct turns with adjacent pairs
+
+Allow a single-file Catch practice scene in [collaboration highlights](../architecture/overview.md#collaboration-highlights). Require at least four distinct confirmed turns. Each must contain an immediately adjacent input and AI text pair. The turns may be separated. Show only the qualifying turn count. Do not infer response speed, authorship or personal traits.

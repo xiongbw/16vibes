@@ -298,3 +298,20 @@ test('Codex auxiliary records preserve independent scenes but never join their s
   assert.equal(append([{type:'world_state',payload:{full:true}}]).state,'partial')
   assert.equal(check([...base.slice(0,2),{...extra[0],timestamp:at,ordinal:2},view(marker,3,'assistant'),page([block('b')],4)]).cards.length,0)
 })
+
+test('catch practice counts distinct turns with physically adjacent matched pairs in one history', t => {
+  function match(turns: number[], mismatch = false, gap = false) {
+    const rows = turns.flatMap((turn,i) => {
+      const n = i*(gap ? 5 : 4)+1
+      return [event({ type:'token_count' },n),page([block(marker)],n+1,turn),
+        event({ type:'item_completed', thread_id:thread, turn_id:id(mismatch ? turn+20 : turn),
+          item:{ type:'AgentMessage', id:id(n+2), content:[block(marker)] } },gap ? n+3 : n+2),
+        event({ type:'token_count' },gap ? n+4 : n+3)]
+    })
+    return highlights([fixture(t,'paginated',lines([header('paginated'),...rows]))],run)
+  }
+  assert.deepEqual(match([1,2,3,4,4]).cards,[{kind:'catch',count:4}])
+  assert.deepEqual(match([1,2,3,3]).cards,[])
+  assert.deepEqual(match([1,2,3,4],true).cards,[])
+  assert.deepEqual(match([1,2,3,4],false,true).cards,[])
+})

@@ -138,6 +138,15 @@ export function story(card: Highlight, en: boolean) {
  if ('trace' in card) return rhythm(card,en)
  if (!('count' in card)) return dialogueCopy(card.kind,en)
  const n=card.count
+ if(card.kind==='catch')return en
+  ? ['Catch practice','An input goes up. An AI reply catches it.',
+     'That happened in '+n+' different turns.',
+     'Someone get this chat a baseball glove.',
+     'In one file, '+n+' distinct turns each contain an input immediately followed by AI text in the same turn. Turns need not be consecutive. File order does not measure speed.']
+  : ['接球练习','输入抛过来，下一条就是 AI 文字回复。',
+     '这一接，就在 '+n+' 个不同轮次里出现过。',
+     '聊天框里是不是藏了只棒球手套？',
+     '同一个文件里，有 '+n+' 个不同轮次各自出现了紧邻的输入和 AI 文字回复。每轮只算一次，轮次不必连续。记录顺序不能说明回复速度。']
  if(card.kind==='reverse'){
   const order=Array.from({length:n},(_,i)=>i+1)
   const out=order.join(en?', ':'、'), back=order.reverse().join(en?', ':'、')

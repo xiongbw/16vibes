@@ -12,6 +12,9 @@ function Illustration({ card, lang }: { card: Highlight; lang: Language }) {
       <div key={i}>{row.map((n,j) => <span key={j}>{n}</span>)}</div>)}</div>
   }
   if ('counts' in card || card.kind === 'reverse' || card.kind === 'balance') return null
+  if (card.kind === 'catch') return <div className="beat practice" aria-hidden="true">
+    {[1,2,3,4].map(i => <span key={i}><i className="U"/><i className="A"/></span>)}
+  </div>
   if ('trace' in card || 'count' in card) {
     const beats = 'trace' in card ? [...card.trace] : Array<string>(Math.min(card.count,32)).fill('bar')
     return <div className="beat" aria-hidden="true">{beats.map((k,i) => <i key={i} className={k}/>)}</div>

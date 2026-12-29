@@ -119,6 +119,8 @@ function reverseOrder(offer: Offer) {
 
 export function detector() {
   let previous: Observation | undefined, best: Scene | undefined
+  const caught = new Set<number>()
+  let practice: Scene | undefined
   const offer: Offer = (day, card) => { best = prefer(best, { day, card }) }
   const tools = intervals(offer), reverse = reverseOrder(offer)
   let trace = '', pairs = 0, pending: number | undefined
@@ -134,9 +136,15 @@ export function detector() {
     tools.reset()
   }
   function record(o: Observation, length?: number) {
-    if (!follows(o,previous)) clear()
-    previous = o
     const k = role(o), day = o.clock.day, ref = turnRef(o)
+    if (!follows(o,previous)) clear()
+    else if (previous && day && k === 'A' && ref !== undefined && ref === turnRef(previous) &&
+        role(previous) === 'U' && previous.clock.instant !== undefined && o.clock.instant !== undefined &&
+        previous.clock.instant <= o.clock.instant) {
+      caught.add(ref)
+      if (caught.size >= 4) practice = { day, card:{ kind:'catch', count:caught.size } }
+    }
+    previous = o
     const [link,...others] = o.links.filter(l => l.kind === 'call')
     const call = !others.length && link?.target?.file === o.file ? link.target.row : undefined
     if (!day) return clear()
@@ -192,5 +200,5 @@ export function detector() {
       if (kind) offer(day,{ kind })
     }
   }
-  return { record, result: () => best }
+  return { record, result: () => best ?? practice }
 }

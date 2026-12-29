@@ -4,13 +4,13 @@ export type Card =
   | { kind: 'reprise'; pattern: number[]; peak: number }
   | { kind: 'peak' | 'dip'; counts: [number, number, number] }
   | { kind: 'cut' | 'run' | 'rally'; trace: string }
-  | { kind: 'burst' | 'reverse'; count: number }
+  | { kind: 'burst' | 'reverse' | 'catch'; count: number }
 
 export type Scene = { day: string; card: Card }
-const priority: Card['kind'][] = ['reprise','cut','middle','dip','bookmark','run','landing','peak','rally','reverse','burst','balance','tie','mirror']
+const priority: Card['kind'][] = ['reprise','cut','middle','dip','bookmark','run','landing','peak','rally','reverse','burst','balance','tie','mirror','catch']
 const encore = [...priority.slice(0,2), ...priority.slice(-2), ...priority.slice(2,-2)]
 function family(c: Card) {
-  if ('trace' in c) return 'rhythm'
+  if ('trace' in c || c.kind === 'catch') return 'rhythm'
   return 'counts' in c || 'pattern' in c || 'count' in c ? 'tools' : 'length'
 }
 function strength(c: Card) {
