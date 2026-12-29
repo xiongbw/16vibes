@@ -95,6 +95,11 @@ function turns(rows: Row[], asOf: number) {
       || o.reasons.some(reason => ['identity_conflict','order_uncertain','inherited','summary'].includes(reason))) {
       stack.length = 0
       active = undefined
+    } else if (!active && lastEnd === i - 1 && r.base && o.disposition === 'context' &&
+        o.links.some(link => link.kind === 'inheritance' && link.state === 'confirmed')) {
+      // The resolver already verified this header against the retained prefix.
+      // It introduces no user turn and cannot bridge a missing turn boundary.
+      lastEnd = i
     } else if (!active && o.reasons.includes('metadata') && lastEnd === i - 1 &&
         (!r.turn || r.turn === stack.at(-1)?.[0]?.turn)) {
       // Verified accounting after a turn is not a new turn. Ordinal gaps

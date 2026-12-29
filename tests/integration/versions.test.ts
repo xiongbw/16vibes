@@ -10,7 +10,7 @@ import { Session } from '../../src/local/session.js'
 import { Scope } from '../../src/web/Scope.js'
 import { Coverage } from '../../src/web/Report.js'
 import { words } from '../../src/web/words.js'
-import { fixture, header, id, lines, thread, page, block, marker, run, ordinary } from '../fixtures/sessions.js'
+import { event, fixture, header, id, lines, thread, page, block, marker, run, ordinary } from '../fixtures/sessions.js'
 
 const name = (version = '') => 'rollout-2026-01-10T11-00-00-' + thread + (version && '_' + version) + '.jsonl'
 const input = (n: number, text: string) => page([block(text)], n)
@@ -52,6 +52,27 @@ test('Codex revert joins a verified prefix and suffix before delivery, including
   assert.equal(result.coverage.reasons.withdrawn,2)
   assert.equal(result.coverage.reasons.missing_parent,undefined)
   assert.equal(scan([a,b,c],{...run,from:'2026-01-11'}).coverage.rows.candidate,0)
+})
+
+test('a verified version header preserves rollback across completed turns only', t => {
+  const turn = (n: number, text: string) => [
+    event({ type:'task_started', turn_id:id(n + 1) },n),
+    input(n + 1,text),
+    event({ type:'task_complete', turn_id:id(n + 1) },n + 2)
+  ]
+  const rows = [header('paginated'),...turn(1,'keep'),...turn(4,marker)]
+  const root = file(t,rows)
+  const rollback = (n: number, count = 1) => event({ type:'thread_rolled_back', num_turns:count },n)
+  const boundary = child(thread,7,rows)
+  const next = (tail: unknown[]) => file(t,[boundary,...tail],id(8))
+  verify([file(t,[...rows,rollback(7)])],['keep'])
+  verify([root,next([rollback(8)])],['keep'])
+  verify([root,next([...turn(8,'new'),rollback(11,2)])],['keep'])
+  verify([root,next([rollback(8,3)])],[])
+  verify([root,next([input(8,'no boundary'),rollback(9)])],[])
+  verify([root,file(t,[child(thread,6,rows.slice(0,6)),rollback(7)],id(8))],[])
+  const nested = child(id(8),8,[boundary])
+  verify([root,next([]),file(t,[nested,rollback(9)],id(9))],['keep'])
 })
 
 test('incomplete or conflicting Codex versions never replay disputed bodies', t => {
