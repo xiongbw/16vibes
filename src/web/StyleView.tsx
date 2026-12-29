@@ -6,7 +6,15 @@ import { observations, prompts, reading, styleAxes, styleLines, styleNames, styl
 import { ShareCard } from './ShareCard.js'
 import { words } from './words.js'
 
-export function StyleView({ data, lang, edit, live = false }: { data: StyleReport; lang: Language; live?: boolean; edit?: () => void }) {
+type StyleProps = {
+  data: StyleReport
+  lang: Language
+  live?: boolean
+  edit?: () => void
+  portraits?: Partial<Record<keyof typeof styleNames,string>>
+}
+
+export function StyleView({ data, lang, edit, live = false, portraits }: StyleProps) {
   const t = styleText[lang], copy = reading[lang]
   const ui = words(lang)
   const { code, sessions, sources, blocked } = data
@@ -17,6 +25,7 @@ export function StyleView({ data, lang, edit, live = false }: { data: StyleRepor
   const language = lang === 'en' ? 0 : 1
   const name = styleNames[key]?.[language]
   const portrait = stylePortrait(code)
+  const illustration = portraits?.[key]
   const single = sessions > 0 && sources.claude.single + sources.codex.single === sessions
   const cards = data.axes.map(({pole,left,right,conflict},i) => {
     const [title,a,b,rule] = styleAxes[lang][i]!
@@ -45,7 +54,11 @@ export function StyleView({ data, lang, edit, live = false }: { data: StyleRepor
             <span className={'color'+c.i} key={c.pole}>{c.tag}</span>)}</div>}
         </>}
       </div>
-      {portrait && <div className="portrait"><Character code={portrait}/></div>}
+      {portrait && <div className="portrait">
+        {illustration
+          ? <img className="character" data-role={code.toLowerCase()} src={illustration} alt=""/>
+          : <Character code={portrait}/>}
+      </div>}
     </section>
     {!!sessions && <section><h2>{copy.basis}</h2>
       <div className="grid">{cards.map(({title,a,b,rule,pole,label,detail,left,right,reason},i) =>

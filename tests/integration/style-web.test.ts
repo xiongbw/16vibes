@@ -5,6 +5,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Session } from '../../src/local/session.js'
 import { aggregateStyle } from '../../src/scoring/style.js'
+import { standalone } from '../../src/web/export.js'
 import { StyleView } from '../../src/web/StyleView.js'
 import { styleLines, styleNames } from '../../src/web/styleCopy.js'
 import { fixture, header, legacy, lines, marker, run } from '../fixtures/sessions.js'
@@ -143,4 +144,20 @@ test('the hero excludes controls and markers use directional votes only', () => 
   assert.match(html,/匀拍 · 3.*变拍 · 1.*未定 · 2/)
   assert.equal(html.match(/data-copy=/g)?.length,2)
   assert.ok(html.indexOf('调整文件或日期') > html.indexOf('下次可以试试'))
+})
+
+test('live and standalone portraits use only the matching bundled style artwork', async () => {
+  const portraits = { LFET:'data:image/webp;base64,TEZFVA==', SFED:'data:image/webp;base64,U0ZFRA==' }
+  for (const code of ['LFET','LFED','LF?T']) {
+    const votes = Array.from({length:3},() => ({source:'codex',code}))
+    const data = {status:'style' as const,blocked:false,sources:sources(3),sessions:3,...aggregateStyle(votes)}
+    for (const live of [true,false]) {
+      const body = renderToStaticMarkup(createElement(StyleView,{data,lang:'en',live,portraits}))
+      const html = live ? body : await standalone(body,'','en')
+      if (!live) assert.match(html,/img-src data:;/)
+      assert.equal(html.includes(portraits.LFET),code==='LFET')
+      assert.equal(html.includes('data-role="lfet"'),code==='LFET')
+      assert.ok(!html.includes(portraits.SFED))
+    }
+  }
 })

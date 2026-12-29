@@ -21,7 +21,7 @@ export async function standalone(body: string, css: string, lang: Language) {
   const script = '(' + clipboard.toString() + ')()'
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(script))
   const hash = btoa(String.fromCharCode(...new Uint8Array(digest)))
-  const policy = "default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-" + hash + "'; base-uri 'none'; form-action 'none'"
+  const policy = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-" + hash + "'; base-uri 'none'; form-action 'none'"
   return '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">' +
     '<meta http-equiv="Content-Security-Policy" content="' + policy + '">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>16Vibes</title>' +

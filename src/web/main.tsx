@@ -13,9 +13,11 @@ import { Character } from './Character.js'
 import { CheckProgress } from './CheckProgress.js'
 import { Scope } from './Scope.js'
 import { clipboard, standalone } from './export.js'
+import conductor from './lfet.webp?inline'
 import css from './style.css?inline'
 
 declare const __STYLE_SAMPLES__: StyleReport[]
+const portraits = { LFET: conductor }
 const samples = __STYLE_SAMPLES__
 const style = document.createElement('style')
 style.textContent = css
@@ -118,8 +120,8 @@ function App() {
     for (const e of ['keydown','pointerdown','scroll']) window.addEventListener(e,touch)
     return () => { for (const e of ['keydown','pointerdown','scroll']) window.removeEventListener(e,touch) }
   }, [lang,view])
-  const report = sample ? <StyleView live data={sample} lang={lang}/> :
-    reply.report?.status === 'style' ? <StyleView live data={reply.report} lang={lang} edit={edit}/> :
+  const report = sample ? <StyleView portraits={portraits} live data={sample} lang={lang}/> :
+    reply.report?.status === 'style' ? <StyleView portraits={portraits} live data={reply.report} lang={lang} edit={edit}/> :
     reply.report?.status === 'highlights' ? <Highlights data={reply.report} lang={lang} edit={edit}/> :
     reply.report ? <Coverage data={reply.report} lang={lang} edit={edit}/> : null
   function changeLanguage() {
@@ -135,7 +137,7 @@ function App() {
     const container = document.createElement('div')
     const root = createRoot(container)
     try {
-      flushSync(() => root.render(<StyleView data={sample} lang={lang}/>))
+      flushSync(() => root.render(<StyleView portraits={portraits} data={sample} lang={lang}/>))
       const html = await standalone(container.innerHTML,css,lang)
       const link = document.createElement('a')
       link.href = URL.createObjectURL(new Blob([html],{type:'text/html'}))
