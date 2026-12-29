@@ -44,3 +44,14 @@ for (const lang of ['en','zh-CN'] as const) {
     }
   })
 }
+
+test('burst punchlines track exact beats in both languages', () => {
+  for (const en of [true,false]) {
+    const lines = (count: number) => story({kind:'burst',count},en)
+    assert.equal(lines(7)[0],lines(10)[0])
+    assert.notEqual(lines(8)[0],lines(7)[0])
+    assert.notEqual(lines(11)[0],lines(10)[0])
+    assert.ok(lines(13)[3]!.includes('3'))
+    for (const n of [7,8,9,10,11,13]) assert.ok(lines(n)[4]!.includes(String(n)))
+  }
+})

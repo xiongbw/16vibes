@@ -101,6 +101,14 @@ export function story(card: Card, en: boolean) {
  if ('trace' in card) return rhythm(card,en)
  if (!('count' in card)) return dialogueCopy(card.kind,en)
  const n=card.count
- return en?['Backstage metronome','Call. Return.','Call. Return.',n+' beats later, the AI gets a line.',n+' consecutive matched tool pairs before an AI text reply.']:
- ['后台自带节拍器','调用，返回。','调用，返回。','打了 '+n+' 拍，AI 才开口。','这条 AI 文字回复前，连续出现 '+n+' 对工具调用和返回。']
+ const why=en ? n+' consecutive matched tool pairs before an AI text reply.'
+  : '这条 AI 文字回复前，连续出现 '+n+' 对工具调用和返回。'
+ if(n===8)return en
+  ? ['Right on cue','Five, six, seven, eight.','The tools finish their eight-count.','The AI comes in on nine.',why]
+  : ['踩点上班','五、六、七、八。','工具刚好跳完一个八拍。','第九拍，AI 拿起了话筒。',why]
+ if(n>10)return en
+  ? ['Out of fingers','One finger per round trip.','All ten fingers up. Time for the AI?','The tools had '+(n-10)+' more to go.',why]
+  : ['手指不够用了','工具每跑一趟，就掰一根手指。','两只手都数完了。该 AI 说话了吧？','工具又跑了 '+(n-10)+' 趟。',why]
+ return en?['Backstage metronome','Call. Return.','Call. Return.',n+' beats later, the AI gets a line.',why]:
+ ['后台自带节拍器','调用，返回。','调用，返回。','打了 '+n+' 拍，AI 才开口。',why]
 }
