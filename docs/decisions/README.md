@@ -453,3 +453,7 @@ Use the same record adapters, voting rules and report view for fictional and loc
 ## 0112 · Accepted · Test a single-command local launcher
 
 Target a GitHub source release and an npm launcher for users with Node.js. The first download needs network access. Bundle the browser and worker so analysis stays local and requires no build tools. Keep the checkout and [test package](../algorithm/report-validation.md#local-package-check) private in their manifests pending release review.
+
+## 0113 · Accepted · Save a local character PNG
+
+Offer one [Roast card](../algorithm/record-style.md#character-card) for a resolved collaboration style. Reuse the report character and keep the preview collapsed below the report. Restrict rendering to a known code, language and sample flag. Keep full local reports private and omit sharing from partial results and saved HTML.

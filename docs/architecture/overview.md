@@ -197,7 +197,7 @@ Handle terminal interruption as an exit. After a lost connection allow a brief r
 
 Offer an explicit save action on complete, partial and exploratory profiles, currently available as labeled demos only. Exclude developer diagnostics. Warn that dates, activity counts and collaboration preferences can be sensitive. Canceling must leave no report file. Keep the live result available after canceling or a failed save.
 
-Produce a single self-contained HTML file with the report's visuals, local assets, explanations, limitations and expandable details. Preserve the synthetic label throughout demo exports. Follow the [export restrictions](privacy.md). The file must work offline after the service exits, without source access, a local installation or a server. Omit live controls for source selection, analysis and session management. Defer share cards, historical comparisons and PDF export.
+Produce a single self-contained HTML file with the report's visuals, local assets, explanations, limitations and expandable details. Preserve the synthetic label throughout demo exports. Follow the [export restrictions](privacy.md). The file must work offline after the service exits, without source access, a local installation or a server. Omit live controls for source selection, analysis and session management. Keep [character cards](../algorithm/record-style.md#character-card) in the live browser only. Defer historical comparisons and PDF export.
 
 ## Initial input scope
 

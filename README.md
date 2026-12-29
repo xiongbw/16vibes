@@ -21,7 +21,8 @@ pnpm start
 **To reopen**, run `pnpm start` in the project directory. Keep the terminal open. If the browser does not open automatically, open the private link shown in the terminal on this computer. Do not share it. Run `pnpm build` again after updating the source.
 
 - **View a sample** previews the report without searching for local files. **Next sample** cycles through 16 complete and two partial reports. Fictional transcripts use the same readers and scoring rules. Only samples can be saved as offline HTML.
-- **Explore collaboration style** lets you choose Claude Code, Codex or both. Review the files and dates, then press **Generate style report** to authorize one local analysis. The default window is the last 90 days. Real reports stay in memory and cannot be exported.
+- **Explore collaboration style** lets you choose Claude Code, Codex or both. Review the files and dates, then press **Generate style report** to authorize one local analysis. The default window is the last 90 days. The full report stays in memory.
+- For a named style, expand **Preview share card** near the bottom of the report and choose **Save PNG**. The image shows the character, code and a preset joke. It omits session details. Sample cards are labeled.
 
 ## Other features and limits
 
