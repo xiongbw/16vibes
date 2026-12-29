@@ -49,9 +49,13 @@ test('both languages show a character only for a fully supported style', () => {
       const v = {source:'codex',code}
       for (const votes of [[v],[v,v],[v,v,v]]) {
         const data = {status:'style' as const,blocked:false,sources:sources(votes.length),sessions:votes.length,...aggregateStyle(votes)}
-        const html = renderToStaticMarkup(createElement(StyleView,{data,lang,edit:()=>{}}))
+        const html = renderToStaticMarkup(createElement(StyleView,{data,lang,live:true,edit:()=>{}}))
         assert.equal(html.includes(name[lang==='en'?0:1]),votes.length===3)
         assert.equal(html.includes('data-role='),votes.length===3)
+        const preview = lang==='en' ? 'Preview share card' : '预览分享卡'
+        assert.equal(html.includes(preview),votes.length===3)
+        assert.ok(!renderToStaticMarkup(createElement(StyleView,{data,lang})).includes(preview))
+        assert.ok(!renderToStaticMarkup(createElement(StyleView,{data:{...data,blocked:true},lang,live:true})).includes(preview))
         assert.ok(html.includes(data.code))
         const line = styleLines[code as keyof typeof styleLines][lang==='en'?0:1]
         assert.equal(html.includes(line),votes.length===3)

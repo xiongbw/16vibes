@@ -118,8 +118,8 @@ function App() {
     for (const e of ['keydown','pointerdown','scroll']) window.addEventListener(e,touch)
     return () => { for (const e of ['keydown','pointerdown','scroll']) window.removeEventListener(e,touch) }
   }, [lang,view])
-  const report = sample ? <StyleView data={sample} lang={lang}/> :
-    reply.report?.status === 'style' ? <StyleView data={reply.report} lang={lang} edit={edit}/> :
+  const report = sample ? <StyleView live data={sample} lang={lang}/> :
+    reply.report?.status === 'style' ? <StyleView live data={reply.report} lang={lang} edit={edit}/> :
     reply.report?.status === 'highlights' ? <Highlights data={reply.report} lang={lang} edit={edit}/> :
     reply.report ? <Coverage data={reply.report} lang={lang} edit={edit}/> : null
   function changeLanguage() {
@@ -135,7 +135,7 @@ function App() {
     const container = document.createElement('div')
     const root = createRoot(container)
     try {
-      flushSync(() => root.render(report))
+      flushSync(() => root.render(<StyleView data={sample} lang={lang}/>))
       const html = await standalone(container.innerHTML,css,lang)
       const link = document.createElement('a')
       link.href = URL.createObjectURL(new Blob([html],{type:'text/html'}))

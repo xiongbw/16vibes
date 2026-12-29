@@ -1,11 +1,12 @@
 import type { StyleReport } from '../analysis/style.js'
 import type { Language } from '../report/copy.js'
 import { dimensions } from '../scoring/style.js'
-import { Character, roles } from './Character.js'
+import { Character, stylePortrait } from './Character.js'
 import { observations, prompts, reading, styleAxes, styleLines, styleNames, styleText } from './styleCopy.js'
+import { ShareCard } from './ShareCard.js'
 import { words } from './words.js'
 
-export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Language; edit?: () => void }) {
+export function StyleView({ data, lang, edit, live = false }: { data: StyleReport; lang: Language; live?: boolean; edit?: () => void }) {
   const t = styleText[lang], copy = reading[lang]
   const ui = words(lang)
   const { code, sessions, sources, blocked } = data
@@ -15,7 +16,7 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
   const key = code as keyof typeof styleNames
   const language = lang === 'en' ? 0 : 1
   const name = styleNames[key]?.[language]
-  const portrait = roles[Object.keys(styleNames).indexOf(code)]
+  const portrait = stylePortrait(code)
   const single = sessions > 0 && sources.claude.single + sources.codex.single === sessions
   const cards = data.axes.map(({pole,left,right,conflict},i) => {
     const [title,a,b,rule] = styleAxes[lang][i]!
@@ -80,6 +81,8 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
       })}</div>
     </section>}
     <div className="style-meta">
+      {live && !blocked && sessions > 0 && name && portrait &&
+        <ShareCard key={lang+code+String(!edit)} code={key} lang={lang} sample={!edit}/>}
       {!!sessions && <details><summary>{copy.rules}</summary><p>{t.rules}</p></details>}
       {!blocked && <details key={sessions ? 'result' : 'empty'} open={!sessions}>
         <summary>{t.details}{!!withheld && <> · {t.withheld} {withheld}</>}</summary>

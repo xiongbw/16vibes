@@ -1,8 +1,13 @@
 import type { CSSProperties } from 'react'
+import { styleNames } from './styleCopy.js'
 
 export const roles = ['PCDS','PCDA','PCBS','PCBA','PTDS','PTDA','PTBS','PTBA',
   'VCDS','VCDA','VCBS','VCBA','VTDS','VTDA','VTBS','VTBA']
 const props = ['△','★','♟','✈','▸','◎','¶','♛','◆','✦','⌕','ϟ','✿','☽','✧','✶']
+
+export function stylePortrait(code: string) {
+  return roles[Object.keys(styleNames).indexOf(code)]
+}
 
 // Facets share a palette by group. Costume, props and expression are stable per role.
 export function Character({ code }: { code: string }) {
