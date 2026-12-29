@@ -155,6 +155,13 @@ export class Codex {
       return add(o, 'summary')
     }
     if (type === 'turn_context') return
+    // Auxiliary envelopes are opaque boundaries. Never project their contents
+    // as dialogue or join adjacent scenes across them.
+    if (type === 'world_state') {
+      if (typeof p.full !== 'boolean' || !fields(p.state)) return invalid(o)
+      r.block('boundary')
+      return
+    }
     // Only event and response payloads require a nested discriminator.
     // Accounting records can occur inside a turn. Keep their physical
     // ordinal and turn constraint without projecting any text or totals.
@@ -172,6 +179,11 @@ export class Codex {
     if (type !== 'event_msg' && type !== 'response_item') return unsupported(o, 'unknown_record')
     if (!kind) return invalid(o)
     if (type === 'response_item') {
+      if (kind === 'additional_tools') {
+        if (!label(bytes, p.id) || !Array.isArray(p.tools)) return invalid(o)
+        r.block('boundary')
+        return
+      }
       if (kind === 'web_search_call') {
         if (p.action != null && !fields(p.action) || p.status != null && !(p.status instanceof Token)) return invalid(o)
         r.block('boundary')
@@ -208,6 +220,13 @@ export class Codex {
     }
     const turn = label(bytes, p.turn_id)
     if (turn) r.turn = turn
+    if (kind === 'thread_settings_applied' || kind === 'raw_response_completed') {
+      if (kind === 'thread_settings_applied'
+        ? label(bytes, p.thread_id) !== this.thread || !fields(p.thread_settings)
+        : !label(bytes, p.response_id)) return invalid(o)
+      r.block('boundary')
+      return
+    }
     if (kind === 'token_count') {
       if (p.info != null && !fields(p.info) || p.rate_limits != null && !fields(p.rate_limits)) return invalid(o)
       return add(o, 'metadata')
@@ -238,6 +257,15 @@ export class Codex {
     } else if (kind === 'item_completed') {
       if (!item || !itemType) return invalid(o)
       if (itemType !== 'UserMessage') {
+        if (['Extension','ImageView','McpToolCall','ContextCompaction'].includes(itemType)) {
+          if (!turn || label(bytes, p.thread_id) !== this.thread || !label(bytes, item.id)) return invalid(o)
+          if (itemType === 'ContextCompaction') {
+            r.block('summary')
+            return add(o, 'summary')
+          }
+          r.block('boundary')
+          return
+        }
         if (itemType === 'AgentMessage' && Array.isArray(item.content)) {
           for (const b of item.content) {
             const token = fields(b)?.text

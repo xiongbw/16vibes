@@ -276,3 +276,25 @@ test('known Codex tools preserve independent scenes without joining across a sea
     response(6,{type:'web_search_call',status:'completed'}),legacy('c',7)]))
   assert.deepEqual(highlights([split],run),{status:'highlights',state:'complete',cards:[],more:[]})
 })
+
+test('Codex auxiliary records preserve independent scenes but never join their sides', t => {
+  const base = [header('paginated'), page([block('a')]), view(marker,2,'assistant'), page([block('b')],3)]
+  const scoped = { thread_id: thread, turn_id: id(1) }
+  const extra = [
+    { type:'world_state', payload:{ full:true, state:{} } },
+    { type:'response_item', payload:{ type:'additional_tools', id:id(2), tools:[] } },
+    event({ type:'thread_settings_applied', thread_id:thread, thread_settings:{} }),
+    event({ type:'raw_response_completed', response_id:id(3) }),
+    ...['Extension','ImageView','McpToolCall','ContextCompaction'].map(type =>
+      event({ type:'item_completed', ...scoped, item:{ type, id:id(4) } }))
+  ]
+  const check = (rows: object[]) => highlights([fixture(t,'paginated',lines(rows))],run)
+  const append = (rows: object[]) => check([...base,...rows.map((r,i)=>({...r,timestamp:at,ordinal:i+4}))])
+  assert.deepEqual(append(extra).cards,[{kind:'middle'}])
+  for (const payload of [{type:'raw_response_completed'}, { type:'thread_settings_applied',thread_id:id(2),thread_settings:{} },
+    { type:'item_completed',...scoped,item:{type:'Future',id:id(4)} }]) {
+    assert.equal(append([event(payload)]).state,'partial')
+  }
+  assert.equal(append([{type:'world_state',payload:{full:true}}]).state,'partial')
+  assert.equal(check([...base.slice(0,2),{...extra[0],timestamp:at,ordinal:2},view(marker,3,'assistant'),page([block('b')],4)]).cards.length,0)
+})
