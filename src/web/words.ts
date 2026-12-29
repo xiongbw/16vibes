@@ -86,7 +86,7 @@ const pairs = {
   done: ['Session ended. You can close this tab.', '体验已结束，可以关闭此页面。'],
   lost: ['Disconnected. Reopen your private launch link or restart 16Vibes.', '连接已断开。请重新打开终端中的专用链接或重启 16Vibes。'],
   idle: ['Idle session ending soon. Stay connected','即将因闲置退出，点击继续体验'],
-  save: ['Save offline HTML','保存离线报告'], confirm: ['Save a private HTML file containing this report, dates and potentially sensitive activity or preference data?','将完整报告保存为独立 HTML 文件？其中包含日期、活动或偏好等可能敏感的信息，请妥善保管。'],
+  save: ['Save offline HTML','保存离线报告'], confirm: ['Save this fictional sample as an offline HTML file? It contains no personal session data.','将这份虚构示例保存为离线 HTML 文件吗？文件不包含你的会话数据。'],
   adjust: ['Adjust files or dates','调整文件或日期'], sample: ['Synthetic sample','合成样本'],
   question: ['Four preferences','四维协作画像'], link: ['See evidence','查看行为依据'],
   guide: ['Your AI collaboration guide','你的 AI 协作指南'],

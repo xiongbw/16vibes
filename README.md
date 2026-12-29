@@ -2,13 +2,13 @@
 
 **16 coding styles. Zero questions.**
 
-What does the way you work with AI say about your coding style? 16Vibes is a planned local tool that describes the collaboration style visible in selected Claude Code and Codex records through a playful profile and a shareable roast.
+Explore the coding style in your selected Claude Code and Codex sessions. 16Vibes runs locally without an account or a model API key.
 
 ![The Architect, the CEO, the Debugger and the Vibe Wizard](docs/design/classic-lineup.png)
 
-## Project status
+## Quick start
 
-The first [offline adapters](docs/architecture/adapter-validation.md) are tested with synthetic transcripts. A [local CLI](docs/algorithm/report-validation.md) scores built-in synthetic examples. The CLI shows coverage and missing evidence for selected files. The current formats cannot verify who authored an input. There is no installable release yet. The commands, address and statistics in the [homepage concept](docs/design/homepage-en.png) and [Roast card](docs/design/roast-zh.png) are illustrative.
+The experimental browser app runs from source. There is no packaged release yet.
 
 From a checkout, install and build once with Node.js 22.20.0 and pnpm 11.22.0. Add `--offline` to the install command when dependencies are cached.
 
@@ -18,9 +18,12 @@ pnpm build
 pnpm start
 ```
 
-After building, **`pnpm start`** opens your local browser. Choose **Explore collaboration style**, select files and dates, then press **Generate style report**. This authorizes one local analysis of input counts, relative lengths and paired tool events. The [experimental report](docs/algorithm/record-style.md) shows session votes and unresolved dimensions. Four supported directions unlock a character. This describes selected records only. The report stays in memory and cannot be exported.
+**To reopen**, run `pnpm start` in the project directory. Keep the terminal open. If the browser does not open automatically, open the private link shown in the terminal on this computer. Do not share it. Run `pnpm build` again after updating the source.
 
-Choose **View a sample** to preview a report without searching for local files. At build time the same reader and scoring rules process fictional Claude Code and Codex transcripts for 16 complete styles and two partial results. **Next sample** cycles through them. Only sample reports can be saved as standalone HTML files.
+- **View a sample** previews the report without searching for local files. **Next sample** cycles through 16 complete and two partial reports. Fictional transcripts use the same readers and scoring rules. Only samples can be saved as offline HTML.
+- **Explore collaboration style** lets you choose Claude Code, Codex or both. Review the files and dates, then press **Generate style report** to authorize one local analysis. The default window is the last 90 days. Real reports stay in memory and cannot be exported.
+
+## Other features and limits
 
 For **Collaboration highlights · Experimental**, choose Claude Code or Codex, review the selected files and dates, then press **Generate highlights**. This grants one run of local analysis of interaction patterns, daily pair counts across sessions and message lengths. Expand **See the evidence** on a card to check the pattern. Inputs may be automated. No profile or export is available. Some selections yield no highlights.
 
@@ -32,17 +35,11 @@ Browser and CLI coverage analysis support up to 256 files and 1 GiB of input exp
 
 The terminal version remains available via `node dist/src/cli.js demo complete --lang en`. See the [browser workflow and checks](docs/algorithm/report-validation.md#browser-workflow).
 
-## How it will work
+## Reading the report
 
-- Explore how you start a task, who makes decisions, how much detail you give and when you review the work. See the evidence behind each result.
-- By default, include today up to the time of analysis and the previous 89 calendar days. Choose a different period as needed.
-- See which dates are covered and where evidence is balanced or missing.
-- Generate a complete, partial or exploratory report locally without a model API key. Preview a share card before exporting it.
-- Offer optional agent-written commentary. Preview the summary before sending it to the user's configured model provider. This may consume the user's model allowance.
+The [style report](docs/algorithm/record-style.md) compares input counts, opening and follow-up lengths, variation between neighboring follow-ups and tool activity across sessions. Four resolved dimensions unlock a character. A question mark means the dimension is unresolved. Expand **Votes and rule** to inspect the evidence.
 
-These profiles are for fun. They describe coding habits and have no clinical meaning.
-
-Browse the [16 profiles](docs/algorithm/profiles.md) or try the [synthetic examples](docs/algorithm/cases.md) in the [scoring specification](docs/algorithm/scoring.md).
+These results are for fun and describe only the selected records. Automation, pasted text and client settings can affect the result. The records cannot establish who authored an input.
 
 ## Contributing safely
 
