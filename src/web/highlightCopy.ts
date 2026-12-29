@@ -26,15 +26,19 @@ export const reelWords = {
 }
 
 function dialogueCopy(kind: LengthKind, en: boolean){
- const guide=en?'Three consecutive records in file order. Bubble widths illustrate the contrast. Length counts Unicode code points after trimming.':
+ const guide=kind==='balance'
+  ? en?' Length counts Unicode code points after trimming.':' 去掉首尾空白后按 Unicode 码点计数。'
+  : en?'Three consecutive records in file order. Bubble widths illustrate the contrast. Length counts Unicode code points after trimming.':
  '按文件顺序取连续三条记录。气泡仅示意长短，去掉首尾空白后按 Unicode 码点计数。'
  const stories=en?{
+  balance:['The bill adds up','The first input puts down a few coins.','The AI slides over the bill.','The next input empties its pockets. Exact change.','The two inputs together have exactly as many characters as the AI reply between them.'],
   tie:['One mark on the doorframe','The first input stands against the doorframe. Pencil mark.','The AI reply stands there too. Same mark.','The next input asks for a stool.','The first two records have equal length. The third is at most half as long.'],
   mirror:['One size fits two','The first input checks a coat at the door.','The AI reply needs at least twice the room.','The next input fits right back into that coat.','The two inputs have equal length. The AI reply is at least twice as long as either.'],
   middle:['Could the one in the middle step back?','Two inputs pose for a picture.','The AI steps in between.','In the photo, the inputs are the frame.','The AI reply is at least twice as long as both inputs combined.'],
   bookmark:['Found the AI. It’s the bookmark.','One input. Then, a few pages over, another.','Where did the AI go?','Right there, tucked between the two.', 'Each input is at least three times as long as the AI reply between them.'],
   landing:['The closing credits ran short','The first input gets a full line on the poster.','So does the AI.','The last input fits on the ticket stub.', 'The second input is at most a quarter the length of each preceding message.']
  }:{
+  balance:['不用找了','第一条输入先掏了点零钱。','AI 把账单往桌上一放。','下一条输入摸了摸兜。嘿，刚好凑齐。','前后两条输入的长度加起来，恰好等于中间那条 AI 回复的长度。'],
   tie:['门框上只多了一道杠','第一条输入靠墙站好，量身高，画一道杠。','AI 回复往那儿一站。巧了，描一遍就行。','第三条搬了个小板凳。','第一条输入和 AI 回复等长，下一条输入最多只有它们各自的一半长。'],
   mirror:['外套不用换','第一条输入进门，把外套挂好。','AI 回复来试了试，得穿两件起步。','下一条输入穿上，嘿，量身定做。','两条输入等长，中间的 AI 回复长度至少是其中一条的两倍。'],
   middle:['中间那位，往后站站','两条输入，一左一右，准备合影。','AI 往中间一站。','照片洗出来，两边成了相框。','中间的 AI 回复，长度至少是前后两条输入加起来的两倍。'],
@@ -101,6 +105,13 @@ export function story(card: Card, en: boolean) {
  if ('trace' in card) return rhythm(card,en)
  if (!('count' in card)) return dialogueCopy(card.kind,en)
  const n=card.count
+ if(card.kind==='reverse'){
+  const order=Array.from({length:n},(_,i)=>i+1)
+  const out=order.join(en?', ':'、'), back=order.reverse().join(en?', ':'、')
+  return en
+   ? ['Me again?','Number one opened the door. Out they went. '+out+'.','Back they came. '+back+'.','Guess who had to lock up.','The next AI text follows '+n+' consecutive calls and their returns in exactly the opposite order. Numbers show file order, not elapsed time.']
+   : ['怎么又是我？','一号开门。'+out+'，出发。','原班人马回来了。'+back+'。','“一号，走最后的记得关门。”','AI 文字回复前，连续 '+n+' 次工具调用的返回顺序刚好完全相反。编号按文件中的调用顺序排列。']
+ }
  const why=en ? n+' consecutive matched tool pairs before an AI text reply.'
   : '这条 AI 文字回复前，连续出现 '+n+' 对工具调用和返回。'
  if(n===8)return en

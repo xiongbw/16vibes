@@ -12,7 +12,7 @@ function Illustration({ card, lang }: { card: Card; lang: Language }) {
     return <div className="motif">{[p,[card.peak,...p.slice(1)],p].map((row,i) =>
       <div key={i}>{row.map((n,j) => <span key={j}>{n}</span>)}</div>)}</div>
   }
-  if ('counts' in card) return null
+  if ('counts' in card || card.kind === 'reverse' || card.kind === 'balance') return null
   if ('trace' in card || 'count' in card) {
     const beats = 'trace' in card ? [...card.trace] : Array<string>(Math.min(card.count,32)).fill('bar')
     return <div className="beat" aria-hidden="true">{beats.map((k,i) => <i key={i} className={k}/>)}</div>

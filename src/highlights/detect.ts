@@ -7,6 +7,7 @@ function contrast(a: number, b: number, c: number): LengthKind | undefined {
   if (Math.min(a,c) >= 15 && Math.min(a,c) >= 3*b) return 'bookmark'
   if (Math.min(a,b) >= 12 && Math.min(a,b) >= 4*c) return 'landing'
   if (a === b && a >= 10 && 2*c <= a) return 'tie'
+  if (a + c === b && b >= 8 && a !== c) return 'balance'
   if (a === c && a >= 5 && b >= 2*a) return 'mirror'
 }
 
@@ -91,13 +92,39 @@ function annotatedCall(o: Observation) {
     o.fragments.filter(f => f.kind === 'call').length === 1
 }
 
+// Match a complete block of adjacent calls and returns before an assistant
+// message. Keep only row numbers and never salvage a suffix of a longer run.
+function reverseOrder(offer: Offer) {
+  const stack: number[] = []
+  let size = 0, returning = false
+  function reset() {
+    stack.length = size = 0
+    returning = false
+  }
+  function step(o: Observation, k: ReturnType<typeof role>, call?: number) {
+    if (k === 'C') {
+      if (returning) reset()
+      if (++size <= 8) stack.push(o.row)
+    } else if (k === 'R') {
+      returning = true
+      if (!call || stack.pop() !== call) size = 0
+    } else {
+      if (k === 'A' && size >= 2 && size <= 8 && !stack.length)
+        offer(o.clock.day!, { kind:'reverse', count:size })
+      reset()
+    }
+  }
+  return { step, reset }
+}
+
 export function detector() {
   let previous: Observation | undefined, best: Scene | undefined
   const offer: Offer = (day, card) => { best = prefer(best, { day, card }) }
-  const tools = intervals(offer)
+  const tools = intervals(offer), reverse = reverseOrder(offer)
   let trace = '', pairs = 0, pending: number | undefined
   const rows: number[] = [], lengths: number[] = []
   function clearAdjacent() {
+    reverse.reset()
     trace = ''
     rows.length = lengths.length = pairs = 0
     pending = undefined
@@ -123,6 +150,7 @@ export function detector() {
         clearAdjacent()
         return tools.metadata(o.links.length > 0, ref)
       }
+      reverse.reset()
       // Only the rhythm trace can skip clean turn metadata. Never join length
       // or serial call windows over it. Tool intervals require a matched boundary.
       if (o.source !== 'codex' || o.channel === 'automated' || o.disposition !== 'context' ||
@@ -133,6 +161,7 @@ export function detector() {
       return tools.step(o,k,ref)
     }
     tools.step(o,k,ref,call)
+    reverse.step(o,k,call)
     trace = (trace+k).slice(-16)
     rows.push(o.row)
     if (rows.length > 16) rows.shift()

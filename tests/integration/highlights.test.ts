@@ -154,3 +154,40 @@ test('Codex tool totals count input intervals independent of trailing assistant 
       assert.ok(!cards(mode).some(c => 'counts' in c))
   }
 })
+
+test('exact change requires unequal inputs and an exact trimmed code point sum', t => {
+  for (const format of ['claude-project','legacy','paginated'] as const) {
+    const cards = (a: string, b: string, c: string) => {
+      const user = (n: number, s: string) => format === 'legacy' ? legacy(s,n) : page([block(s)],n)
+      const data = format === 'claude-project'
+        ? [project(1,a),project(2,b,'assistant'),project(3,c)]
+        : [header(format),user(1,a),view(b,2,'assistant'),user(3,c)]
+      return highlights([fixture(t,format,lines(data))],run).cards
+    }
+    assert.deepEqual(cards(' 😀甲 ',' 12345678 ','abcdef'),[{kind:'balance'}])
+    assert.deepEqual(cards('😀甲','123456789','abcdef'),[])
+    assert.deepEqual(cards('abc','1234567','defg'),[])
+    assert.deepEqual(cards('abcd','12345678','efgh'),[])
+  }
+})
+
+test('reverse order needs every unique return in reverse before an adjacent reply', t => {
+  const cards = (n: number, returns: number[], end = true) => {
+    const data = [input(1)]
+    for (let i = 1; i <= n; i++)
+      data.push(project(data.length+1,[{ type:'tool_use', name:'Read', id:id(i), input:{} }],'assistant'))
+    for (const i of returns)
+      data.push(project(data.length+1,[{ type:'tool_result', tool_use_id:id(i), content:marker }]))
+    if (end) data.push(reply(data.length+1))
+    return highlights([fixture(t,'claude-project',lines(data))],run).cards
+  }
+  for (const n of [2,3,8,9]) {
+    const order = Array.from({length:n},(_,i) => n-i)
+    assert.deepEqual(cards(n,order),n > 8 ? [] : [{kind:'reverse',count:n}])
+    assert.deepEqual(cards(n,order,false),[])
+    assert.deepEqual(cards(n,order.slice(0,-1)),[])
+    assert.deepEqual(cards(n,order.toReversed()),[])
+  }
+  for (const order of [[3,2,2],[3,2,1,1],[3,1,2],[4,2,1]])
+    assert.deepEqual(cards(3,order),[])
+})

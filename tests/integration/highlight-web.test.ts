@@ -11,7 +11,7 @@ import { words } from '../../src/web/words.js'
 import { marker } from '../fixtures/sessions.js'
 
 const examples: Card[] = [
-  {kind:'middle'}, {kind:'bookmark'}, {kind:'landing'}, {kind:'mirror'}, {kind:'tie'},
+  {kind:'balance'}, {kind:'reverse',count:8}, {kind:'middle'}, {kind:'bookmark'}, {kind:'landing'}, {kind:'mirror'}, {kind:'tie'},
   {kind:'cut',trace:'UCUR'}, {kind:'run',trace:'UUUA'}, {kind:'rally',trace:'UAUAUAUA'},
   {kind:'peak',counts:[0,6,1]}, {kind:'dip',counts:[7,0,9]}, {kind:'burst',count:50000},
   {kind:'reprise',pattern:[0,1,2],peak:13}
