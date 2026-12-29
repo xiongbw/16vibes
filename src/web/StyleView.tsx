@@ -2,11 +2,12 @@ import type { StyleReport } from '../analysis/style.js'
 import type { Language } from '../report/copy.js'
 import { dimensions } from '../scoring/style.js'
 import { Character, roles } from './Character.js'
-import { observations, reading, styleAxes, styleLines, styleNames, styleText } from './styleCopy.js'
+import { observations, prompts, reading, styleAxes, styleLines, styleNames, styleText } from './styleCopy.js'
 import { words } from './words.js'
 
 export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Language; edit?: () => void }) {
   const t = styleText[lang], copy = reading[lang]
+  const ui = words(lang)
   const { code, sessions, sources, blocked } = data
   const clients = (['claude','codex'] as const).filter(key => sources[key].selected)
   const labels = { claude:'Claude Code', codex:'Codex' }
@@ -20,73 +21,87 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
     const [title,a,b,rule] = styleAxes[lang][i]!
     const [x,y] = dimensions[i]!
     const fact = observations[pole as keyof typeof observations]
-    const votes = pole === x ? left : right
     const reason = conflict ? t.conflict : left+right < data.minimumClear
       ? t.required+' · '+data.minimumClear : t.split
-    return { title,a,b,rule,pole,left,right,reason,votes,i,
+    return { title,a,b,rule,pole,left,right,reason,i,
       tag:fact?.[2*language], detail:fact?.[2*language+1],
       label:pole === x ? a : pole === y ? b : t.unknown }
   })
   const known = cards.filter(c => c.tag)
   const tags = name ? known : known.slice(1)
-  const tip = code.includes('T') ? copy.tools : code.includes('B') ? copy.back :
-    code.includes('F') ? copy.front : code.includes('L') ? copy.long :
-    code.includes('S') ? copy.short : code.includes('D') ? copy.dialogue : undefined
+  const tips = (['T','B','F','L','S','D','E','V'] as const)
+    .filter(pole => code.includes(pole)).slice(0,2)
   return <main id="report" className="style-report">
-    {!edit && <div className="ribbon">{words(lang).sample}</div>}
+    {!edit && <div className="ribbon">{ui.sample}</div>}
     <section className={name ? 'reveal full' : 'reveal'}>
       <div>
         <div className="eyebrow">{t.title}</div>
         {blocked ? <p role="alert">{t.blocked}</p> : <>
           <h1>{!!sessions && <span>{code}<br/></span>}{name ?? (sessions ? known[0]?.tag ?? copy.partial : t.empty)}</h1>
           {!!sessions && <p className="style-line">{name ? styleLines[key][language] :
-            single ? copy.one : known[0] ? copy.support(known[0].votes,sessions)+' · '+known[0].detail : copy.noTrend(sessions,cards[0]!.left,cards[0]!.right)}</p>}
+            single ? copy.one : known[0]?.detail ?? copy.noTrend}</p>}
           {!!tags.length && <div className="tags">{tags.map(c =>
             <span className={'color'+c.i} key={c.pole}>{c.tag}</span>)}</div>}
-          <small>{t.sessions} · {sessions}
-            {clients.map(k => <span key={k}>　{labels[k]} · {sources[k].contributing}</span>)}
-          </small>
-          <details key={sessions ? 'result' : 'empty'} open={!sessions}>
-            <summary>{t.details}{!!withheld && <> · {t.withheld} {withheld}</>}</summary>
-            {clients.map(k => {
-              const c = sources[k]
-              return <p key={k}><strong>{labels[k]}</strong> · {t.selected} {c.selected}<br/>
-                {t.sessions} {c.contributing}
-                {!!c.single && <> · {t.single} {c.single}</>}
-                {!!c.withheld && <><br/>{t.withheld} {c.withheld}</>}
-                {!!c.duplicate && <><br/>{t.duplicate} {c.duplicate}</>}
-                {!!c.empty && <><br/>{t.emptyFile} {c.empty}</>}
-                {!!c.outside && <small>{t.outside} · {c.outside}</small>}
-                {!!c.subagent && <small>{t.subagent} · {c.subagent}</small>}
-              </p>
-            })}
-            {!!withheld && <small>{t.note}</small>}
-          </details>
-          <small>{t.caveat}</small>
         </>}
-        {edit && <button onClick={() => edit()}>{words(lang).adjust}</button>}
       </div>
       {portrait && <div className="portrait"><Character code={portrait}/></div>}
     </section>
     {!!sessions && <section><h2>{copy.basis}</h2>
-      <div className="grid">{cards.map(({title,a,b,rule,pole,label,detail,left,right,reason,votes},i) =>
+      <div className="grid">{cards.map(({title,a,b,rule,pole,label,detail,left,right,reason},i) =>
         <article key={title} className={'color'+i}>
           <div className="eyebrow">{title}</div>
           <h3>{pole} · {label}</h3>
-          {detail ? <><strong>{copy.support(votes,sessions)}</strong><p>{detail}</p></> : <p className="notice">{reason}</p>}
+          <div className="split"><b>{a}</b><b>{b}</b></div>
+          <div className={detail ? 'track' : 'track empty'} aria-hidden="true">
+            {detail && <i style={{left:100*right/(left+right)+'%'}}/>}
+          </div>
+          <p className={detail ? undefined : 'notice'}>{detail ?? reason}</p>
           <details>
             <summary>{copy.evidence}</summary>
-            <div className="style-votes" aria-hidden="true">
-              <i style={{flex:left}}/><i style={{flex:right}}/><i style={{flex:sessions-left-right}}/>
-            </div>
             <div className="split" aria-label={t.votes}><span>{a} · {left}</span><span>{b} · {right}</span>
               <span>{t.unknown} · {sessions-left-right}</span></div>
             <small>{rule}</small>
+            {detail && <small>{copy.scale}</small>}
           </details>
         </article>
       )}</div>
-      {tip && <aside className="style-tip"><strong>{copy.tip}</strong><p>{tip}</p></aside>}
-      <details><summary>{copy.rules}</summary><p>{t.rules}</p></details>
     </section>}
+    {!!tips.length && <section className="style-tip">
+      <h2>{copy.tip}</h2>
+      <div className="grid">{tips.map(pole => {
+        const [scene,prompt] = prompts[lang][pole]
+        return <article key={lang+pole}>
+          <h3>{scene}</h3>
+          <div className="prompt">
+            <p>{prompt}</p>
+            <button type="button" data-copy="" data-success={ui.copied} data-failure={ui.manual}>{ui.copyBtn}</button>
+          </div>
+        </article>
+      })}</div>
+    </section>}
+    <div className="style-meta">
+      {!!sessions && <details><summary>{copy.rules}</summary><p>{t.rules}</p></details>}
+      {!blocked && <details key={sessions ? 'result' : 'empty'} open={!sessions}>
+        <summary>{t.details}{!!withheld && <> · {t.withheld} {withheld}</>}</summary>
+        <small>{t.sessions} · {sessions}
+          {clients.map(k => <span key={k}>　{labels[k]} · {sources[k].contributing}</span>)}
+        </small>
+        {clients.map(k => {
+          const c = sources[k]
+          return <p key={k}><strong>{labels[k]}</strong> · {t.selected} {c.selected}<br/>
+            {t.sessions} {c.contributing}
+            {!!c.single && <> · {t.single} {c.single}</>}
+            {!!c.withheld && <><br/>{t.withheld} {c.withheld}</>}
+            {!!c.duplicate && <><br/>{t.duplicate} {c.duplicate}</>}
+            {!!c.empty && <><br/>{t.emptyFile} {c.empty}</>}
+            {!!c.outside && <small>{t.outside} · {c.outside}</small>}
+            {!!c.subagent && <small>{t.subagent} · {c.subagent}</small>}
+          </p>
+        })}
+        {!!withheld && <small>{t.note}</small>}
+        <small>{t.caveat}</small>
+      </details>}
+      {edit && <button onClick={() => edit()}>{ui.adjust}</button>}
+    </div>
   </main>
 }

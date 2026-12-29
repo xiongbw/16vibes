@@ -74,39 +74,50 @@ export const styleLines = {
 } as const
 
 export const observations = {
-  S:['Short chapters','These sessions fit into one to four inputs.','短篇开场','这些会话用一到四条输入串起了对话。'],
-  L:['Long conversations','These sessions have at least eight inputs each.','长篇连载','这些会话里，每段都有至少八条合格输入。'],
+  S:['Short chapters','Short sessions have one to four eligible inputs.','短篇开场','短篇会话里有一到四条合格输入。'],
+  L:['Long conversations','Long sessions have at least eight eligible inputs.','长篇连载','长篇会话里有至少八条合格输入。'],
   F:['A big opening','The first input was at least twice the median follow-up length.','开场相对更长','首条输入的长度至少是后续输入长度中位数的两倍。'],
   B:['Longer follow-ups','The median follow-up was at least twice as long as the opening.','后续输入更长','后续输入长度的中位数至少是首条的两倍。'],
   E:['A steady beat','Most neighboring follow-ups were close in length.','跟进有节拍','后续相邻输入里，超过一半的组合长短接近。'],
   V:['A changing beat','Most neighboring follow-ups differed at least threefold in length.','长短变化大','后续相邻输入里，超过一半的组合长短相差至少三倍。'],
-  D:['Just dialogue','No tool calls were observed in these sessions.','对话是主角','这些会话的记录里没有观察到工具调用。'],
-  T:['Tools in the mix','Matched tool calls were at least as numerous as inputs.','工具也上场','这些会话里，配对成功的工具调用次数至少与输入条数一样多。']
+  D:['Just dialogue','No tool calls were observed in these sessions.','对话是主角','对话场会话中没有观察到工具调用。'],
+  T:['Tools in the mix','Matched tool calls were at least as numerous as inputs.','工具也上场','在工具场会话中，配对成功的工具调用次数至少与输入条数一样多。']
 } as const
 
 export const reading = {
   en: {
-    partial:'A few clues, no character yet', noTrend:(n:number,s:number,l:number) => `Across ${n} sessions, ${s} had 1–4 inputs, ${n-s-l} had 5–7 and ${l} had 8 or more.`,
+    partial:'A few clues, no character yet', noTrend:'There is no clear direction yet. See what each dimension is missing below.',
     basis:'Inside the sessions', rules:'How votes work', evidence:'Votes and rule', tip:'Try this next time',
-    front:'Try ending the opening message with one line describing what a finished result should look like.',
-    back:'When the details pile up, ask for a short recap of what changed before the next step.',
-    long:'For a long conversation, ask for a checkpoint with decisions and open questions.',
-    short:'For a short exchange, put one concrete example of the desired result in the opening message.',
-    tools:'Ask for a short list of what the tools changed and what still needs checking.',
-    dialogue:'Try asking for one concrete example alongside the explanation.',
-    support:(n:number,total:number) => n+' of '+total+' sessions',
+    scale:'The dot moves toward the side with more votes. Only directional votes set its position.',
     one:'Every contributing session had a single eligible input. Only session span can be assessed.'
   },
   'zh-CN': {
-    partial:'这段协作，先看几个线索', noTrend:(n:number,s:number,l:number) => `这 ${n} 个会话里，${s} 个有 1 到 4 条输入，${n-s-l} 个有 5 到 7 条，${l} 个有 8 条以上（含 8 条）。`,
+    partial:'这段协作，先看几个线索', noTrend:'暂时没有明确倾向，下面可以查看每个维度的原因。',
     basis:'会话里有哪些线索', rules:'票数怎么算', evidence:'查看判断依据', tip:'下次可以试试',
-    front:'在开场的最后补一句「做到什么样算完成」，让长段说明有个落点。',
-    back:'补充几轮细节后，试着让 AI 用三句话复述最新需求，再继续往下做。',
-    long:'长对话中途停一拍，让 AI 列出已经定下来的事和还没解决的问题。',
-    short:'短对话里，试着在第一句就放一个你想要的结果示例。',
-    tools:'让 AI 在结束时列出工具改了什么、还有哪些结果需要核对。',
-    dialogue:'让 AI 在解释之后附一个具体例子，看看它和你的预期是否一致。',
-    support:(n:number,total:number) => n+' / '+total+' 个会话',
+    scale:'圆点越靠近一端，该方向的明确票占比越高。未定票不参与定位。',
     one:'每个参与会话都只有一条合格输入，目前只能判断篇幅。'
+  }
+} as const
+
+export const prompts = {
+  en: {
+    T:['When the tools finish running','Summarize what changed and how you verified it. Separate checks that passed from checks you didn’t run. Give me one way to verify the most important change.'],
+    B:['When the requirements keep changing','Restate the latest goal, what changed and which earlier requests no longer apply. Flag any conflict before continuing.'],
+    F:['Before starting from a long brief','Turn my brief into three testable acceptance criteria. If any requirement is ambiguous, ask the one question that would change your approach most.'],
+    L:['When you pause a long session','Write a short handoff with decisions, open questions and the next concrete step. Leave out options we discarded.'],
+    S:['When you want a quick first pass','Show me the smallest working example and how to check it. Leave optional improvements for later.'],
+    D:['When an explanation feels abstract','Walk me through one concrete example from input to output. Then show a similar case where the same approach fails.'],
+    E:['When you are iterating in small steps','For the next round, focus on one change. Tell me what changed, what stayed the same and how I can check the difference.'],
+    V:['When a quick follow-up changes the plan','Compare my latest message with the original request. List only the parts of the plan that need to change.']
+  },
+  'zh-CN': {
+    T:['工具跑完，准备验收时','请列出这次实际改了什么、怎么验证的。把已通过和还没做的检查分开写，再给我一个能亲手验证关键改动的方法。'],
+    B:['需求补了好几轮，怕改漏时','请用三句话说清现在的目标、新增的要求和已经作废的旧要求。如果还有冲突，先指出来再继续。'],
+    F:['写完一大段需求，准备开工时','请把上面的需求整理成三条可以逐项验证的验收标准。如果有歧义，先问我一个最影响实现方案的问题。'],
+    L:['聊了很久，准备下次接着做时','请写一份简短的交接，列出已经定下来的事、还没解决的问题和下一步具体要做什么。已经否决的方案就省略吧。'],
+    S:['想快速看到第一版时','请先给我一个能跑起来的最小示例，告诉我怎么验证。可选的优化留到下一轮。'],
+    D:['听懂了原理，还不知道怎么用时','请用一个具体例子，从输入到输出走一遍，再举一个看起来相似、但这个办法会失效的例子。'],
+    E:['一轮轮微调，想看清差别时','这轮只处理一个改动。请告诉我哪里变了、哪里保持原样，以及怎么对比前后的效果。'],
+    V:['临时补了一句新要求时','请对照最初的需求和我刚才的补充，只列出计划里需要跟着调整的部分。']
   }
 } as const

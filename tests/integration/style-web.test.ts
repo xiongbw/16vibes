@@ -97,17 +97,20 @@ test('the browser gallery comes from both adapters and covers full and partial s
     assert.equal(r.sources.codex.contributing,3)
     const html = renderToStaticMarkup(createElement(StyleView,{data:r,lang:'en'}))
     assert.ok(html.includes('Synthetic sample'))
-    assert.ok(!html.includes('<button'))
+    assert.ok(html.includes('data-copy='))
+    assert.ok(!html.includes('Adjust files'))
   }
 })
 
-test('partial reports keep the headline unique and votes inside closed evidence panels', () => {
+test('partial reports show markers only on resolved axes and collapse vote counts', () => {
   const votes = Array.from({length:3},()=>({source:'codex',code:'S???'}))
   const data = {status:'style' as const,blocked:false,sources:sources(3),sessions:3,...aggregateStyle(votes)}
   for (const lang of ['zh-CN','en'] as const) {
     const html = renderToStaticMarkup(createElement(StyleView,{data,lang,edit:()=>{}}))
     assert.equal(html.split(lang === 'en' ? 'Short chapters' : '短篇开场').length,2)
-    assert.equal(html.match(/<details><summary>[^<]+<\/summary><div class="style-votes"/g)?.length,4)
+    assert.equal(html.match(/class="track empty"/g)?.length,3)
+    assert.equal(html.match(/<i style="left:0%"/g)?.length,1)
+    assert.equal(html.match(/data-copy=/g)?.length,1)
     assert.ok(!html.includes('<details open'))
   }
 })
@@ -123,4 +126,17 @@ test('file subsets are grouped under empty files and expanded when no sessions c
     assert.match(html,/时段内无合格输入 3<small>其中，时段外有候选输入的文件 · 1<\/small><small>其中，仅包含子代理记录的文件 · 2/)
     assert.ok(!html.includes('重复选择 0'))
   }
+})
+
+test('the hero excludes controls and markers use directional votes only', () => {
+  const votes = ['LFET','LFET','LFET','LFVT','LF??','SF??'].map(code=>({source:'codex',code}))
+  const data = {status:'style' as const,blocked:false,sources:sources(6),sessions:6,...aggregateStyle(votes)}
+  const html = renderToStaticMarkup(createElement(StyleView,{data,lang:'zh-CN',edit:()=>{}}))
+  const hero = html.split('</section>')[0]!
+  assert.match(hero,/乐团指挥/)
+  assert.doesNotMatch(hero,/参与统计|文件去向|调整文件|仅描述|<button/)
+  assert.match(html,/class="track" aria-hidden="true"><i style="left:25%"/)
+  assert.match(html,/匀拍 · 3.*变拍 · 1.*未定 · 2/)
+  assert.equal(html.match(/data-copy=/g)?.length,2)
+  assert.ok(html.indexOf('调整文件或日期') > html.indexOf('下次可以试试'))
 })
