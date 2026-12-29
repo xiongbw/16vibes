@@ -124,3 +124,40 @@ test('subagent-only files explain empty coverage without casting votes', t => {
   assert.equal(result.sources.codex.empty,1)
   assert.equal(result.sessions,0)
 })
+
+test('opaque Codex tool activity cannot vote as dialogue or create a matched pair', t => {
+  for (const type of ['McpToolCall','CommandExecution','FileChange','ImageView','Plan']) {
+    const rows = [header('paginated'), ...['详细描述这次任务','继续','确认','结束'].map((s,i) => page([block(s)],i+1)),
+      {type:'event_msg',timestamp:at,ordinal:5,payload:{type:'item_completed',thread_id:thread,
+        turn_id:id(4),item:{type,id:id(50)}}}]
+    const files = [201,202,203].map(n => fixture(t,'paginated',lines(rows).replaceAll(thread,id(n)),id(n)+'.jsonl'))
+    const report = styleReport(files,run)
+    assert.equal(report.code,type === 'Plan' ? 'SFED' : 'SFE?',type)
+    assert.equal(report.axes[3]?.right,0)
+  }
+})
+
+test('mixed clients agree at Unicode and ratio boundaries regardless of file order or duplicates', t => {
+  const inputs = ['  🧭🧭🧭🧭🧭🧭  ','继续','再试试','可以了']
+  const files = profiles.map((format,i) => {
+    const rows = inputs.map((s,j) => format === 'claude-project' ? project(j+1,s) :
+      format === 'legacy' ? legacy(s,j+1) : page([block(s)],j+1))
+    const data = format === 'claude-project' ? rows : [header(format),...rows]
+    return fixture(t,format,lines(data).replaceAll(thread,id(400+i)),id(400+i)+'.jsonl')
+  })
+  const report = styleReport(files,run)
+  assert.equal(report.code,'SFED')
+  assert.equal(report.sources.claude.contributing,1)
+  assert.equal(report.sources.codex.contributing,2)
+  for (const axis of report.axes) assert.equal(axis.left,3)
+  for (const first of files) {
+    const others = files.filter(f => f !== first)
+    for (const order of [[first,...others],[first,...others.reverse()]]) {
+      assert.deepEqual(styleReport(order,run),report)
+      const repeat = styleReport([...order,first],run)
+      assert.deepEqual(repeat.axes,report.axes)
+      assert.equal(repeat.sessions,3)
+      assert.equal(repeat.sources[first.source].duplicate,1)
+    }
+  }
+})

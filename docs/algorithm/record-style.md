@@ -11,7 +11,7 @@ Use the selected window and recorded dates. Count eligible native single-text in
 | Rhythm (4+ inputs) | E · over half of neighboring pairs after the first input differ by a factor of at most 1.5 | V · over half differ by a factor of at least 3 |
 | Tool events (4+ inputs) | D · no observed calls | T · at least as many confirmed call/result pairs as inputs |
 
-Use the larger length divided by the smaller. Leave intervening values open. Unpaired calls, opaque searches or ambiguous tool blocks prevent a tool vote. D makes no claim about unrecorded activity.
+Use the larger length divided by the smaller. Leave intervening values open. Unpaired calls, opaque searches or ambiguous tool blocks prevent a tool vote. Codex completion items for MCP calls, image views, command execution and file changes can mirror other events. They cannot establish a pair and leave the tool vote open for that session. D makes no claim about unrecorded activity.
 
 Each verified session with eligible input contributes once per dimension. Count directional votes separately for each dimension. Require at least three directional votes covering at least half of all contributing sessions. A direction must receive at least two thirds of the directional votes. Abstentions count only toward the total number of contributing sessions. Opposite net directions across clients withhold that dimension. Only four resolved dimensions yield a named style. These experimental cutoffs have no population calibration.
 

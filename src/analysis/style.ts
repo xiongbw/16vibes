@@ -8,9 +8,9 @@ function history() {
   const lengths: (number | undefined)[] = []
   const calls = new Set<number>()
   let pairs = 0, uncertain = false
-  function record(o: Observation, length?: number, unpairedSearch?: boolean) {
+  function record(o: Observation, length?: number, opaqueTool?: boolean) {
     if (o.disposition !== 'candidate' && o.disposition !== 'context') return
-    if (unpairedSearch) uncertain = true
+    if (opaqueTool) uncertain = true
     const k = role(o)
     if (k === 'U') lengths.push(length)
     if (k === 'C') calls.add(o.row)
@@ -32,10 +32,10 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
 
   let current = history()
   const batch = scanStyle(selection,run,{
-    record(o,length,search) {
+    record(o,length,opaqueTool) {
       if (o.reasons.includes('outside_window') && o.reasons.includes('unknown_origin') &&
           o.fragments.some(f => f.kind === 'text' && f.origin === 'native')) outside.add(o.file)
-      current.record(o,length,search)
+      current.record(o,length,opaqueTool)
     },
     member(file,group) {
       members.set(file,group)

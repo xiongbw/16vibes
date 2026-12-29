@@ -185,7 +185,7 @@ export class Codex {
         return
       }
       if (kind === 'web_search_call') {
-        r.unpairedSearch = true
+        r.opaqueTool = true
         if (p.action != null && !fields(p.action) || p.status != null && !(p.status instanceof Token)) return invalid(o)
         r.block('boundary')
         return
@@ -258,6 +258,8 @@ export class Codex {
     } else if (kind === 'item_completed') {
       if (!item || !itemType) return invalid(o)
       if (itemType !== 'UserMessage') {
+        // A completed item can mirror a call. Its envelope alone cannot prove a pair.
+        if (['McpToolCall','ImageView','CommandExecution','FileChange'].includes(itemType)) r.opaqueTool = true
         if (['Extension','ImageView','McpToolCall','ContextCompaction'].includes(itemType)) {
           if (!turn || label(bytes, p.thread_id) !== this.thread || !label(bytes, item.id)) return invalid(o)
           if (itemType === 'ContextCompaction') {

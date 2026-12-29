@@ -146,7 +146,7 @@ function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: num
 
 interface Metrics {
   style?: true
-  record: (o: Observation, length: number | undefined, unpairedSearch?: boolean) => void
+  record: (o: Observation, length: number | undefined, opaqueTool?: boolean) => void
   member: (file: number, group: number | undefined) => void
 }
 
@@ -177,7 +177,7 @@ function deliver(p: Pending, inside: ReturnType<typeof calendar>, hooks: Hooks, 
       }
     }
     o.reasons.sort()
-    if (metrics) metrics.record(structuredClone(o), length, r.unpairedSearch)
+    if (metrics) metrics.record(structuredClone(o), length, r.opaqueTool)
     if (hooks.observation) hooks.observation(structuredClone(o))
   }
 }
