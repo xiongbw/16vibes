@@ -262,3 +262,17 @@ test('excluded Claude metadata alone cannot suppress independent highlights', t 
     assert.equal(highlights([single,broken,a],{...run,from:'2026-02-01'}).quietReason,'noInputs')
   }
 })
+
+test('known Codex tools preserve independent scenes without joining across a search', t => {
+  const response = (ordinal: number, payload: object) => ({type:'response_item',timestamp:at,ordinal,payload})
+  const rows = [header('legacy'),legacy('a'),
+    response(2,{type:'custom_tool_call',call_id:'c',name:'demo',input:marker}),
+    response(3,{type:'custom_tool_call_output',call_id:'c',output:marker}),
+    legacy('b',4),view(marker,5,'assistant'),legacy('c',6)]
+  const damaged = fixture(t,'claude-project',lines([input(1),'{']))
+  const single = fixture(t,'legacy',lines(rows))
+  assert.deepEqual(highlights([single,damaged],run).cards,[{kind:'middle'}])
+  const split = fixture(t,'legacy',lines([...rows.slice(0,-1),
+    response(6,{type:'web_search_call',status:'completed'}),legacy('c',7)]))
+  assert.deepEqual(highlights([split],run),{status:'highlights',state:'complete',cards:[],more:[]})
+})

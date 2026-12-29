@@ -68,6 +68,10 @@ Generate temporary JSONL during tests and clean it up after each run. Keep the r
 
 For every profile include a verified complete last row without a newline, a failing file verification and an interrupted batch. Assert exact references, dispositions, retained fragments, order, time basis, reasons and terminal counts. Repeat with synthetic sensitive markers and check diagnostics for leaks. Run the [paired controls](../algorithm/cases.md#paired-source-acceptance) independently of format-specific assertions.
 
+### Codex tool responses
+
+For [Codex response items](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/models.rs), link custom tool calls and outputs separately from function calls, even when their call IDs coincide. Check custom input and output envelopes without decoding or exposing tool content. A web search call is a boundary without a paired return. Unknown variants still interrupt verification.
+
 ### Codex start diagnostics
 
 For supported Codex profiles, project optional [turn attribution](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/protocol/src/turn_input.rs#L131-L153) on task_started and turn_started records only. Match the nested turn ID against the outer ID before interpreting the trigger. Count exec, scheduled heartbeat, other trigger, missing attribution, unset trigger, conflicting ID and unreadable projection separately. An ill-shaped or over-budget field used by this projection leaves the underlying start intact. Parent or initiating-agent presence is an overlapping count. Never export native IDs, agent paths or arbitrary trigger strings.

@@ -172,10 +172,21 @@ export class Codex {
     if (type !== 'event_msg' && type !== 'response_item') return unsupported(o, 'unknown_record')
     if (!kind) return invalid(o)
     if (type === 'response_item') {
-      if (kind === 'function_call' || kind === 'function_call_output') {
+      if (kind === 'web_search_call') {
+        if (p.action != null && !fields(p.action) || p.status != null && !(p.status instanceof Token)) return invalid(o)
+        r.block('boundary')
+        return
+      }
+      const custom = kind === 'custom_tool_call' || kind === 'custom_tool_call_output'
+      if (custom || kind === 'function_call' || kind === 'function_call_output') {
         const call = label(bytes, p.call_id)
-        r.block(kind === 'function_call' ? 'call' : 'result')
-        if (call) r.calls.set(0, call)
+        const output = kind.endsWith('_output')
+        if (custom && (!call || (output
+          ? !(p.output instanceof Token) && !Array.isArray(p.output)
+          : !(p.name instanceof Token) || !(p.input instanceof Token)))) return invalid(o)
+        r.block(output ? 'result' : 'call')
+        // A function result cannot establish a return for a custom tool.
+        if (call) r.calls.set(0, (custom ? 'custom:' : 'function:') + call)
         else add(o, 'missing_call')
         return
       }
