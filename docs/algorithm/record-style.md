@@ -1,0 +1,16 @@
+# Collaboration style in selected records
+
+This experimental report describes the verified portion of a selection. It cannot identify authors, personal traits or task boundaries. Client defaults, automatic inputs, pasted material, truncation and splitting messages can change the result. Never feed these observations into [personal scoring](scoring.md).
+
+Use the selected window and recorded dates. Count eligible native single-text inputs in retained order. The first such input may be mid-session. Measure trimmed Unicode code points transiently using the bounded decoder (at most 4096 UTF-16 units). Missing lengths cannot support a comparison. Exclude disputed histories, groups with multiple files and groups affected by invalid or unsupported rows. A failed verification or interrupted run yields no score.
+
+| Dimension | First pole | Second pole |
+| --- | --- | --- |
+| Span | S · 1–4 inputs | L · 8 or more inputs |
+| Distribution (3+ inputs) | F · first length at least twice the median of the rest | B · median of the rest at least twice the first length |
+| Rhythm (4+ inputs) | E · over half of neighboring pairs after the first input differ by a factor of at most 1.5 | V · over half differ by a factor of at least 3 |
+| Tool events (4+ inputs) | D · no observed calls | T · at least as many confirmed call/result pairs as inputs |
+
+Use the larger length divided by the smaller. Leave intervening values open. Unpaired calls, opaque searches or ambiguous tool blocks prevent a tool vote. D makes no claim about unrecorded activity.
+
+Each verified session with eligible input contributes once per dimension. Require at least two supporting sessions and a strict majority of all contributing sessions, including abstentions. Opposite net directions across clients withhold that dimension. Only four resolved dimensions yield a named style. These experimental cutoffs have no population calibration.

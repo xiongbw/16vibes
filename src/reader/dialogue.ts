@@ -24,8 +24,8 @@ export function role(o: Observation) {
 
 const limit = 4096
 // After rollback resolution, mark in-range rows (1) and contiguous input/reply/input
-// triples (2). No extra body reads for unmatched rows or other reader modes.
-export function dialogueWindows(rows: Row[], inside: ReturnType<typeof calendar>) {
+// triples (2), or individual inputs (2) for style. No extra body reads for unmatched rows or other reader modes.
+export function dialogueWindows(rows: Row[], inside: ReturnType<typeof calendar>, style = false) {
   const flags = new Uint8Array(rows.length)
   let prefix = ''
   for (const [i,r] of rows.entries()) {
@@ -35,6 +35,10 @@ export function dialogueWindows(rows: Row[], inside: ReturnType<typeof calendar>
     if ((o.disposition === 'candidate' || o.disposition === 'context') && inside(o.clock)) flags[i] = 1
     const k = flags[i] && token && token.end - token.start - 2 <= limit * 6 && !r.ranges.size &&
       o.fragments[0]?.reasons.every(reason => reason === 'unknown_origin') && role(o)
+    if (style) {
+      if (k === 'U') flags[i] = 2
+      continue
+    }
     if (k === 'U') {
       if (prefix === 'UA') flags[i-2] = flags[i-1] = flags[i] = 2
       prefix = 'U'

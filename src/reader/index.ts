@@ -145,12 +145,13 @@ function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: num
 }
 
 interface Metrics {
-  record: (o: Observation, length: number | undefined) => void
+  style?: true
+  record: (o: Observation, length: number | undefined, unpairedSearch?: boolean) => void
   member: (file: number, group: number | undefined) => void
 }
 
 function deliver(p: Pending, inside: ReturnType<typeof calendar>, hooks: Hooks, metrics?: Metrics) {
-  const flags = metrics && dialogueWindows(p.rows, inside)
+  const flags = metrics && dialogueWindows(p.rows, inside, metrics.style)
   for (const [i,r] of p.rows.entries()) {
     let length: number | undefined
     const o = r.o
@@ -176,7 +177,7 @@ function deliver(p: Pending, inside: ReturnType<typeof calendar>, hooks: Hooks, 
       }
     }
     o.reasons.sort()
-    if (metrics) metrics.record(structuredClone(o), length)
+    if (metrics) metrics.record(structuredClone(o), length, r.unpairedSearch)
     if (hooks.observation) hooks.observation(structuredClone(o))
   }
 }
@@ -225,8 +226,14 @@ export function scanCoverage(selection: readonly Input[], run: Run, hooks: Omit<
   return batch(selection, run, hooks, true)
 }
 
+// Keep length access separate from diagnostics and the highlights grant.
+export function scanStyle(selection: readonly Input[], run: Run, metrics: Omit<Metrics, 'style'>,
+  progress?: Hooks['progress']) {
+  return batch(selection, run, { progress }, true, { ...metrics, style: true })
+}
+
 // Internal, provisional measurements for separately authorized highlights only.
-export function scanHighlights(selection: readonly Input[], run: Run, metrics: Metrics,
+export function scanHighlights(selection: readonly Input[], run: Run, metrics: Omit<Metrics, 'style'>,
   progress?: Hooks['progress']) {
   return batch(selection, run, { progress }, true, metrics)
 }

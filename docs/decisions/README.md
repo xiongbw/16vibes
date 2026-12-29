@@ -437,3 +437,7 @@ Allow a single-file Catch practice scene in [collaboration highlights](../archit
 Ordinary transcripts can contain automated or shared inputs. The first release will describe the collaboration style visible in the verified portion of the selected records during the selected period. Keep the four-direction requirement for a named character. Explain the supporting observations and coverage gaps. Leave unresolved dimensions open.
 
 This changes the subject of the [planned report](../architecture/overview.md). The [personal scoring prototype](../algorithm/scoring.md) retains its attribution requirements. Neither its axis definitions nor its thresholds automatically transfer to record-level analysis. Selecting files grants no new permissions. Keep diagnostics, highlights and synthetic examples separate.
+
+## 0109 · Accepted · Score four dimensions of recorded collaboration
+
+Implement [record styles](../algorithm/record-style.md) independently of the synthetic personal profiles. A record can establish input counts, relative lengths and matched tool events without establishing intent. Require a separate one-run grant. Withhold the character if any dimension is unresolved. Treat numerical boundaries as experimental.

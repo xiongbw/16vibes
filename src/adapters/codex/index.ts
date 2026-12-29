@@ -185,6 +185,7 @@ export class Codex {
         return
       }
       if (kind === 'web_search_call') {
+        r.unpairedSearch = true
         if (p.action != null && !fields(p.action) || p.status != null && !(p.status instanceof Token)) return invalid(o)
         r.block('boundary')
         return
