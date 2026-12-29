@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc && vite build src/web --outDir ../../dist/web --emptyOutDir",
     "start": "node dist/src/local/launch.js",
+    "pack:local": "pnpm build && node scripts/pack-local.mjs",
     "test": "pnpm build && node --test dist/tests/integration/*.test.js"
   },
   "devDependencies": {

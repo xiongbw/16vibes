@@ -25,6 +25,17 @@ The test command includes the build. Use `pnpm build` to compile separately. The
 - Use `--lang en` (default) or `--lang zh-CN`. Use `--json` for language-independent output. Status 0 means a completed run, including sparse or partially covered input. Status 1 means no verified file or an interrupted run, with diagnostics only. Status 2 indicates a rejected request. Errors omit argument values.
 - Output goes to the terminal. JSON is an internal format. Exact fractions are strings. An empty axis has null shares. With positive weight below a gate, read the failed conditions before interpreting the ratio. In text, insufficient axes omit percentages. The code uses unrounded values. Run-local file numbers follow selection order. A reference such as F1.2 identifies a file and row within the run. Dates and counts can be sensitive even without text. Keep redirected reports private.
 
+## Local package check
+
+Run `pnpm pack:local` from the checkout after installing build dependencies. This creates a private test archive with the launcher, worker, compiled imports, browser bundle and third-party notices. Inspect the file list and try the archive locally with npm bundled with Node.js.
+
+```sh
+tar -tf dist/16vibes-0.0.0-local.tgz
+npx --offline --yes --ignore-scripts --package=./dist/16vibes-0.0.0-local.tgz -- 16vibes
+```
+
+Keep the terminal open. Verify that the local page loads, select only synthetic fixtures from both clients and check their separate contribution counts in the report. Stop with Ctrl+C. A public package has not been released.
+
 ## Browser workflow
 
 - Choose **Explore collaboration style** with synthetic roots. Authorize **Generate style report** once. Verify the [scoring cases](../../tests/integration/style.test.ts) and [grant and rendering cases](../../tests/integration/style-web.test.ts). Confirm that changing the language preserves the result without another read and editing the selection requires a new grant.

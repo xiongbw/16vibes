@@ -449,3 +449,7 @@ For each [record-style dimension](../algorithm/record-style.md), require directi
 ## 0111 · Accepted · Use one browser experience for previews and local records
 
 Use the same record adapters, voting rules and report view for fictional and local inputs. Label samples and keep the personal scoring prototype out of the browser flow. Explain supported observations even when there is too little evidence to name a character. Keep explicit file consent independent of preview navigation.
+
+## 0112 · Accepted · Test a single-command local launcher
+
+Target a GitHub source release and an npm launcher for users with Node.js. The first download needs network access. Bundle the browser and worker so analysis stays local and requires no build tools. Keep the checkout and [test package](../algorithm/report-validation.md#local-package-check) private in their manifests pending release review.
