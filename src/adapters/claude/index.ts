@@ -3,6 +3,7 @@ import { add, exclude, invalid, unsupported, type Row } from '../row.js'
 
 export class Claude {
   thread?: string
+  private metadataThread?: string
   profile: 'unknown' | 'claude-project' = 'unknown'
 
   read(r: Row, data: Fields, bytes: Buffer) {
@@ -10,10 +11,28 @@ export class Claude {
     const type = label(bytes, data.type)
     if (!type) return invalid(o)
     if (type === 'custom-title' || type === 'tag' || type === 'agent_metadata') return exclude(o, 'metadata')
+    if (type === 'queue-operation' || type === 'last-prompt') {
+      // These can repeat prompt text. Never decode it or establish a conversation from it.
+      const session = label(bytes, data.sessionId)
+      if (!session || data.message !== undefined || data.uuid !== undefined || data.parentUuid !== undefined ||
+          (this.thread && session !== this.thread) || (this.metadataThread && session !== this.metadataThread)) {
+        return invalid(o)
+      }
+      if (type === 'last-prompt') {
+        if (!(data.lastPrompt instanceof Token)) return invalid(o)
+      } else {
+        const operation = label(bytes, data.operation)
+        if (operation !== 'enqueue' && operation !== 'dequeue') return unsupported(o)
+        if (data.content !== undefined && !(data.content instanceof Token)) return invalid(o)
+      }
+      this.metadataThread = session
+      return exclude(o, 'metadata')
+    }
     if (!['user', 'assistant', 'progress', 'system', 'attachment'].includes(type)) return unsupported(o)
     const key = label(bytes, data.uuid)
     const thread = label(bytes, data.sessionId)
     if (!key || !thread || (this.thread && this.thread !== thread)) return invalid(o)
+    if (this.metadataThread && this.metadataThread !== thread) return invalid(o)
     this.thread = thread
     o.profile = this.profile = 'claude-project'
     r.key = key

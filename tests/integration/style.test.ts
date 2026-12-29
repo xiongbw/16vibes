@@ -94,3 +94,21 @@ test('style checks coverage and agreement independently in both directions', () 
     assert.equal(score(0,0,0),'????')
   }
 })
+
+test('Claude queue and last-prompt metadata never vote or disqualify valid dialogue', t => {
+  const queue = {type:'queue-operation',operation:'enqueue',sessionId:thread,timestamp:at,content:marker}
+  const last = {type:'last-prompt',sessionId:thread,lastPrompt:marker}
+  const dialogue = [project(1,'abcdefghijklmnop'),project(2,'ab'),project(3,'cd'),project(4,'ef')]
+  const rows = [queue,{...queue,operation:'dequeue'},...dialogue,last,last]
+  const files = [201,202,203].map(n => fixture(t,'claude-project',lines(rows).replaceAll(thread,id(n)),id(n)+'.jsonl'))
+  const report = styleReport(files,run)
+  assert.equal(report.code,'SFED')
+  assert.equal(report.sessions,3)
+  assert.ok(!JSON.stringify(report).includes(marker))
+  assert.equal(styleReport(files,{...run,from:'2026-02-01'}).sources.claude.empty,3)
+  for (const bad of [{...queue,sessionId:id(22)}, {...queue,operation:'future'}, {...last,message:{}},
+    {...last,lastPrompt:1}, {...queue,content:[]}, {...last,uuid:id(33)}]) {
+    const f = fixture(t,'claude-project',lines([bad,...dialogue]))
+    assert.equal(styleReport([f],run).sources.claude.withheld,1)
+  }
+})
