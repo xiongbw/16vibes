@@ -36,6 +36,10 @@ for (const lang of ['en','zh-CN'] as const) {
       assert.ok(!html.includes(marker) && !html.includes(w.save))
       assert.doesNotMatch(html,/undefined|NaN|data-copy|download/)
     }
+    for (const quietReason of ['withheld','noInputs','noMatch'] as const) {
+      const html = render({status:'highlights',state:'partial',gap:'both',cards:[],more:[],quietReason})
+      assert.ok(html.includes(t.both) && html.includes(t[quietReason]) && !html.includes(t.none))
+    }
     for (const state of ['empty','incomplete','limit','partial','complete'] as const) {
       const html = render({status:'highlights',state,cards:[],more:[]})
       assert.equal(html.includes(t.quiet),state === 'complete')

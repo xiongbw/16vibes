@@ -12,6 +12,9 @@ export const reelWords = {
     records:'Some records could not be used.', history:'Some session histories could not be verified.',
     both:'Some records and their history could not be verified.',
     partial:'Only independent sessions are shown.', none:'No highlights are available from the remaining sessions.',
+    withheld:'No independent session passed the checks. Changing dates alone won’t fix this.',
+    noInputs:'The verified sessions have no usable inputs in this date range.',
+    noMatch:'The verified sessions contain inputs, but no single session matched a highlight pattern. Cross-day highlights require a complete check.',
     incomplete:'The files could not be verified. Select them again.',
     limit:'Reading limit reached. Try fewer or smaller files.'
   },
@@ -23,6 +26,9 @@ export const reelWords = {
     quiet:'这一段，留白。', quietNote:'这几段对话里，没找到特别的节奏。',
     records:'部分记录无法使用。', history:'部分会话关系无法核实。', both:'部分记录和会话关系无法核实。',
     partial:'以下花絮仅来自其他独立会话。', none:'其余会话中没有可展示的花絮。',
+    withheld:'没有可独立核实的会话。仅调整日期无法解决这个问题。',
+    noInputs:'通过核验的会话在所选时段内没有可用输入。',
+    noMatch:'通过核验的会话中有输入，但没匹配到单会话花絮。跨日花絮需要完整核验，本次已跳过。',
     incomplete:'文件未能通过核验，请重新选择。', limit:'达到读取上限，请减少文件数量或选择更小的文件。'
   }
 }

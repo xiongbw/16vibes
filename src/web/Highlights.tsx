@@ -53,7 +53,7 @@ export function Highlights({ data, lang, edit }: {
     <div className="eyebrow">{t.label}</div>
     <h1>{t.title}</h1>
     {state === 'partial' && <p className="notice" role="status">
-      {t[gap ?? 'history']} {cards.length ? t.partial : t.none}
+      {t[gap ?? 'history']} {cards.length ? t.partial : t[data.quietReason ?? 'none']}
     </p>}
     {state === 'empty' && <p role="status">{t.empty}</p>}
     {(state === 'limit' || state === 'incomplete') && <p role="alert">{t[state]}</p>}

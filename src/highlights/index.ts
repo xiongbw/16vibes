@@ -10,6 +10,7 @@ export type HighlightsReport = {
   state: 'complete' | 'partial' | 'empty' | 'incomplete' | 'limit'
   cards: Highlight[]
   more: Card[]
+  quietReason?: 'withheld' | 'noInputs' | 'noMatch'
   gap?: 'records' | 'history' | 'both'
 }
 
@@ -19,11 +20,12 @@ export function highlights(selection: readonly Input[], run: Run, progress?: (p:
   let multipleVersions = false
   const members = new Map<number, number | undefined>()
   const scenes = new Map<number, Scene>()
-  let current = detector(), file = 0, hasInput = false
+  const inputs = new Set<number>()
+  let current = detector(), file = 0
   const batch = scanHighlights(selection, run, {
     record(o, length) {
       if (file !== o.file) { file = o.file; current = detector() }
-      if (o.disposition === 'candidate' && o.clock.day) hasInput = true
+      if (o.disposition === 'candidate' && o.clock.day) inputs.add(o.file)
       current.record(o,length)
       daily.record(o)
     },
@@ -53,21 +55,32 @@ export function highlights(selection: readonly Input[], run: Run, progress?: (p:
     const bad = !!(rows.invalid || rows.unsupported)
     const conflict = !!(reasons.unresolved_version || reasons.ambiguous_history ||
       reasons.identity_conflict || reasons.order_uncertain)
-    const missing = !group && !f.reasons.includes('empty_file')
+    // A title/tag-only Claude file cannot contain a competing dialogue copy.
+    const metadataOnly = f.source === 'claude' && rows.excluded > 0 &&
+      reasons.metadata === rows.excluded && !bad && !rows.candidate && !rows.context && !rows.duplicate
+    const missing = !group && !metadataOnly && !f.reasons.includes('empty_file')
     records ||= bad
     history ||= conflict || missing
     if (missing) unknown.add(f.source)
     if (group && (bad || conflict)) excluded.add(group)
   }
+  let verifiedHistory = false, hasInput = false
   const pool = new Map<number,Scene>()
   for (const f of batch.files) {
     const group = members.get(f.file), scene = scenes.get(f.file)
-    if (group && scene && !unknown.has(f.source) && !excluded.has(group))
-      pool.set(group,prefer(pool.get(group),scene))
+    if (!group || unknown.has(f.source) || excluded.has(group)) continue
+    verifiedHistory = true
+    hasInput ||= inputs.has(f.file)
+    if (scene) pool.set(group,prefer(pool.get(group),scene))
   }
   const result = shortlist([...pool.values()],records || history)
-  if (records || history) return { status, state:'partial', ...result,
-    gap:records ? history ? 'both' : 'records' : 'history' }
+  if (records || history) {
+    const report: HighlightsReport = { status, state:'partial', ...result,
+      gap:records ? history ? 'both' : 'records' : 'history' }
+    if (!result.cards.length)
+      report.quietReason = !verifiedHistory ? 'withheld' : hasInput ? 'noMatch' : 'noInputs'
+    return report
+  }
   // Provisional totals cannot be disentangled across versions or partial runs.
   if (!result.cards.length && !multipleVersions) {
     const card = daily.latest()

@@ -242,3 +242,23 @@ test('daily pairs require same-file physical adjacency and one local date in bot
     assert.deepEqual(highlights([...pair,session(12,'input'),session(12,'reply')],run).cards,[])
   }
 })
+
+test('excluded Claude metadata alone cannot suppress independent highlights', t => {
+  const make = (rows: unknown[]) => fixture(t,'claude-project',lines(rows,true))
+  const a = make(streak)
+  const tags = [{type:'custom-title'}, {type:'tag'}, {type:'agent_metadata'}]
+  const metadata = make(tags)
+  const expected = highlights([a],run)
+  assert.equal(expected.cards.length,1)
+  for (const files of [[a,metadata],[metadata,a]]) assert.deepEqual(highlights(files,run),expected)
+  for (const tail of ['{',{type:'unknown'}]) {
+    const broken = make([...tags,tail])
+    const result = highlights([a,broken],run)
+    assert.equal(result.state,'partial')
+    assert.deepEqual(result.cards,[])
+    assert.equal(result.quietReason,'withheld')
+    const single = fixture(t,'legacy',lines([header('legacy'),legacy(marker)]))
+    assert.equal(highlights([a,broken,single],run).quietReason,'noMatch')
+    assert.equal(highlights([single,broken,a],{...run,from:'2026-02-01'}).quietReason,'noInputs')
+  }
+})
