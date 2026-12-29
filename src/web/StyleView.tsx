@@ -28,6 +28,7 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
       label:pole === x ? a : pole === y ? b : t.unknown }
   })
   const known = cards.filter(c => c.tag)
+  const tags = name ? known : known.slice(1)
   const tip = code.includes('T') ? copy.tools : code.includes('B') ? copy.back :
     code.includes('F') ? copy.front : code.includes('L') ? copy.long :
     code.includes('S') ? copy.short : code.includes('D') ? copy.dialogue : undefined
@@ -40,28 +41,26 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
           <h1>{!!sessions && <span>{code}<br/></span>}{name ?? (sessions ? known[0]?.tag ?? copy.partial : t.empty)}</h1>
           {!!sessions && <p className="style-line">{name ? styleLines[key][language] :
             single ? copy.one : known[0] ? copy.support(known[0].votes,sessions)+' · '+known[0].detail : copy.noTrend(sessions,cards[0]!.left,cards[0]!.right)}</p>}
-          {!!known.length && <div className="tags">{known.map(c =>
+          {!!tags.length && <div className="tags">{tags.map(c =>
             <span className={'color'+c.i} key={c.pole}>{c.tag}</span>)}</div>}
           <small>{t.sessions} · {sessions}
             {clients.map(k => <span key={k}>　{labels[k]} · {sources[k].contributing}</span>)}
           </small>
-          {clients.map(k => {
-            const c = sources[k]
-            if (!c.outside && !c.subagent) return null
-            return <p key={k}><small><strong>{labels[k]}</strong>
-              {!!c.outside && <><br/>{t.outside} · {c.outside}</>}
-              {!!c.subagent && <><br/>{t.subagent} · {c.subagent}</>}
-            </small></p>
-          })}
-          <details>
+          <details key={sessions ? 'result' : 'empty'} open={!sessions}>
             <summary>{t.details}{!!withheld && <> · {t.withheld} {withheld}</>}</summary>
             {clients.map(k => {
               const c = sources[k]
               return <p key={k}><strong>{labels[k]}</strong> · {t.selected} {c.selected}<br/>
-                {t.sessions} {c.contributing} · {t.withheld} {c.withheld} · {t.emptyFile} {c.empty} · {t.duplicate} {c.duplicate}
-                {!!c.single && <><br/>{t.single} · {c.single}</>}</p>
+                {t.sessions} {c.contributing}
+                {!!c.single && <> · {t.single} {c.single}</>}
+                {!!c.withheld && <><br/>{t.withheld} {c.withheld}</>}
+                {!!c.duplicate && <><br/>{t.duplicate} {c.duplicate}</>}
+                {!!c.empty && <><br/>{t.emptyFile} {c.empty}</>}
+                {!!c.outside && <small>{t.outside} · {c.outside}</small>}
+                {!!c.subagent && <small>{t.subagent} · {c.subagent}</small>}
+              </p>
             })}
-            <small>{t.note}</small>
+            {!!withheld && <small>{t.note}</small>}
           </details>
           <small>{t.caveat}</small>
         </>}
@@ -75,12 +74,15 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
           <div className="eyebrow">{title}</div>
           <h3>{pole} · {label}</h3>
           {detail ? <><strong>{copy.support(votes,sessions)}</strong><p>{detail}</p></> : <p className="notice">{reason}</p>}
-          <div className="style-votes" aria-hidden="true">
-            <i style={{flex:left}}/><i style={{flex:right}}/><i style={{flex:sessions-left-right}}/>
-          </div>
-          <div className="split" aria-label={t.votes}><span>{a} · {left}</span><span>{b} · {right}</span>
-            <span>{t.unknown} · {sessions-left-right}</span></div>
-          <details><summary>{copy.evidence}</summary><small>{rule}</small></details>
+          <details>
+            <summary>{copy.evidence}</summary>
+            <div className="style-votes" aria-hidden="true">
+              <i style={{flex:left}}/><i style={{flex:right}}/><i style={{flex:sessions-left-right}}/>
+            </div>
+            <div className="split" aria-label={t.votes}><span>{a} · {left}</span><span>{b} · {right}</span>
+              <span>{t.unknown} · {sessions-left-right}</span></div>
+            <small>{rule}</small>
+          </details>
         </article>
       )}</div>
       {tip && <aside className="style-tip"><strong>{copy.tip}</strong><p>{tip}</p></aside>}

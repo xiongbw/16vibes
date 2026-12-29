@@ -100,3 +100,27 @@ test('the browser gallery comes from both adapters and covers full and partial s
     assert.ok(!html.includes('<button'))
   }
 })
+
+test('partial reports keep the headline unique and votes inside closed evidence panels', () => {
+  const votes = Array.from({length:3},()=>({source:'codex',code:'S???'}))
+  const data = {status:'style' as const,blocked:false,sources:sources(3),sessions:3,...aggregateStyle(votes)}
+  for (const lang of ['zh-CN','en'] as const) {
+    const html = renderToStaticMarkup(createElement(StyleView,{data,lang,edit:()=>{}}))
+    assert.equal(html.split(lang === 'en' ? 'Short chapters' : '短篇开场').length,2)
+    assert.equal(html.match(/<details><summary>[^<]+<\/summary><div class="style-votes"/g)?.length,4)
+    assert.ok(!html.includes('<details open'))
+  }
+})
+
+test('file subsets are grouped under empty files and expanded when no sessions contribute', () => {
+  for (const n of [0,1]) {
+    const counts = sources(n)
+    Object.assign(counts.claude,{selected:3,empty:3,outside:1,subagent:2})
+    const votes = n ? [{source:'codex',code:'S???'}] : []
+    const data = {status:'style' as const,blocked:false,sources:counts,sessions:n,...aggregateStyle(votes)}
+    const html = renderToStaticMarkup(createElement(StyleView,{data,lang:'zh-CN',edit:()=>{}}))
+    assert.equal(html.includes('<details open'),!n)
+    assert.match(html,/时段内无合格输入 3<small>其中，时段外有候选输入的文件 · 1<\/small><small>其中，仅包含子代理记录的文件 · 2/)
+    assert.ok(!html.includes('重复选择 0'))
+  }
+})

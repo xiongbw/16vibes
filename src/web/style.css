@@ -243,7 +243,8 @@ input[type=checkbox]{margin-right:10px;width:18px;height:18px;accent-color:var(-
 .style-report article p{margin:6px 0 22px}
 .style-report .reveal button{margin-top:18px}
 .style-report details small{margin-top:8px}
-.style-votes{display:flex;height:12px;border-radius:8px;overflow:hidden;background:#eae5dc;margin:auto 0 10px}
+.style-report article details{margin-top:auto}
+.style-votes{display:flex;height:12px;border-radius:8px;overflow:hidden;background:#eae5dc;margin:14px 0 10px}
 .style-votes i:first-child{background:var(--deep)}
 .style-votes i:nth-child(2){background:var(--tint)}
 .style-tip{margin-top:24px;padding:18px 24px;background:#efe8fc;border-radius:18px}
