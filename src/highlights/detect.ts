@@ -59,10 +59,13 @@ function intervals(offer: Offer) {
       active = true
       count = 0
       reply = ''
+    } else if (k === 'A' && active && !pending.size && !boundary &&
+        (!reply || o.source === 'codex') && (ref === undefined || ref === turn)) {
+      // Adjacent Codex replies need not be identical. Neither advances the input interval.
+      reply = o.clock.day!
     } else if (!active || reply) reset()
     else if (k === 'C' && count + pending.size < 256) pending.add(o.row)
     else if (k === 'R' && call && pending.delete(call)) count++
-    else if (k === 'A' && !pending.size) reply = o.clock.day!
     else reset()
   }
   function metadata(linked: boolean, ref?: number) {
@@ -76,6 +79,16 @@ function turnRef(o: Observation) {
   const [link] = o.links
   if (o.links.length === 1 && link?.kind === 'turn' && link.state === 'confirmed' &&
       link.target?.file === o.file) return link.target.row
+}
+
+// The call link identifies a row, not a particular call within it.
+function annotatedCall(o: Observation) {
+  return o.source === 'claude' && o.disposition === 'context' &&
+    o.reasons.every(r => r === 'date_unresolved' || r === 'write_fallback') &&
+    o.links.every(l => l.kind === 'parent' && l.state === 'confirmed') &&
+    o.fragments.length > 1 && o.fragments.every(f => !f.questions && !f.reasons.length &&
+      (f.kind === 'assistant' || f.kind === 'call')) &&
+    o.fragments.filter(f => f.kind === 'call').length === 1
 }
 
 export function detector() {
@@ -101,6 +114,10 @@ export function detector() {
     const call = !others.length && link?.target?.file === o.file ? link.target.row : undefined
     if (!day) return clear()
     if (!k) {
+      if (annotatedCall(o)) {
+        clearAdjacent()
+        return tools.step(o,'C')
+      }
       if (o.source === 'codex' && o.channel !== 'automated' && o.disposition === 'context' &&
           !o.fragments.length && !o.codexStart && o.reasons.length === 1 && o.reasons[0] === 'metadata') {
         clearAdjacent()

@@ -107,3 +107,50 @@ test('Codex accounting preserves interval totals but not adjacency or disputed t
     assert.deepEqual(highlights([fixture(t,format,lines(spaced))],run).cards,[])
   }
 })
+
+test('Claude text beside a single call contributes only to interval totals', t => {
+  function cards(extra: object[] = [], mixedResult = false, counts = [0,5,0]) {
+    const data = beats(counts)
+    for (const { message } of data) {
+      if (!Array.isArray(message.content)) continue
+      if (message.role === 'assistant') message.content.unshift({type:'text',text:marker},...extra)
+      else if (mixedResult) message.content.push({type:'text',text:marker})
+    }
+    return highlights([fixture(t,'claude-project',lines(data))],run).cards
+  }
+  assert.deepEqual(cards(),[{ kind:'peak', counts:[0,5,0] }])
+  assert.deepEqual(cards([],false,[5]),[])
+  assert.deepEqual(cards([],true),[])
+  assert.deepEqual(cards([{type:'image'}]),[])
+  assert.deepEqual(cards([{type:'tool_use',id:'second',name:'Read',input:{}}]),[])
+})
+
+test('Codex tool totals count input intervals independent of trailing assistant views', t => {
+  for (const format of ['legacy','paginated'] as const) {
+    const cards = (mode: 'same' | 'different' | 'otherTurn' | 'unlinked' | 'duplicateResult') => {
+      const data: unknown[] = [header(format)]
+      for (const n of [0,5,0,-1]) {
+        const turn = data.length
+        data.push(format === 'legacy' ? legacy(marker,turn) : page([block(marker)],turn))
+        if (n < 0) break
+        if (mode === 'unlinked') data.push(view(marker,data.length))
+        for (let i = 0; i < n; i++) {
+          const call_id = id(100+i)
+          const add = (type: string) => data.push({ type:'response_item', timestamp:at,
+            ordinal:data.length, payload:{type,call_id} })
+          add('function_call')
+          add('function_call_output')
+          if (mode === 'duplicateResult') add('function_call_output')
+        }
+        data.push(view(marker,data.length,'assistant'))
+        data.push(event({type:'agent_message',message:mode === 'different' ? 'other' : marker,
+          turn_id:mode === 'otherTurn' ? id(900) : undefined},data.length))
+      }
+      return highlights([fixture(t,format,lines(data))],run).cards
+    }
+    for (const mode of ['same','different'] as const)
+      assert.deepEqual(cards(mode),[{ kind:'peak', counts:[0,5,0] }])
+    for (const mode of ['otherTurn','unlinked','duplicateResult'] as const)
+      assert.ok(!cards(mode).some(c => 'counts' in c))
+  }
+})

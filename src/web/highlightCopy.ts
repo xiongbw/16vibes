@@ -48,17 +48,22 @@ function dialogueCopy(kind: LengthKind, en: boolean){
 
 function caption([a,b,c]: [number,number,number], en: boolean){
  const high=b>a
- if(!high&&!b)return en?['Still tying its shoes','Reply one ran '+a+' laps.','Reply two bent down to tie its shoes.','By the time it looked up, reply three had run '+c+' laps.','In file order, the middle reply has no tool round trips before it. Each dot is a matched call and return. Three consecutive intervals between input records, one AI text reply each.']:['第二条还在系鞋带','第一条回复，跑了 '+a+' 趟。','第二条，刚蹲下系鞋带。','一抬头，第三条已经跑了 '+c+' 趟。','每个圆点代表一对工具调用和返回。按文件顺序，连续三个输入间隔各有一条 AI 文字回复，第二条前面没有工具往返。']
- if(en)return [high?'Who booked the entire orchestra?':(b?'A quieter middle':'The solo in the middle'),
-  high?(a===0?'The first reply went a cappella.':'The first reply brought a small band.'):'The first reply brought the band.',
-  high?'The second brought the whole orchestra.':b?'The second pared it down.':'The second went a cappella.',
+ const why=en
+  ? 'Each dot is a matched tool call and return. Each line covers the gap between two input records, even if several AI messages appear in it.'
+  : '连续三段，每段取相邻两条输入之间的记录。一个圆点代表一次配对的工具往返，AI 多说几句也只算一段。'
+ if(!high&&!b)return en
+  ? ['Still tying its shoes','The first leg took '+a+' laps.','The second runner bent down to tie a shoe.','By the time they looked up, the third had run '+c+' laps.',why]
+  : ['第二棒还在系鞋带','第一棒，跑了 '+a+' 趟。','第二棒，刚蹲下系鞋带。','一抬头，第三棒已经跑了 '+c+' 趟。',why]
+ if(en)return [high?'Who booked the entire orchestra?':'A quieter middle',
+  high?(a===0?'The first act went a cappella.':'The first act brought a small band.'):'The first act brought the band.',
+  high?'The second brought the whole orchestra.':'The second pared it down.',
   high?(c===0?'The third went a cappella.':c===1?'The third brought a triangle.':'Back to a small band for the third.'):'And the band came right back.',
-  'Each dot is one matched tool call and return before an AI text reply. Three consecutive intervals between input records, in file order.']
- return [high?'第二条请了整支交响乐团':(b?'中间那位，轻一点':'中间那位，清唱'),
-  high?(a===0?'第一条回复，清唱。':'第一条回复，带了个小乐队。'):'第一条回复，乐队伴奏。',
-  high?'第二条，交响乐团全员到齐。':b?'第二条，只留了几件乐器。':'第二条，清唱。',
-  high?(c===0?'第三条，清唱。':c===1?'第三条，留了个敲三角铁的。':'第三条，又换回了小乐队。'):'第三条，乐队又回来了。',
-  '每个圆点代表一对工具调用和返回。按文件顺序，连续三个输入间隔各有一条 AI 文字回复，圆点只数回复前的配对。']
+  why]
+ return [high?'第二幕请了整支交响乐团':'中间那段，轻一点',
+  high?(a===0?'第一幕，清唱。':'第一幕，带了个小乐队。'):'第一幕，乐队伴奏。',
+  high?'第二幕，交响乐团全员到齐。':'第二幕，只留了几件乐器。',
+  high?(c===0?'第三幕，清唱。':c===1?'第三幕，留了个敲三角铁的。':'第三幕，又换回了小乐队。'):'第三幕，乐队又回来了。',
+  why]
 }
 
 function rhythm(r: Extract<Card,{trace:string}>, en: boolean) {
@@ -80,13 +85,13 @@ function reprise(en: boolean, {pattern:p,peak}: Extract<Card,{pattern:number[]}>
  'First roll call. '+p.join(', ')+'. All present.',
  'Next shift, '+first+' was out. '+peak+' showed up to cover. '+rest.join(', ')+' didn’t budge.',
  'When '+first+' got back, it had one question. “Do I usually take up THAT much room?”',
- 'Each number counts paired tool calls and returns before one AI reply. Read across, then down. Across these '+p.length*3+' replies, only the first spot in the middle row changed.',
+ 'Each number counts paired tool calls and returns between adjacent inputs. Read across, then down. Across these '+p.length*3+' intervals, only the first spot in the middle row changed.',
  ]:[
  zero?'零就请了一次假':first+' 号的替班',
  '第一排报数。'+p.join('、')+'。全员到齐。',
  '第二排，'+first+' 号请假。来了 '+peak+' 个顶班的。'+rest.join('、')+' 原地没动。',
  '第三排，'+first+' 号回来了。\n“我平时占这么大地方？”',
- '从左到右、从上到下，每格是一次 AI 回复前，能配对的工具调用与返回的组数。连续 '+p.length*3+' 次回复，只有第二排开头换了数字。',
+ '从左到右、从上到下，每格是相邻两条输入之间配对的工具往返次数。连续 '+p.length*3+' 段，只有第二排开头换了数字。',
  ]
 }
 
