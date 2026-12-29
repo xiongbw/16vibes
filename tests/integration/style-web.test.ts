@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Session } from '../../src/local/session.js'
 import { aggregateStyle } from '../../src/scoring/style.js'
 import { StyleView } from '../../src/web/StyleView.js'
-import { styleNames } from '../../src/web/styleCopy.js'
+import { styleLines, styleNames } from '../../src/web/styleCopy.js'
 import { fixture, header, legacy, lines, marker, run } from '../fixtures/sessions.js'
 
 function sources(n: number) {
@@ -53,6 +53,9 @@ test('both languages show a character only for a fully supported style', () => {
         assert.equal(html.includes(name[lang==='en'?0:1]),votes.length===3)
         assert.equal(html.includes('data-role='),votes.length===3)
         assert.ok(html.includes(data.code))
+        const line = styleLines[code as keyof typeof styleLines][lang==='en'?0:1]
+        assert.equal(html.includes(line),votes.length===3)
+        assert.equal(html.includes('style-tip'),votes.length===3)
       }
     }
   }
