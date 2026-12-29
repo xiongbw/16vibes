@@ -282,3 +282,15 @@ Check [paired fixtures](../algorithm/cases.md#paired-source-acceptance) against 
 Preserve ordered fragments, their parent record, original boundaries, origin cues and gaps. Keep tool results, generated material, non-text boundaries and unknown blocks distinct. In a mixed tool-result message, a neighboring text block is a candidate with unresolved authorship until independently attributable. Do not propagate a result's origin to every sibling or promote nested result text. Never recover lost block boundaries by guessing from flattened text.
 
 Within one input the extractor may read consecutive text fragments together only when their origin agrees, order and continuity are reliable and the combined meaning is complete. Keep original references. Do not bridge images, tool results, unknown blocks or gaps. Assess independently meaningful instructions on either side under the [attribution rules](../algorithm/scoring.md#ordinary-input-and-mixed-origin).
+
+## Collaboration highlights
+
+The local browser offers an experimental **Collaboration highlights** path. Reuse file and date selection with a distinct **Generate highlights** action. Bind a one-use grant to the reviewed scope and purpose. Reject mismatches and replay. Leave developer coverage, CLI analysis and fictional profiles separate. Do not export highlights.
+
+The [detector](../../src/highlights/detect.ts) operates in file order after grouped history resolution and date filtering. Require continuous row and ordinal positions and confirmed Claude parent links. Break at unresolved links, mixed fragments, known automation and excluded records. A projected rhythm may skip clean Codex turn metadata. Serial pairs and lengths require physical adjacency. Tool counts require matched returns and imply no success. Input records can be automated. The stories describe patterns only and supply no behavior evidence.
+
+For contiguous single-fragment input, assistant reply and input triples, compare nonempty trimmed Unicode code point counts. Skip messages above 4,096 UTF-16 units before trimming. Keep only a contrast category. Never send bodies, individual lengths, dates, identifiers or paths to the result view. See [privacy requirements](privacy.md).
+
+Choose one scene per verified history, preferring structural matches over length, then recent matching days. Rank by motif and strength, diversify families and allow at most one length card per set. A newer motif may replace one of the same family. Show up to three cards and optionally a second disjoint set. No random rotation or stored reading history.
+
+Discard all provisional results on interruption, unverified files or detected appends. Withhold a whole history for invalid or unsupported rows, identity conflicts, uncertain ordering or unresolved versions. If a nonempty file cannot be assigned reliably, withhold that source. Label surviving independent results as partial and omit the second set. Distinguish a clean run without eligible inputs from one without a matching scene.

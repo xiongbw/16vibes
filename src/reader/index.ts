@@ -5,6 +5,7 @@ import { Claude } from '../adapters/claude/index.js'
 import { Codex } from '../adapters/codex/index.js'
 import { resolve, type History } from '../adapters/history.js'
 import { Row, add, exclude, invalid, ref } from '../adapters/row.js'
+import { dialogueWindows, measure } from './dialogue.js'
 import { calendar, instant } from './calendar.js'
 import { Budget, digest, Extent, Stop } from './extent.js'
 import type { Review } from './review.js'
@@ -143,15 +144,23 @@ function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: num
   }
 }
 
-function deliver(p: Pending, inside: ReturnType<typeof calendar>, hooks: Hooks) {
-  for (const r of p.rows) {
+interface Metrics {
+  record: (o: Observation, length: number | undefined) => void
+  member: (file: number, group: number | undefined) => void
+}
+
+function deliver(p: Pending, inside: ReturnType<typeof calendar>, hooks: Hooks, metrics?: Metrics) {
+  const flags = metrics && dialogueWindows(p.rows, inside)
+  for (const [i,r] of p.rows.entries()) {
+    let length: number | undefined
     const o = r.o
     if (o.disposition === 'candidate' || o.disposition === 'context') {
-      const inWindow = inside(o.clock)
+      const inWindow = flags ? !!flags[i] : inside(o.clock)
       if (o.clock.basis === 'candidate' || o.clock.basis === 'unknown') add(o, 'date_unresolved')
       if (!inWindow && o.clock.instant !== undefined) exclude(o, 'outside_window')
-      if (inWindow && !o.reasons.includes('order_uncertain') && r.bodies.size && (hooks.text || r.ranges.size)) {
+      if (inWindow && !o.reasons.includes('order_uncertain') && r.bodies.size && (hooks.text || r.ranges.size || flags?.[i] === 2)) {
         p.extent!.visit(r.offset, r.length, r.signature, bytes => {
+          if (flags?.[i] === 2) { length = measure(r, bytes); return }
           for (const [n, token] of r.bodies) {
             const body = token.decode(bytes)
             const ranges = r.ranges.get(n)
@@ -167,11 +176,12 @@ function deliver(p: Pending, inside: ReturnType<typeof calendar>, hooks: Hooks) 
       }
     }
     o.reasons.sort()
+    if (metrics) metrics.record(structuredClone(o), length)
     if (hooks.observation) hooks.observation(structuredClone(o))
   }
 }
 
-function finishGroup(group: Pending[], asOf: number, inside: ReturnType<typeof calendar>, hooks: Hooks, coverage: Coverage) {
+function finishGroup(group: Pending[], asOf: number, inside: ReturnType<typeof calendar>, hooks: Hooks, coverage: Coverage, metrics?: Metrics) {
   const verified = group.filter(p => p.result.status === 'verified')
   if (verified.length) {
     hooks.progress?.({ stage: 'resolving' })
@@ -180,7 +190,9 @@ function finishGroup(group: Pending[], asOf: number, inside: ReturnType<typeof c
   }
   for (const p of verified) {
     try {
-      deliver(p, inside, hooks)
+      deliver(p, inside, hooks, metrics)
+      const known = p.thread && (!p.rollout || p.rollout.thread === p.thread)
+      metrics?.member(p.result.file, known ? group[0]!.result.file : undefined)
     } catch (e) {
       if (!(e instanceof Gap)) throw e
       p.result.status = 'rejected'
@@ -213,7 +225,13 @@ export function scanCoverage(selection: readonly Input[], run: Run, hooks: Omit<
   return batch(selection, run, hooks, true)
 }
 
-function batch(selection: readonly Input[], run: Run, hooks: Hooks, grouped: boolean): BatchResult {
+// Internal, provisional measurements for separately authorized highlights only.
+export function scanHighlights(selection: readonly Input[], run: Run, metrics: Metrics,
+  progress?: Hooks['progress']) {
+  return batch(selection, run, { progress }, true, metrics)
+}
+
+function batch(selection: readonly Input[], run: Run, hooks: Hooks, grouped: boolean, metrics?: Metrics): BatchResult {
   const files: Pending[] = []
   const base = { type: 'batch_result' as const, selected: selection.length, files: [] as FileResult[], coverage: empty() }
   let limit: RunLimit | undefined
@@ -279,7 +297,7 @@ function batch(selection: readonly Input[], run: Run, hooks: Hooks, grouped: boo
           read(p, inputs[p.result.file - 1]!, budget, hooks, total)
         }
       }
-      finishGroup(group, asOf, inside, hooks, base.coverage)
+      finishGroup(group, asOf, inside, hooks, base.coverage, metrics)
       budget.releaseGroup()
     }
   } catch (e) {

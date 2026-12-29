@@ -1,0 +1,138 @@
+import type { Observation } from '../contracts/index.js'
+import { follows, role } from '../reader/dialogue.js'
+import { prefer, type Card, type LengthKind, type Scene } from './cards.js'
+
+function contrast(a: number, b: number, c: number): LengthKind | undefined {
+  if (b >= 18 && b >= 3*Math.max(a,c) && b >= 2*(a+c)) return 'middle'
+  if (Math.min(a,c) >= 15 && Math.min(a,c) >= 3*b) return 'bookmark'
+  if (Math.min(a,b) >= 12 && Math.min(a,b) >= 4*c) return 'landing'
+  if (a === b && a >= 10 && 2*c <= a) return 'tie'
+  if (a === c && a >= 5 && b >= 2*a) return 'mirror'
+}
+
+// Three adjacent phrases. Only the first beat of the middle phrase changes.
+function reprise(t: number[]): Card | undefined {
+  for (let n = 2; n <= 5 && 3*n <= t.length; n++) {
+    const a = t.slice(-3*n,-2*n), b = t.slice(-2*n,-n), c = t.slice(-n)
+    if (new Set(a).size < 2 || a.some((x,i) => x !== c[i] || (i && x !== b[i]))) continue
+    if (b[0]! >= Math.max(...a)+4) return { kind:'reprise', pattern:a, peak:b[0]! }
+  }
+}
+
+type Offer = (day: string, card: Card) => void
+
+// Close a tool interval only when the following input confirms its end.
+function intervals(offer: Offer) {
+  const pending = new Set<number>()
+  const beats: number[] = []
+  let turn: number | undefined, start: number | undefined, reply = ''
+  let active = false, boundary = false, count = 0
+  function reset() {
+    pending.clear()
+    beats.length = count = 0
+    turn = start = undefined
+    active = boundary = false
+    reply = ''
+  }
+  function close() {
+    beats.push(count)
+    if (beats.length > 15) beats.shift()
+    const hit = reprise(beats)
+    if (hit) offer(reply, hit)
+    const [a,b,c] = beats.slice(-3)
+    if (a === undefined || b === undefined || c === undefined) return
+    if (b >= Math.max(a,c)+4 || b <= Math.min(a,c)-4)
+      offer(reply, { kind:b > a ? 'peak' : 'dip', counts:[a,b,c] })
+  }
+  function step(o: Observation, k: ReturnType<typeof role>, ref?: number, call?: number) {
+    if (!k && reply && ref !== undefined) {
+      if (!boundary && !o.codexStart && ref === turn) { boundary = true; return }
+      if (boundary && !start && o.codexStart && ref === o.row) { start = ref; return }
+      return reset()
+    }
+    if (k === 'U') {
+      if (reply && (!boundary || (start && start === ref))) close()
+      else reset()
+      turn = ref
+      start = undefined
+      boundary = false
+      active = true
+      count = 0
+      reply = ''
+    } else if (!active || reply) reset()
+    else if (k === 'C' && count + pending.size < 256) pending.add(o.row)
+    else if (k === 'R' && call && pending.delete(call)) count++
+    else if (k === 'A' && !pending.size) reply = o.clock.day!
+    else reset()
+  }
+  return { step, reset }
+}
+
+function turnRef(o: Observation) {
+  const [link] = o.links
+  if (o.links.length === 1 && link?.kind === 'turn' && link.state === 'confirmed' &&
+      link.target?.file === o.file) return link.target.row
+}
+
+export function detector() {
+  let previous: Observation | undefined, best: Scene | undefined
+  const offer: Offer = (day, card) => { best = prefer(best, { day, card }) }
+  const tools = intervals(offer)
+  let trace = '', pairs = 0, pending: number | undefined
+  const rows: number[] = [], lengths: number[] = []
+  function clear() {
+    trace = ''
+    rows.length = lengths.length = pairs = 0
+    pending = undefined
+    tools.reset()
+  }
+  function record(o: Observation, length?: number) {
+    if (!follows(o,previous)) clear()
+    previous = o
+    const k = role(o), day = o.clock.day, ref = turnRef(o)
+    const [link,...others] = o.links.filter(l => l.kind === 'call')
+    const call = !others.length && link?.target?.file === o.file ? link.target.row : undefined
+    if (!day) return clear()
+    if (!k) {
+      // Only the rhythm trace can skip clean turn metadata. Never join length
+      // or serial call windows over it. Tool intervals require a matched boundary.
+      if (o.source !== 'codex' || o.channel === 'automated' || o.disposition !== 'context' ||
+          o.fragments.length || o.reasons.length || ref === undefined || o.codexStart?.lineage ||
+          (o.codexStart && !['missing','unset'].includes(o.codexStart.signal))) return clear()
+      lengths.length = pairs = 0
+      pending = undefined
+      return tools.step(o,k,ref)
+    }
+    tools.step(o,k,ref,call)
+    trace = (trace+k).slice(-16)
+    rows.push(o.row)
+    if (rows.length > 16) rows.shift()
+    const cut = trace.match(/UCU{1,6}R$/)?.[0]
+    if (cut && call && call === rows.at(1-cut.length)) offer(day,{ kind:'cut', trace:cut })
+    const run = trace.match(/U{3,12}A$/)?.[0]
+    if (run) offer(day,{ kind:'run', trace:run })
+    const rally = trace.match(/(?:UA){4,8}$/)?.[0]
+    if (rally) offer(day,{ kind:'rally', trace:rally })
+
+    if (k === 'C') {
+      if (pending) pairs = 0
+      pending = o.row
+    } else if (k === 'R' && pending && call === pending) {
+      pairs++
+      pending = undefined
+    } else {
+      if (k === 'A' && !pending && pairs >= 4) offer(day,{ kind:'burst', count:pairs })
+      pending = undefined
+      pairs = 0
+    }
+
+    if (!length) { lengths.length = 0; return }
+    lengths.push(length)
+    if (lengths.length > 3) lengths.shift()
+    if (lengths.length === 3 && trace.endsWith('UAU')) {
+      const kind = contrast(lengths[0]!,lengths[1]!,lengths[2]!)
+      if (kind) offer(day,{ kind })
+    }
+  }
+  return { record, result: () => best }
+}

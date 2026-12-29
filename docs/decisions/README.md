@@ -419,3 +419,7 @@ Expose [start counts](../architecture/adapters.md#codex-start-diagnostics) in de
 ## 0104 · Accepted · Simplify manual selection and check labels
 
 Open the picker directly from either file or folder selection. Group the optional subfolder checkbox with the folder button and default it to off. Keep the count in the [selection summary](../architecture/overview.md#analysis-scope-and-consent) and use a fixed **Start check** label. One-run consent and limits remain unchanged.
+
+## 0105 · Accepted · Separate experimental collaboration highlights
+
+Offer [collaboration highlights](../architecture/overview.md#collaboration-highlights) alongside the fictional demo. Require separate one-run consent for sequence and message-length analysis. A pattern can be interesting even when its author is unknown. Keep file checks in developer tools, personal scoring closed and highlights out of exports. No model, account, background collection or additional client setup.
