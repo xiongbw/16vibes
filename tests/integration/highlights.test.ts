@@ -191,3 +191,54 @@ test('reverse order needs every unique return in reverse before an adjacent repl
   for (const order of [[3,2,2],[3,2,1,1],[3,1,2],[4,2,1]])
     assert.deepEqual(cards(3,order),[])
 })
+
+test('three consecutive recorded dates can fill a quiet reel, never replace a single-history scene', t => {
+  let key = 500
+  const day = (n: number, rows = [input(1),reply(2)]) => fixture(t,'claude-project',
+    lines(rows).replaceAll(thread,id(key++)).replaceAll('2026-01-10','2026-01-'+n))
+  const first = day(10), second = day(11), third = day(12)
+  const trio = [first,second,third]
+  const expected = {status:'highlights',state:'complete',cards:[{kind:'solo'}],more:[]}
+  assert.deepEqual(highlights([...trio,first],run),expected)
+  assert.deepEqual(highlights(trio.toReversed(),run),expected)
+  assert.deepEqual(highlights([...trio,day(11),day(11)],run).cards,[{kind:'extra',outer:1,middle:3}])
+  assert.deepEqual(highlights([...trio,day(10),day(10),day(12),day(12)],run).cards,[{kind:'interlude',outer:3,middle:1}])
+  const later = [...trio,day(13),day(13),day(14),day(14),day(14)]
+  for (const files of [later,later.toReversed()]) assert.deepEqual(highlights(files,run).cards,[{kind:'stairs'}])
+  const normal = day(13,streak)
+  assert.deepEqual(highlights([...trio,normal],run),highlights([normal],run))
+  assert.deepEqual(highlights(trio,{...run,from:'2026-01-11'}).cards,[])
+  assert.deepEqual(highlights(trio,{...run,through:'2026-01-11'}).cards,[])
+  assert.deepEqual(highlights([first,second,day(13)],run).cards,[])
+  const damaged = fixture(t,'claude-project',lines([input(1),'{']).replaceAll(thread,id(999)))
+  const partial = highlights([...trio,damaged],run)
+  assert.equal(partial.state,'partial')
+  assert.deepEqual(partial.cards,[])
+  const copy = fixture(t,'claude-project',lines([input(1),reply(2)]).replaceAll(thread,id(500)))
+  assert.deepEqual(highlights([...trio,copy],run).cards,[])
+})
+
+test('daily pairs require same-file physical adjacency and one local date in both Codex formats', t => {
+  for (const f of ['legacy','paginated'] as const) {
+    let key = 600
+    const session = (n: number, mode = '') => {
+      const date = '2026-01-'+n
+      const u = f === 'legacy' ? legacy(marker) : page([block(marker)],1)
+      const ms = Date.parse(date+'T11:00Z')
+      if (f === 'paginated') Object.assign(u.payload,{completed_at_ms:ms,started_at_ms:ms-500})
+      const a = view(marker,mode === 'gap' ? 3 : 2,'assistant')
+      if (mode === 'night') a.timestamp = date+'T18:00:00Z'
+      if (mode === 'missing') a.timestamp = ''
+      const rows = [header(f),...mode==='reply'?[]:[u],...mode==='input'?[]:[a]]
+      const tid = id(key++)
+      return fixture(t,f,lines(rows).replaceAll(thread,tid).replaceAll('2026-01-10',date),
+        'rollout-'+date+'T11-00-00-'+tid+'.jsonl')
+    }
+    const pair = [session(10),session(11)]
+    const files = [...pair,session(12,'night')]
+    assert.deepEqual(highlights(files,run).cards,[{kind:'solo'}])
+    assert.deepEqual(highlights(files,{...run,zone:'Asia/Shanghai'}).cards,[])
+    for (const mode of ['gap','missing']) assert.deepEqual(highlights([...pair,session(12,mode)],run).cards,[])
+    assert.deepEqual(highlights([...pair,session(12,'input'),session(12,'reply')],run).cards,[])
+  }
+})

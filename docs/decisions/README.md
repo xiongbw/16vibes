@@ -423,3 +423,7 @@ Open the picker directly from either file or folder selection. Group the optiona
 ## 0105 · Accepted · Separate experimental collaboration highlights
 
 Offer [collaboration highlights](../architecture/overview.md#collaboration-highlights) alongside the fictional demo. Require separate one-run consent for sequence and message-length analysis. A pattern can be interesting even when its author is unknown. Keep file checks in developer tools, personal scoring closed and highlights out of exports. No model, account, background collection or additional client setup.
+
+## 0106 · Accepted · Use recorded dates for quiet selections
+
+When a complete [highlights](../architecture/overview.md#collaboration-highlights) run has no single-history scene, allow one three-day pattern across selected sessions. Count adjacent pairs within each file and date. Never assemble dialogue across files, infer a routine or store activity dates. Withhold this fallback on partial data or multiple versions of a history.

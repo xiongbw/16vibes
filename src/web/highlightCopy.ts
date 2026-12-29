@@ -1,3 +1,5 @@
+import type { Highlight } from '../highlights/index.js'
+import type { DailyCard } from '../highlights/daily.js'
 import type { Card, LengthKind } from '../highlights/cards.js'
 
 export const reelWords = {
@@ -99,7 +101,32 @@ function reprise(en: boolean, {pattern:p,peak}: Extract<Card,{pattern:number[]}>
  ]
 }
 
-export function story(card: Card, en: boolean) {
+function dailyCopy(card: DailyCard, en: boolean) {
+ const why=en
+  ? 'Across three consecutive calendar dates in the selection, each pair is an input immediately followed by AI text in the same file on the same date. Recorded dates may differ from activity dates.'
+  : '按所选记录中连续三个日期统计。同一文件同一天内，一条输入紧接一条 AI 文字回复算一个来回。记录日期可能与实际互动日期不同。'
+ if(card.kind==='solo')return en
+  ? ['The busiest cast member? The credits.','Day one. One input, one AI reply.','Day two. One input, one AI reply.','Day three. The AI finishes its line. Roll credits. Again.',why]
+  : ['片尾曲比正片还忙','第一天，一条输入，AI 接一句。','第二天，一条输入，AI 接一句。','第三天，AI 刚接完那句。片尾曲又响了。',why]
+ if(card.kind==='stairs')return en
+  ? ['Mic check','Day one, one pair. Day two, two pairs.','Day three, three pairs.','“One, two, three. Can you hear me?”',why]
+  : ['原来在试麦','第一天，一个来回。第二天，两个来回。','第三天，三个来回。','“一、二、三。听得见吗？”',why]
+ const {outer:a,middle:b}=card
+ const pairs=(n:number)=>n+(n===1?' pair':' pairs')
+ if(card.kind==='extra')return en
+  ? ['Who put the outtakes back in?','Day one, '+pairs(a)+'. Day two, '+pairs(b)+'.','Day three, back to '+pairs(a)+'.','Day two was still filming during the credits.',why]
+  : ['谁把花絮剪进正片了？','第一天，'+a+' 个来回。第二天，'+b+' 个来回。','第三天，又是 '+a+' 个。','片尾字幕里，第二天还在加戏。',why]
+ return en
+  ? ['One episode per elevator ride','Episode one, '+pairs(a)+'. Episode two, just '+pairs(b)+'.','Episode three, '+pairs(a)+'.','The doors open. Better take the stairs.',why]
+  : ['中间那集，电梯里就能看完','第一集，'+a+' 个来回。第二集，才 '+b+' 个。','第三集，'+a+' 个来回。','电梯门开了。还是走楼梯吧。',why]
+}
+
+export function isDaily(card: Highlight): card is DailyCard {
+ return card.kind==='solo'||card.kind==='stairs'||'outer' in card
+}
+
+export function story(card: Highlight, en: boolean) {
+ if(isDaily(card))return dailyCopy(card,en)
  if ('pattern' in card) return reprise(en,card)
  if ('counts' in card) return caption(card.counts,en)
  if ('trace' in card) return rhythm(card,en)

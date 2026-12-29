@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { Card } from '../highlights/cards.js'
-import type { HighlightsReport } from '../highlights/index.js'
+import type { Highlight, HighlightsReport } from '../highlights/index.js'
 import type { Language } from '../report/copy.js'
-import { reelWords, story } from './highlightCopy.js'
+import { isDaily, reelWords, story } from './highlightCopy.js'
 import { words } from './words.js'
 
-function Illustration({ card, lang }: { card: Card; lang: Language }) {
+function Illustration({ card, lang }: { card: Highlight; lang: Language }) {
   if ('pattern' in card) {
     const p = card.pattern
     return <div className="motif">{[p,[card.peak,...p.slice(1)],p].map((row,i) =>
@@ -17,11 +16,12 @@ function Illustration({ card, lang }: { card: Card; lang: Language }) {
     const beats = 'trace' in card ? [...card.trace] : Array<string>(Math.min(card.count,32)).fill('bar')
     return <div className="beat" aria-hidden="true">{beats.map((k,i) => <i key={i} className={k}/>)}</div>
   }
+  if (isDaily(card)) return null
   const label = reelWords[lang].input
   return <div className={'strip '+card.kind} aria-hidden="true"><div>{label}</div><div>AI</div><div>{label}</div></div>
 }
 
-function Take({ card, lang, number }: { card: Card; lang: Language; number: number }) {
+function Take({ card, lang, number }: { card: Highlight; lang: Language; number: number }) {
   const en = lang === 'en', t = reelWords[lang]
   const [title,...lines] = story(card,en)
   const why = lines.pop()

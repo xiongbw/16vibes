@@ -2,16 +2,21 @@ import type { Run, Source } from '../contracts/index.js'
 import { scanHighlights, type Input, type ScanProgress } from '../reader/index.js'
 import { prefer, shortlist, type Card, type Scene } from './cards.js'
 import { detector } from './detect.js'
+import { dailyPairs, type DailyCard } from './daily.js'
 
+export type Highlight = Card | DailyCard
 export type HighlightsReport = {
   status: 'highlights'
   state: 'complete' | 'partial' | 'empty' | 'incomplete' | 'limit'
-  cards: Card[]
+  cards: Highlight[]
   more: Card[]
   gap?: 'records' | 'history' | 'both'
 }
 
 export function highlights(selection: readonly Input[], run: Run, progress?: (p: ScanProgress) => void): HighlightsReport {
+  const daily = dailyPairs()
+  const groups = new Set<number>()
+  let multipleVersions = false
   const members = new Map<number, number | undefined>()
   const scenes = new Map<number, Scene>()
   let current = detector(), file = 0, hasInput = false
@@ -20,9 +25,14 @@ export function highlights(selection: readonly Input[], run: Run, progress?: (p:
       if (file !== o.file) { file = o.file; current = detector() }
       if (o.disposition === 'candidate' && o.clock.day) hasInput = true
       current.record(o,length)
+      daily.record(o)
     },
     member(id, group) {
       members.set(id,group)
+      if (group) {
+        if (groups.has(group)) multipleVersions = true
+        groups.add(group)
+      }
       const scene = current.result()
       if (file === id && scene) scenes.set(id,scene)
     }
@@ -58,5 +68,10 @@ export function highlights(selection: readonly Input[], run: Run, progress?: (p:
   const result = shortlist([...pool.values()],records || history)
   if (records || history) return { status, state:'partial', ...result,
     gap:records ? history ? 'both' : 'records' : 'history' }
+  // Provisional totals cannot be disentangled across versions or partial runs.
+  if (!result.cards.length && !multipleVersions) {
+    const card = daily.latest()
+    if (card) return { status, state:'complete', cards:[card], more:[] }
+  }
   return { status, state:hasInput || result.cards.length ? 'complete' : 'empty', ...result }
 }

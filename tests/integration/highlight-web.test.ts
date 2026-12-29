@@ -2,15 +2,15 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { Card } from '../../src/highlights/cards.js'
-import type { HighlightsReport } from '../../src/highlights/index.js'
+import type { Highlight, HighlightsReport } from '../../src/highlights/index.js'
 import { Highlights } from '../../src/web/Highlights.js'
 import { Scope } from '../../src/web/Scope.js'
 import { reelWords, story } from '../../src/web/highlightCopy.js'
 import { words } from '../../src/web/words.js'
 import { marker } from '../fixtures/sessions.js'
 
-const examples: Card[] = [
+const examples: Highlight[] = [
+  {kind:'solo'}, {kind:'stairs'}, {kind:'extra',outer:1,middle:3}, {kind:'interlude',outer:50000,middle:1},
   {kind:'balance'}, {kind:'reverse',count:8}, {kind:'middle'}, {kind:'bookmark'}, {kind:'landing'}, {kind:'mirror'}, {kind:'tie'},
   {kind:'cut',trace:'UCUR'}, {kind:'run',trace:'UUUA'}, {kind:'rally',trace:'UAUAUAUA'},
   {kind:'peak',counts:[0,6,1]}, {kind:'dip',counts:[7,0,9]}, {kind:'burst',count:50000},

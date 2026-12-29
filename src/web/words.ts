@@ -8,7 +8,7 @@ const pairs = {
   highlights: ['Collaboration highlights · Experimental','协作花絮 · 实验版'],
   makeHighlights: ['Generate highlights','生成花絮'],
   highlightNote: ['Look for patterns in local conversations. Inputs may be automated. No personality score.', '从本地会话中寻找有趣的片段。输入可能由程序生成，不做人格评分。'],
-  highlightConsent: ['Generate highlights reads the selected files once per authorization on this computer to compare interaction patterns and message lengths. No uploads or changes to your files.', '点击「生成花絮」，仅授权本次在本机读取勾选文件，分析互动节奏和消息长短。不上传，不修改原文件。'],
+  highlightConsent: ['Generate highlights reads the selected files once per authorization on this computer to compare interaction patterns, daily pair counts across sessions and message lengths. No uploads or changes to your files.', '点击「生成花絮」，仅授权本次在本机读取勾选文件，分析互动节奏、跨会话的每日来回次数和消息长短。不上传，不修改原文件。'],
   highlightDates: ['Choose dates','选择日期范围'],
   findingHighlights: ['Finding highlights','寻找花絮'],
   finishingHighlights: ['Putting the reel together','整理花絮'],
