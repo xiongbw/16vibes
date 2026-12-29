@@ -56,3 +56,24 @@ test('opaque searches cannot establish a dialogue-only session', t => {
   const files = [201,202].map(n => fixture(t,'legacy',lines(rows).replaceAll(thread,id(n)),id(n)+'.jsonl'))
   assert.equal(styleReport(files,run).code,'SFE?')
 })
+
+test('style accounts for every selected file by client without changing votes', t => {
+  const a = fixture(t,'legacy',lines([header('legacy'),legacy(marker)]))
+  const b = fixture(t,'claude-project',lines([project(1,marker)]))
+  const files = [a,b,a]
+  const result = styleReport(files,run)
+  assert.deepEqual(result.sources,{
+    claude:{selected:1,contributing:1,duplicate:0,empty:0,withheld:0},
+    codex:{selected:2,contributing:1,duplicate:1,empty:0,withheld:0}
+  })
+  assert.equal(result.code,'S???')
+  const outside = styleReport(files,{...run,from:'2026-02-01'})
+  assert.equal(outside.sources.claude.empty,1)
+  assert.equal(outside.sources.codex.empty,1)
+  assert.equal(outside.sessions,0)
+  const damaged = fixture(t,'legacy',lines([header('legacy'),legacy(marker)])+'{')
+  const partial = styleReport([b,damaged],run)
+  assert.equal(partial.sources.codex.withheld,1)
+  assert.equal(partial.sources.claude.contributing,1)
+  assert.equal(styleReport(files,{...run,limits:{readBytes:1}}).sources.codex.selected,0)
+})

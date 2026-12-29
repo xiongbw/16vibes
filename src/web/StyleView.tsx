@@ -7,7 +7,11 @@ import { words } from './words.js'
 
 export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Language; edit: () => void }) {
   const t = styleText[lang]
-  const { code, sessions, skipped, blocked } = data
+  const { code, sessions, sources, blocked } = data
+  const clients = (['claude','codex'] as const).filter(key => sources[key].selected)
+  const labels = { claude:'Claude Code', codex:'Codex' }
+  const withheld = sources.claude.withheld + sources.codex.withheld
+  const needed = Math.max(2,Math.floor(sessions/2)+1)
   const name = styleNames[code as keyof typeof styleNames]?.[lang === 'en' ? 0 : 1]
   const portrait = roles[Object.keys(styleNames).indexOf(code)]
   return <main id="report">
@@ -16,8 +20,24 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
         <div className="eyebrow">{t.title}</div>
         {blocked ? <p role="alert">{t.blocked}</p> : <>
           <h1>{!!sessions && <span>{code}<br/></span>}{name ?? (sessions ? t.open : t.empty)}</h1>
-          <div className="tags"><span>{t.sessions} · {sessions}</span><span>{t.skipped} · {skipped}</span></div>
-          {!!skipped && <p className="notice">{t.note}</p>}
+          {!!sessions && data.axes.map(({pole,left,right,conflict},i) => {
+            if (pole !== '?') return null
+            const [title,a,b] = styleAxes[lang][i]!
+            return <p key={title}>{title} · {a} {left} / {b} {right} / {t.unknown} {sessions-left-right}
+              <br/>{conflict ? t.conflict : t.required+' · '+needed}</p>
+          })}
+          <div className="tags"><span>{t.sessions} · {sessions}</span>
+            {clients.map(key => <span key={key}>{labels[key]} · {sources[key].contributing}</span>)}
+          </div>
+          <details>
+            <summary>{t.details}{!!withheld && <> · {t.withheld} {withheld}</>}</summary>
+            {clients.map(key => {
+              const c = sources[key]
+              return <p key={key}><strong>{labels[key]}</strong> · {t.selected} {c.selected}<br/>
+                {t.sessions} {c.contributing} · {t.withheld} {c.withheld} · {t.emptyFile} {c.empty} · {t.duplicate} {c.duplicate}</p>
+            })}
+            <small>{t.note}</small>
+          </details>
           <p>{t.caveat}</p>
         </>}
         <button onClick={() => edit()}>{words(lang).adjust}</button>

@@ -28,7 +28,9 @@ export const styleText = {
   en: {
     title:'Collaboration style · Experimental', open:'Some dimensions are open', empty:'No eligible inputs in this window',
     blocked:'Verification stopped or exceeded a limit. No result was retained. Try a smaller selection.',
-    sessions:'Contributing sessions', skipped:'Files left out', votes:'Session votes', unknown:'Open',
+    sessions:'Contributing sessions', selected:'Selected files', withheld:'Excluded by verification or version checks',
+    emptyFile:'No eligible input in this window', duplicate:'Repeated selection', details:'File breakdown',
+    required:'Votes needed in one direction', votes:'Session votes', unknown:'Open',
     conflict:'The two clients point in different directions.', basis:'How to read the result',
     rules:'Each session gets one vote. A direction needs at least two votes and more than half of all contributing sessions. Opposite client trends stay open. A character needs four directions.',
     caveat:'Only selected records are described. Automation, pasted text and client settings can affect the result. Thresholds are experimental.',
@@ -37,7 +39,9 @@ export const styleText = {
   'zh-CN': {
     title:'协作风格 · 实验版', open:'还有维度未定', empty:'所选时段没有合格输入',
     blocked:'核验中断或超出处理上限，本次未保留结果。可以减少文件后再试。',
-    sessions:'参与统计的会话', skipped:'未纳入的文件', votes:'会话票数', unknown:'未定',
+    sessions:'参与统计的会话', selected:'已选文件', withheld:'核验或版本原因未纳入',
+    emptyFile:'时段内无合格输入', duplicate:'重复选择', details:'查看文件去向',
+    required:'同一方向所需票数', votes:'会话票数', unknown:'未定',
     conflict:'两个工具的记录指向不同方向。', basis:'怎么看这份报告',
     rules:'每个会话一票。同一方向至少获得两票，且超过全部参与会话的一半才算成立。两个工具方向相反时保留问号。四维都确定才会出现角色。',
     caveat:'仅描述所选记录。自动化输入、粘贴内容和工具设置都会影响结果。当前阈值仍在验证中。',

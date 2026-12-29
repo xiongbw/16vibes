@@ -9,6 +9,11 @@ import { StyleView } from '../../src/web/StyleView.js'
 import { styleNames } from '../../src/web/styleCopy.js'
 import { fixture, header, legacy, lines, marker, run } from '../fixtures/sessions.js'
 
+function sources(n: number) {
+  const empty = {selected:0,contributing:0,duplicate:0,empty:0,withheld:0}
+  return {claude:empty,codex:{...empty,selected:n,contributing:n}}
+}
+
 test('style consent is one-use, isolated and returns no message, path or individual lengths', async t => {
   const file = fixture(t,'legacy',lines([header('legacy'),legacy(marker)]),marker+'.jsonl')
   const session = new Session({ claude:'', codex:'' },async () => [realpathSync(file.path)],() => run.asOf)
@@ -31,7 +36,7 @@ test('style consent is one-use, isolated and returns no message, path or individ
     await new Promise(resolve => setTimeout(resolve,10))
     result = await session.handle({action:'status'})
   }
-  assert.deepEqual(result,{report:{status:'style',blocked:false,sessions:1,skipped:0,
+  assert.deepEqual(result,{report:{status:'style',blocked:false,sessions:1,sources:sources(1),
     ...aggregateStyle([{source:'codex',code:'S???'}])}})
   await session.handle({action:'edit'})
   await assert.rejects(session.handle(start))
@@ -43,12 +48,29 @@ test('both languages show a character only for a fully supported style', () => {
     for (const [code,name] of Object.entries(styleNames)) {
       const v = {source:'codex',code}
       for (const votes of [[v],[v,v]]) {
-        const data = {status:'style' as const,blocked:false,skipped:0,sessions:votes.length,...aggregateStyle(votes)}
+        const data = {status:'style' as const,blocked:false,sources:sources(votes.length),sessions:votes.length,...aggregateStyle(votes)}
         const html = renderToStaticMarkup(createElement(StyleView,{data,lang,edit:()=>{}}))
         assert.equal(html.includes(name[lang==='en'?0:1]),votes.length===2)
         assert.equal(html.includes('data-role='),votes.length===2)
         assert.ok(html.includes(data.code))
       }
     }
+  }
+})
+
+test('partial style explains missing majority and opposing client trends separately', () => {
+  for (const conflict of [false,true]) {
+    const v = {source:'codex',code:'SBVD'}
+    const votes = [v,v,{source:'claude',code:conflict ? 'SBED' : 'SB?D'}]
+    if (!conflict) votes.push({source:'claude',code:'SB?D'})
+    const counts = sources(2)
+    counts.claude.contributing = counts.claude.selected = votes.length-2
+    const data = {status:'style' as const,blocked:false,sources:counts,sessions:votes.length,...aggregateStyle(votes)}
+    assert.equal(data.code,'SB?D')
+    const html = renderToStaticMarkup(createElement(StyleView,{data,lang:'zh-CN',edit:()=>{}}))
+    assert.ok(html.includes('Claude Code · '+(votes.length-2)))
+    assert.ok(html.includes('Codex · 2'))
+    assert.ok(html.includes(conflict ? '两个工具的记录指向不同方向' : '同一方向所需票数 · 3'))
+    assert.ok(!html.includes('data-role='))
   }
 })

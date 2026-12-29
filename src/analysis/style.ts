@@ -43,14 +43,19 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
   const status = 'style' as const
   const verified = batch.status === 'complete' && verifiedGroups(batch.files,members)
   const votes = []
-  let skipped = 0
+  const counts = () => ({ selected:0, contributing:0, withheld:0, empty:0, duplicate:0 })
+  const sources = { claude:counts(), codex:counts() }
   if (verified) for (const file of batch.files) {
-    if (file.reasons.includes('repeated_selection')) continue
+    const tally = sources[file.source]
+    tally.selected++
+    if (file.reasons.includes('repeated_selection')) { tally.duplicate++; continue }
     const group = verified.eligible(file)
-    if (!group || repeated.has(group)) { skipped++; continue }
+    if (!group || repeated.has(group)) { tally.withheld++; continue }
     const code = codes.get(file.file)
-    if (code) votes.push({ source:file.source, code })
+    if (!code) { tally.empty++; continue }
+    tally.contributing++
+    votes.push({ source:file.source, code })
   }
-  return { status, blocked: !verified, skipped, sessions:votes.length, ...aggregateStyle(votes) }
+  return { status, blocked: !verified, sources, sessions:votes.length, ...aggregateStyle(votes) }
 }
 export type StyleReport = ReturnType<typeof styleReport>
