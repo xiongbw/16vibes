@@ -445,3 +445,7 @@ Implement [record styles](../algorithm/record-style.md) independently of the syn
 ## 0110 · Accepted · Separate coverage from agreement
 
 For each [record-style dimension](../algorithm/record-style.md), require directional votes from at least three sessions and at least half of the contributing sessions. Require two-thirds agreement among those votes. This prevents two sessions from deciding a dimension while allowing some abstentions. Retain the veto for opposing client trends.
+
+## 0111 · Accepted · Use one browser experience for previews and local records
+
+Use the same record adapters, voting rules and report view for fictional and local inputs. Label samples and keep the personal scoring prototype out of the browser flow. Explain supported observations even when there is too little evidence to name a character. Keep explicit file consent independent of preview navigation.

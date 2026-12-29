@@ -11,9 +11,9 @@ The following pipeline describes the existing personal scoring design. Its seman
 
 ## Planned local browser experience
 
-After a build, `pnpm start` opens a local page in the user's browser. The primary action opens record-style selection. A separate labeled synthetic demo uses the personal scoring prototype. The home page footer has a collapsed developer tools section for local file checks. Launching the page grants no access to personal history. The page and core analysis must work offline after installation. Keep the public demo limited to synthetic data.
+After a build, `pnpm start` opens a local page in the user's browser. The primary action opens record-style selection. The labeled gallery uses the same record-style reader, scoring and report view. Only fictional transcripts are processed at build time. The home page footer has a collapsed developer tools section for local file checks. Launching the page grants no access to personal history. The page and core analysis must work offline after installation. Keep the public demo limited to synthetic data.
 
-The [current CLI prototype](../algorithm/report-validation.md#local-command) supports explicit commands with terminal or JSON output. Preserve that path for scripts and advanced use without opening a browser. Both interfaces must use the same evidence rules and explain incomplete results.
+The [current CLI prototype](../algorithm/report-validation.md#local-command) supports explicit commands with terminal or JSON output. Preserve that path for scripts and advanced use without opening a browser. The CLI retains the earlier personal scoring prototype for synthetic facts.
 
 ### Local service and browser
 
@@ -189,7 +189,7 @@ Keep the selection and current result in memory for the active local session. Re
 | Return home · 返回首页 | Discard selection, access grants, analysis state and report. Leave the local interface available for a new session. |
 | End session · 结束体验 | Stop work, release temporary state and stop the local service. Leave explicitly saved files alone. |
 
-Start the first synthetic analysis with one explicit action. Resolve the built-in facts, score the evidence and open the shared report automatically. Allow navigation by input number and export of the current result. Do not ask the user to select a classification. Keep developer tools separate. Future personal reports should incorporate relevant coverage and limitations in reliability.
+Open the first synthetic record-style report with one explicit action. Allow navigation by input number and export of the current result. Do not ask the user to select a classification. Keep developer tools separate. Future personal reports should incorporate relevant coverage and limitations in reliability.
 
 Handle terminal interruption as an exit. After a lost connection allow a brief reconnection window for refresh, then shut down if the browser stays disconnected. Warn connected users before an idle timeout. Do not depend solely on the browser reporting tab closure.
 

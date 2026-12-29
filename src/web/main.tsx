@@ -3,10 +3,9 @@ import { flushSync } from 'react-dom'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Language } from '../report/copy.js'
-import { demo, samples } from '../analysis/demo.js'
-import { scoreSample } from '../report/example.js'
+import type { StyleReport } from '../analysis/style.js'
 import type { Action, Reply } from '../local/session.js'
-import { SampleReport, Coverage } from './Report.js'
+import { Coverage } from './Report.js'
 import { StyleView } from './StyleView.js'
 import { styleAxes } from './styleCopy.js'
 import { words } from './words.js'
@@ -16,6 +15,8 @@ import { Scope } from './Scope.js'
 import { clipboard, standalone } from './export.js'
 import css from './style.css?inline'
 
+declare const __STYLE_SAMPLES__: StyleReport[]
+const samples = __STYLE_SAMPLES__
 const style = document.createElement('style')
 style.textContent = css
 document.head.append(style)
@@ -38,33 +39,13 @@ function App() {
   const highlights = mode === 'highlights'
   const [reply, set] = useState<Reply>({})
   const [index, choose] = useState(0)
-  const [sample, finish] = useState<ReturnType<typeof scoreSample> | null>(null)
-  const [phase, step] = useState<'sampleEvidence' | 'scoring' | 'sampleFailed'>('sampleEvidence')
+  const sample = view === 'demo' ? samples[index] : undefined
   const [warn, warning] = useState(false)
   const t = words(lang)
   function analyzeSample(id: number) {
-    if (view === 'demo' && id === index && sample) return
     choose(id)
-    finish(null)
-    step('sampleEvidence')
     move('demo')
   }
-  useEffect(() => {
-    if (view !== 'demo') return
-    const input = samples[index]!
-    // Yield to painting between the actual stages. Leaving cancels pending work.
-    let frame = requestAnimationFrame(() => {
-      try {
-        const resolved = demo(input)
-        step('scoring')
-        frame = requestAnimationFrame(() => {
-          try { finish(scoreSample(resolved)) }
-          catch { step('sampleFailed') }
-        })
-      } catch { step('sampleFailed') }
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [view,index])
   async function request(a: Action): Promise<Reply> {
     if (!key) return { error:'failed' }
     try {
@@ -82,7 +63,6 @@ function App() {
   }
   function move(next: View, result: Reply = {}) {
     if (!key && next !== 'lost' && next !== 'done') return
-    if (next !== 'demo') finish(null)
     if (next === 'home') setMode('coverage')
     if (result.report) setMode(result.report.status === 'style' || result.report.status === 'highlights' ? result.report.status : 'coverage')
     set(result); show(next); window.scrollTo(0,0)
@@ -138,7 +118,7 @@ function App() {
     for (const e of ['keydown','pointerdown','scroll']) window.addEventListener(e,touch)
     return () => { for (const e of ['keydown','pointerdown','scroll']) window.removeEventListener(e,touch) }
   }, [lang,view])
-  const report = sample ? <SampleReport data={sample} lang={lang}/> :
+  const report = sample ? <StyleView data={sample} lang={lang}/> :
     reply.report?.status === 'style' ? <StyleView data={reply.report} lang={lang} edit={edit}/> :
     reply.report?.status === 'highlights' ? <Highlights data={reply.report} lang={lang} edit={edit}/> :
     reply.report ? <Coverage data={reply.report} lang={lang} edit={edit}/> : null
@@ -191,16 +171,12 @@ function App() {
     </footer></main>}
     {view === 'scope' && <Scope styleMode={mode === 'style'} highlights={highlights} lang={lang} initial={reply} request={request} advance={r => move('job',r)}/>}
     {view === 'job' && p && <CheckProgress highlights={highlights} progress={p} lang={lang} cancel={() => request({action:'cancel'})}/>}
-    {view === 'demo' && !sample && <main className="working">
-      <div className="eyebrow">{t.sample} {index+1} / {samples.length}</div>
-      <h2 role={phase === 'sampleFailed' ? 'alert' : 'status'}>{t[phase]}</h2>
-      {phase !== 'sampleFailed' && <progress aria-label={t[phase]}/>}
-    </main>}
     {sample && <><div className="toolbar">
       <label>{t.sample} <select value={index} onChange={e => analyzeSample(Number(e.target.value))}>
         {samples.map((_,i) => <option value={i} key={i}>{i+1} / {samples.length}</option>)}</select></label>
       <button onClick={() => analyzeSample((index+1) % samples.length)}>{t.another} →</button>
-      <button className="primary" onClick={save}>{t.save} ↓</button>
+      <button className="primary" onClick={() => { setMode('style'); move('scope') }}>{t.styleTitle} →</button>
+      <button onClick={save}>{t.save} ↓</button>
     </div>{report}</>}
     {view === 'result' && (report ?? <><p role="alert">{t.failed}</p>
       <div className="toolbar"><button onClick={() => edit()}>{t.adjust}</button></div></>)}

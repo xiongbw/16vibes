@@ -82,3 +82,18 @@ test('a split vote with adequate coverage explains the agreement threshold', () 
   const html = renderToStaticMarkup(createElement(StyleView,{data,lang:'zh-CN',edit:()=>{}}))
   assert.ok(html.includes('两个方向都未达到明确票数的三分之二'))
 })
+
+test('the browser gallery comes from both adapters and covers full and partial styles', async () => {
+  const { styleSamples } = await import('../fixtures/style-samples.js')
+  const reports = styleSamples()
+  assert.deepEqual(reports,styleSamples())
+  assert.deepEqual(reports.slice(0,16).map(r=>r.code).sort(),Object.keys(styleNames).sort())
+  assert.deepEqual(reports.slice(16).map(r=>r.code),['SF??','S???'])
+  for (const r of reports) {
+    assert.equal(r.sources.claude.contributing,2)
+    assert.equal(r.sources.codex.contributing,3)
+    const html = renderToStaticMarkup(createElement(StyleView,{data:r,lang:'en'}))
+    assert.ok(html.includes('Synthetic sample'))
+    assert.ok(!html.includes('<button'))
+  }
+})

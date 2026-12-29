@@ -5,7 +5,7 @@ import { Character, roles } from './Character.js'
 import { styleAxes, styleNames, styleText } from './styleCopy.js'
 import { words } from './words.js'
 
-export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Language; edit: () => void }) {
+export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Language; edit?: () => void }) {
   const t = styleText[lang]
   const { code, sessions, sources, blocked } = data
   const clients = (['claude','codex'] as const).filter(key => sources[key].selected)
@@ -14,6 +14,7 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
   const name = styleNames[code as keyof typeof styleNames]?.[lang === 'en' ? 0 : 1]
   const portrait = roles[Object.keys(styleNames).indexOf(code)]
   return <main id="report">
+    {!edit && <div className="ribbon">{words(lang).sample}</div>}
     <section className={name ? 'reveal full' : 'reveal'}>
       <div>
         <div className="eyebrow">{t.title}</div>
@@ -49,7 +50,7 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
           </details>
           <p>{t.caveat}</p>
         </>}
-        <button onClick={() => edit()}>{words(lang).adjust}</button>
+        {edit && <button onClick={() => edit()}>{words(lang).adjust}</button>}
       </div>
       {portrait && <div className="portrait"><Character code={portrait}/></div>}
     </section>

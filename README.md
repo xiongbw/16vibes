@@ -1,6 +1,6 @@
 # 16Vibes
 
-**16 personalities. Zero questions.**
+**16 coding styles. Zero questions.**
 
 What does the way you work with AI say about your coding style? 16Vibes is a planned local tool that describes the collaboration style visible in selected Claude Code and Codex records through a playful profile and a shareable roast.
 
@@ -20,7 +20,7 @@ pnpm start
 
 After building, **`pnpm start`** opens your local browser. Choose **Explore collaboration style**, select files and dates, then press **Generate style report**. This authorizes one local analysis of input counts, relative lengths and paired tool events. The [experimental report](docs/algorithm/record-style.md) shows session votes and unresolved dimensions. Four supported directions unlock a character. This describes selected records only. The report stays in memory and cannot be exported.
 
-Choose **Analyze a sample** to score the first set of fictional choices and open its report automatically. **Analyze next sample** cycles through 21 inputs covering all 16 profiles and cases with limited or conflicting evidence. You can save each report as a standalone HTML file. Launching and exploring samples do not search for transcripts.
+Choose **View a sample** to preview a report without searching for local files. At build time the same reader and scoring rules process fictional Claude Code and Codex transcripts for 16 complete styles and two partial results. **Next sample** cycles through them. Only sample reports can be saved as standalone HTML files.
 
 For **Collaboration highlights · Experimental**, choose Claude Code or Codex, review the selected files and dates, then press **Generate highlights**. This grants one run of local analysis of interaction patterns, daily pair counts across sessions and message lengths. Expand **See the evidence** on a card to check the pattern. Inputs may be automated. No profile or export is available. Some selections yield no highlights.
 
