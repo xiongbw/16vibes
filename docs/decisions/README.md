@@ -431,3 +431,9 @@ When a complete [highlights](../architecture/overview.md#collaboration-highlight
 ## 0107 · Accepted · Count distinct turns with adjacent pairs
 
 Allow a single-file Catch practice scene in [collaboration highlights](../architecture/overview.md#collaboration-highlights). Require at least four distinct confirmed turns. Each must contain an immediately adjacent input and AI text pair. The turns may be separated. Show only the qualifying turn count. Do not infer response speed, authorship or personal traits.
+
+## 0108 · Accepted · Describe collaboration in selected records
+
+Ordinary transcripts can contain automated or shared inputs. The first release will describe the collaboration style visible in the verified portion of the selected records during the selected period. Keep the four-direction requirement for a named character. Explain the supporting observations and coverage gaps. Leave unresolved dimensions open.
+
+This changes the subject of the [planned report](../architecture/overview.md). The [personal scoring prototype](../algorithm/scoring.md) retains its attribution requirements. Neither its axis definitions nor its thresholds automatically transfer to record-level analysis. Selecting files grants no new permissions. Keep diagnostics, highlights and synthetic examples separate.

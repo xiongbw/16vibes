@@ -1,6 +1,8 @@
 # Analysis architecture
 
-16Vibes is designed to turn selected local coding sessions into a profile without requiring a model call.
+The [first release target](../decisions/README.md#0108--accepted--describe-collaboration-in-selected-records) is an offline profile of collaboration in selected coding sessions. Scope every conclusion to verified records in the chosen period. Explain incomplete coverage and possible automation or shared use. Never infer who authored the inputs. Require independent support for all four directions before showing a character. Record-level dimensions and calibration remain open.
+
+The following pipeline describes the existing personal scoring design. Its semantic inputs currently come only from synthetic examples.
 
 1. Source adapters produce [source observations](../../GLOSSARY.md). Preserve the available evidence about origin, content boundaries, order, relationships and gaps. Report skipped records and the dates actually covered.
 2. Shared feature extraction distinguishes user instructions from generated or quoted material, identifies distinct choices, associates them with goals and grades the evidence for each axis. [Scoring](../algorithm/scoring.md) consumes these behavior events independently of the filesystem, UI and model provider. Identical inputs and scoring versions should produce identical results.

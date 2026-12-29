@@ -2,7 +2,7 @@
 
 **16 personalities. Zero questions.**
 
-What does the way you work with AI say about your coding style? 16Vibes is a planned local tool that turns Claude Code and Codex session history into a playful coding profile and a shareable roast.
+What does the way you work with AI say about your coding style? 16Vibes is a planned local tool that describes the collaboration style visible in selected Claude Code and Codex records through a playful profile and a shareable roast.
 
 ![The Architect, the CEO, the Debugger and the Vibe Wizard](docs/design/classic-lineup.png)
 
