@@ -161,3 +161,14 @@ test('mixed clients agree at Unicode and ratio boundaries regardless of file ord
     }
   }
 })
+
+test('Claude server-side tool blocks cannot establish a dialogue-only session', t => {
+  for (const type of ['server_tool_use','web_search_tool_result','web_fetch_tool_result','thinking']) {
+    const block = type === 'thinking' ? {type,thinking:marker} : type === 'server_tool_use'
+      ? {type,id:id(50),name:'web_search',input:{}} : {type,tool_use_id:id(50),content:[]}
+    const rows = [project(1,'long opening'),project(2,'ok'),project(3,'ok'),project(4,'ok'),
+      project(5,[block],'assistant')]
+    const files = [201,202,203].map(n => fixture(t,'claude-project',lines(rows).replaceAll(thread,id(n)),id(n)+'.jsonl'))
+    assert.equal(styleReport(files,run).code,type === 'thinking' ? 'SFED' : 'SFE?',type)
+  }
+})

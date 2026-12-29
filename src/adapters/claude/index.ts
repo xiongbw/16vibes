@@ -85,7 +85,11 @@ export class Claude {
         if (call) r.calls.set(f.position, call)
         else add(o, 'missing_call')
       } else if (kind === 'image' || kind === 'document') r.block('boundary')
-      else r.block('unknown', undefined, 'unresolved')
+      else {
+        // Tool-specific blocks outside the paired protocol cannot prove silence or a return.
+        if (kind && /(?:^|_)tool_(?:use|result)$/.test(kind)) r.opaqueTool = true
+        r.block('unknown', undefined, 'unresolved')
+      }
     }
     if (user && r.bodies.size) {
       if (o.fragments.some(f => f.kind === 'result' || f.kind === 'unknown')) {
