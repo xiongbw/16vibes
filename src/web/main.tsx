@@ -7,7 +7,9 @@ import { demo, samples } from '../analysis/demo.js'
 import { scoreSample } from '../report/example.js'
 import type { Action, Reply } from '../local/session.js'
 import { SampleReport, Coverage } from './Report.js'
-import { axesCopy, words } from './words.js'
+import { StyleView } from './StyleView.js'
+import { styleAxes } from './styleCopy.js'
+import { words } from './words.js'
 import { Character } from './Character.js'
 import { CheckProgress } from './CheckProgress.js'
 import { Scope } from './Scope.js'
@@ -32,7 +34,8 @@ type View = 'home' | 'demo' | 'scope' | 'job' | 'result' | 'lost' | 'done'
 function App() {
   const [lang, language] = useState<Language>(initialLang)
   const [view, show] = useState<View>('home')
-  const [highlights, setHighlights] = useState(false)
+  const [mode, setMode] = useState<'style'|'highlights'|'coverage'>('coverage')
+  const highlights = mode === 'highlights'
   const [reply, set] = useState<Reply>({})
   const [index, choose] = useState(0)
   const [sample, finish] = useState<ReturnType<typeof scoreSample> | null>(null)
@@ -80,8 +83,8 @@ function App() {
   function move(next: View, result: Reply = {}) {
     if (!key && next !== 'lost' && next !== 'done') return
     if (next !== 'demo') finish(null)
-    if (next === 'home') setHighlights(false)
-    if (result.report) setHighlights(result.report.status === 'highlights')
+    if (next === 'home') setMode('coverage')
+    if (result.report) setMode(result.report.status === 'style' || result.report.status === 'highlights' ? result.report.status : 'coverage')
     set(result); show(next); window.scrollTo(0,0)
   }
   async function exit() {
@@ -136,6 +139,7 @@ function App() {
     return () => { for (const e of ['keydown','pointerdown','scroll']) window.removeEventListener(e,touch) }
   }, [lang,view])
   const report = sample ? <SampleReport data={sample} lang={lang}/> :
+    reply.report?.status === 'style' ? <StyleView data={reply.report} lang={lang} edit={edit}/> :
     reply.report?.status === 'highlights' ? <Highlights data={reply.report} lang={lang} edit={edit}/> :
     reply.report ? <Coverage data={reply.report} lang={lang} edit={edit}/> : null
   function changeLanguage() {
@@ -172,19 +176,20 @@ function App() {
     {view === 'home' && <main><div className="hero">
       <div className="pitch"><div className="eyebrow"><i className="dot"/>{t.local}</div>
         <h1>{t.title}<br/><em>{t.subtitle}</em></h1><p>{t.intro}</p>
-        <div className="actions"><button className="primary" onClick={() => analyzeSample(0)}>{t.demo} →</button>
-          <button onClick={() => { setHighlights(true); move('scope') }}>{t.highlights}</button>
+        <div className="actions"><button className="primary" onClick={() => { setMode('style'); move('scope') }}>{t.styleTitle} →</button>
+          <button onClick={() => analyzeSample(0)}>{t.demo} →</button>
+          <button onClick={() => { setMode('highlights'); move('scope') }}>{t.highlights}</button>
         </div>
         <small>{t.preview}</small>
       </div><div className="cast"><Character code="PCDS"/><Character code="VTBA"/><Character code="PTDS"/></div>
     </div>
-    <div className="steps">{axesCopy[lang].map((a,i) => <div className={'color'+i} key={i}><b>0{i+1}</b><h3>{a[1]} / {a[2]}</h3><small>{a[0]}</small></div>)}</div>
+    <div className="steps">{styleAxes[lang].map((a,i) => <div className={'color'+i} key={i}><b>0{i+1}</b><h3>{a[1]} / {a[2]}</h3><small>{a[0]}</small></div>)}</div>
     <footer>{t.safe}
       <details><summary>{t.developer}</summary><p>{t.experiment}</p>
         <button onClick={() => move('scope')}>{t.diagnostics}</button>
       </details>
     </footer></main>}
-    {view === 'scope' && <Scope highlights={highlights} lang={lang} initial={reply} request={request} advance={r => move('job',r)}/>}
+    {view === 'scope' && <Scope styleMode={mode === 'style'} highlights={highlights} lang={lang} initial={reply} request={request} advance={r => move('job',r)}/>}
     {view === 'job' && p && <CheckProgress highlights={highlights} progress={p} lang={lang} cancel={() => request({action:'cancel'})}/>}
     {view === 'demo' && !sample && <main className="working">
       <div className="eyebrow">{t.sample} {index+1} / {samples.length}</div>

@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { realpathSync } from 'node:fs'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Session } from '../../src/local/session.js'
+import { aggregateStyle } from '../../src/scoring/style.js'
+import { StyleView } from '../../src/web/StyleView.js'
+import { styleNames } from '../../src/web/styleCopy.js'
+import { fixture, header, legacy, lines, marker, run } from '../fixtures/sessions.js'
+
+test('style consent is one-use, isolated and returns no message, path or individual lengths', async t => {
+  const file = fixture(t,'legacy',lines([header('legacy'),legacy(marker)]),marker+'.jsonl')
+  const session = new Session({ claude:'', codex:'' },async () => [realpathSync(file.path)],() => run.asOf)
+  t.after(() => session.clear())
+  const list = await session.handle({action:'find',kind:'files',source:'codex',recursive:false,terminal:false})
+  async function review(action: 'reviewStyle'|'review'|'reviewHighlights') {
+    const r = await session.handle({action,ids:[list.files![0]!.id],
+      dates:{period:'all',zone:'UTC',from:'all',through:'2026-02-28'}})
+    assert.ok(r.grant)
+    return r.grant
+  }
+  for (const action of ['review','reviewHighlights'] as const)
+    await assert.rejects(session.handle({action:'startStyle',grant:await review(action)}))
+  for (const action of ['start','startHighlights'] as const)
+    await assert.rejects(session.handle({action,grant:await review('reviewStyle')}))
+  const start = {action:'startStyle',grant:await review('reviewStyle')} as const
+  assert.ok((await session.handle(start)).progress)
+  let result = await session.handle({action:'status'})
+  for (let i=0; result.progress && i<300; i++) {
+    await new Promise(resolve => setTimeout(resolve,10))
+    result = await session.handle({action:'status'})
+  }
+  assert.deepEqual(result,{report:{status:'style',blocked:false,sessions:1,skipped:0,
+    ...aggregateStyle([{source:'codex',code:'S???'}])}})
+  await session.handle({action:'edit'})
+  await assert.rejects(session.handle(start))
+})
+
+test('both languages show a character only for a fully supported style', () => {
+  assert.equal(Object.keys(styleNames).length,16)
+  for (const lang of ['en','zh-CN'] as const) {
+    for (const [code,name] of Object.entries(styleNames)) {
+      const v = {source:'codex',code}
+      for (const votes of [[v],[v,v]]) {
+        const data = {status:'style' as const,blocked:false,skipped:0,sessions:votes.length,...aggregateStyle(votes)}
+        const html = renderToStaticMarkup(createElement(StyleView,{data,lang,edit:()=>{}}))
+        assert.equal(html.includes(name[lang==='en'?0:1]),votes.length===2)
+        assert.equal(html.includes('data-role='),votes.length===2)
+        assert.ok(html.includes(data.code))
+      }
+    }
+  }
+})

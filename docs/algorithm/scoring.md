@@ -1,6 +1,6 @@
 # Scoring specification · v0.3 candidate
 
-This personal scoring prototype models how a person worked with a coding assistant during a selected period. The [planned record-level report](../decisions/README.md#0108--accepted--describe-collaboration-in-selected-records) requires separate validation. Message length alone cannot establish detail, and turn counts cannot establish a review schedule. A profile makes no claim about skill, productivity, psychology or future behavior. This document defines the design target for contributors. An [offline prototype](report-validation.md) scores finalized synthetic evidence. There is no released scorer. The numerical settings are a baseline for testing and have no empirical calibration yet.
+This personal scoring prototype models how a person worked with a coding assistant during a selected period. The [experimental record-level report](../decisions/README.md#0108--accepted--describe-collaboration-in-selected-records) requires separate validation. Message length alone cannot establish detail, and turn counts cannot establish a review schedule. A profile makes no claim about skill, productivity, psychology or future behavior. This document defines the design target for contributors. An [offline prototype](report-validation.md) scores finalized synthetic evidence. There is no released scorer. The numerical settings are a baseline for testing and have no empirical calibration yet.
 
 [Profile key](profiles.md) · [Synthetic cases](cases.md) · [Decision records](../decisions/README.md)
 

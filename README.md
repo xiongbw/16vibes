@@ -18,7 +18,9 @@ pnpm build
 pnpm start
 ```
 
-After building, **`pnpm start`** opens your local browser. Choose **Analyze a sample** to score the first set of fictional choices and open its report automatically. **Analyze next sample** cycles through 21 inputs covering all 16 profiles and cases with limited or conflicting evidence. You can save each report as a standalone HTML file. Launching and exploring samples do not search for transcripts.
+After building, **`pnpm start`** opens your local browser. Choose **Explore collaboration style**, select files and dates, then press **Generate style report**. This authorizes one local analysis of input counts, relative lengths and paired tool events. The [experimental report](docs/algorithm/record-style.md) shows session votes and unresolved dimensions. Four supported directions unlock a character. This describes selected records only. The report stays in memory and cannot be exported.
+
+Choose **Analyze a sample** to score the first set of fictional choices and open its report automatically. **Analyze next sample** cycles through 21 inputs covering all 16 profiles and cases with limited or conflicting evidence. You can save each report as a standalone HTML file. Launching and exploring samples do not search for transcripts.
 
 For **Collaboration highlights · Experimental**, choose Claude Code or Codex, review the selected files and dates, then press **Generate highlights**. This grants one run of local analysis of interaction patterns, daily pair counts across sessions and message lengths. Expand **See the evidence** on a card to check the pattern. Inputs may be automated. No profile or export is available. Some selections yield no highlights.
 

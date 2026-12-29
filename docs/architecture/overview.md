@@ -1,6 +1,6 @@
 # Analysis architecture
 
-The [first release target](../decisions/README.md#0108--accepted--describe-collaboration-in-selected-records) is an offline profile of collaboration in selected coding sessions. Scope every conclusion to verified records in the chosen period. Explain incomplete coverage and possible automation or shared use. Never infer who authored the inputs. Require independent support for all four directions before showing a character. Record-level dimensions and calibration remain open.
+The [first release target](../decisions/README.md#0108--accepted--describe-collaboration-in-selected-records) is an offline profile of collaboration in selected coding sessions. Scope every conclusion to verified records in the chosen period. Explain incomplete coverage and possible automation or shared use. Never infer who authored the inputs. Require independent support for all four directions before showing a character. The browser implements [four experimental dimensions](../algorithm/record-style.md). Calibration remains open.
 
 The following pipeline describes the existing personal scoring design. Its semantic inputs currently come only from synthetic examples.
 
@@ -11,7 +11,7 @@ The following pipeline describes the existing personal scoring design. Its seman
 
 ## Planned local browser experience
 
-After a build, `pnpm start` opens a local page in the user's browser. The primary experience is a labeled synthetic demo. The home page footer has a collapsed developer tools section for local file checks. Launching the page grants no access to personal history. The page and core analysis must work offline after installation. Keep the public demo limited to synthetic data.
+After a build, `pnpm start` opens a local page in the user's browser. The primary action opens record-style selection. A separate labeled synthetic demo uses the personal scoring prototype. The home page footer has a collapsed developer tools section for local file checks. Launching the page grants no access to personal history. The page and core analysis must work offline after installation. Keep the public demo limited to synthetic data.
 
 The [current CLI prototype](../algorithm/report-validation.md#local-command) supports explicit commands with terminal or JSON output. Preserve that path for scripts and advanced use without opening a browser. Both interfaces must use the same evidence rules and explain incomplete results.
 

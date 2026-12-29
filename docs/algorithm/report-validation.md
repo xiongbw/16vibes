@@ -1,6 +1,6 @@
 # Offline report prototype
 
-The [scoring rules](scoring.md) describe observed collaboration during a selected period. Version `0.3-m3.1` implements exact scoring on finalized events. Its settings have no empirical calibration. The current transcript profiles establish **no human attribution**. A named result is available only in the clearly labeled synthetic demonstrations.
+The [scoring rules](scoring.md) describe observed collaboration during a selected period. Version `0.3-m3.1` implements exact scoring on finalized events. Its settings have no empirical calibration. The current transcript profiles establish **no human attribution**. A named personal result is available only in the clearly labeled synthetic demonstrations. The separate [style report](record-style.md) names a pattern in the selected records.
 
 ## Local command
 
@@ -26,6 +26,8 @@ The test command includes the build. Use `pnpm build` to compile separately. The
 - Output goes to the terminal. JSON is an internal format. Exact fractions are strings. An empty axis has null shares. With positive weight below a gate, read the failed conditions before interpreting the ratio. In text, insufficient axes omit percentages. The code uses unrounded values. Run-local file numbers follow selection order. A reference such as F1.2 identifies a file and row within the run. Dates and counts can be sensitive even without text. Keep redirected reports private.
 
 ## Browser workflow
+
+- Choose **Explore collaboration style** with synthetic roots. Authorize **Generate style report** once. Verify the [scoring cases](../../tests/integration/style.test.ts) and [grant and rendering cases](../../tests/integration/style-web.test.ts). Confirm that changing the language preserves the result without another read and editing the selection requires a new grant.
 
 - With synthetic roots only, choose **Collaboration highlights · Experimental**. Verify that **Generate highlights** requests a fresh purpose-specific grant for the checked files and dates. Exercise empty dates, quiet conversations, damaged copies and independent histories. Change languages with evidence open. Verify disjoint sets, cancellation, no export controls and no transcript markers. See [highlight regressions](../../tests/integration/highlights.test.ts) and [grant isolation](../../tests/integration/highlight-session.test.ts).
 
