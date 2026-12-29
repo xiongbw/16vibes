@@ -64,3 +64,17 @@ test('one winner per history, diverse sets and no repeated kinds across groups',
   assert.deepEqual(result.more,[{kind:'peak',counts:[0,6,0]},{kind:'burst',count:4}])
   assert.deepEqual(highlights(files.reverse(),run),result)
 })
+
+test('a newer day refreshes a repeated motif without duplicating its slot', t => {
+  const burst = (count: number, day: string, key: number) => fixture(t, 'claude-project',
+    lines(beats([count])).replaceAll(thread,id(key)).replaceAll('2026-01-10',day))
+  const old = burst(12,'2026-01-10',800)
+  const recent = burst(5,'2026-01-11',801)
+  const sameDay = burst(4,'2026-01-11',802)
+  const files = [old,recent,sameDay]
+  const result = highlights(files,run)
+  assert.deepEqual(result.cards,[{ kind:'burst', count:5 }])
+  assert.deepEqual(result.more,[])
+  assert.deepEqual(highlights(files.toReversed(),run),result)
+  assert.deepEqual(highlights(files,{...run,through:'2026-01-10'}).cards,[{ kind:'burst', count:12 }])
+})

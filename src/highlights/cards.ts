@@ -64,9 +64,13 @@ export function shortlist(pool: Scene[], partial: boolean) {
   const newest = latest(pool)
   if (newest && newest !== latest(first)) {
     const fresh = select(remaining().filter(s => s.day === newest))[0]
-    if (fresh) {
-      const slot = first.findLastIndex(s => family(s.card) === family(fresh.card))
-      if (slot >= 0) first[slot] = fresh
+    // When every new-day motif is already featured, refresh a matching slot.
+    const pick = fresh ?? select(pool.filter(s => s.day === newest))[0]
+    if (pick) {
+      const slot = first.findLastIndex(s => fresh
+        ? family(s.card) === family(pick.card)
+        : s.card.kind === pick.card.kind)
+      if (slot >= 0) first[slot] = pick
     }
   }
   const more = partial ? [] : select(remaining(), encore)
