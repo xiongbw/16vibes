@@ -47,9 +47,20 @@ export class Extent {
   private readonly initial: BigIntStats
   private hash = ''
   constructor(private path: string, private budget: Budget, private reviewed?: Review) {
-    this.initial = lstatSync(path, { bigint: true })
-    if (reviewed) verifyReview(path, this.initial, reviewed)
+    this.initial = this.snapshot()
+    if (reviewed) this.atPath(() => verifyReview(path, this.initial, reviewed))
     if (!this.initial.isFile() || this.initial.size > BigInt(Number.MAX_SAFE_INTEGER)) throw new Gap('out_of_scope')
+  }
+  // A reviewed path existed at selection time. Losing it invalidates that selection.
+  private atPath<T>(read: () => T): T {
+    try { return read() } catch (e) {
+      if (this.reviewed && e instanceof Error && 'code' in e &&
+          (e.code === 'ENOENT' || e.code === 'ENOTDIR')) throw new Gap('file_changed')
+      throw e
+    }
+  }
+  private snapshot() {
+    return this.atPath(() => lstatSync(this.path, { bigint: true }))
   }
   private check(current: typeof this.initial) {
     const s = this.initial
@@ -58,10 +69,11 @@ export class Extent {
     return current.size > s.size
   }
   private withFile<T>(work: (fd: number) => T) {
-    const fd = openSync(this.path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
+    const fd = this.atPath(() => openSync(this.path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK))
     try {
       const stat = fstatSync(fd, { bigint: true })
-      if (this.reviewed) verifyReview(this.path, stat, this.reviewed)
+      const review = this.reviewed
+      if (review) this.atPath(() => verifyReview(this.path, stat, review))
       this.check(stat)
       return work(fd)
     } finally { closeSync(fd) }
@@ -101,7 +113,7 @@ export class Extent {
       // The verification pass may also project records. It cannot replace the first digest.
       if (accept && !this.hash) this.hash = sum
       else if (sum !== this.hash) throw new Gap('file_changed')
-      return this.check(lstatSync(this.path, { bigint: true }))
+      return this.check(this.snapshot())
     })
   }
 
@@ -111,7 +123,7 @@ export class Extent {
       this.withFile(fd => {
         this.budget.read(fd, line, length, offset)
         if (digest(line) !== expected) throw new Gap('file_changed')
-        this.check(lstatSync(this.path, { bigint: true }))
+        this.check(this.snapshot())
       })
     } catch (e) {
       if (e instanceof Stop || e instanceof Gap) throw e

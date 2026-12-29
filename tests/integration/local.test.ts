@@ -325,7 +325,7 @@ test('combine, remove and rediscover sources without losing a selection on empty
   await assert.rejects(session.handle({ action:'review', ids:[original[0]!.id], dates }))
 })
 
-test('style retries retire changed snapshots and require a fresh choice and grant', async t => {
+for (const change of ['append','move']) test('style retries retire changed snapshots after ' + change, async t => {
   const { roots, file } = tree(t)
   const other = realpathSync(fixture(t,'legacy',lines(ordinary('legacy')),'stable.jsonl').path)
   const session = new Session(roots,async () => [other,file],() => run.asOf)
@@ -349,7 +349,8 @@ test('style retries retire changed snapshots and require a fresh choice and gran
   }
   const ids = [stable.id,old.id]
   const { grant } = await review(ids)
-  appendFileSync(file,'\n')
+  if (change === 'move') renameSync(file,file + '.old')
+  else appendFileSync(file,'\n')
   const blocked = await analyze(grant!)
   assert.ok(blocked.blocked && blocked.changed)
   assert.ok(!('changedFiles' in blocked))
@@ -365,6 +366,7 @@ test('style retries retire changed snapshots and require a fresh choice and gran
   assert.equal(retry.sessions,1)
   assert.equal(retry.blocked,false)
   await session.handle({action:'edit'})
+  if (change === 'move') renameSync(file + '.old',file)
   const refreshed = (await session.handle(pick)).files!.find(f => f.name === old.name)!
   assert.notEqual(refreshed.id,old.id)
   assert.ok(refreshed.checked && !refreshed.stale)
