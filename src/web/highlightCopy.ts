@@ -1,0 +1,101 @@
+import type { Card, LengthKind } from '../highlights/cards.js'
+
+export const reelWords = {
+  en: {
+    title:'Behind the scenes', label:'Experimental · No personality score',
+    evidence:'See the evidence', take:'Take ', input:'Input', more:'See more', back:'Back to highlights',
+    note:'In file order. Inputs may be automated. Tool returns do not establish success.',
+    empty:'No usable inputs in this date range.', dates:'Change dates',
+    quiet:'A little white space', quietNote:'Nothing stood out this time.',
+    records:'Some records could not be used.', history:'Some session histories could not be verified.',
+    both:'Some records and their history could not be verified.',
+    partial:'Only independent sessions are shown.', none:'No highlights are available from the remaining sessions.',
+    incomplete:'The files could not be verified. Select them again.',
+    limit:'Reading limit reached. Try fewer or smaller files.'
+  },
+  'zh-CN': {
+    title:'协作花絮', label:'实验版 · 不做人格评分',
+    evidence:'查看依据', take:'第 ', input:'输入', more:'再看一组', back:'返回精选',
+    note:'仅按文件顺序，输入可能由程序生成。工具返回不代表执行成功。',
+    empty:'这段时间没有可用的输入记录。', dates:'调整日期',
+    quiet:'这一段，留白。', quietNote:'这几段对话里，没找到特别的节奏。',
+    records:'部分记录无法使用。', history:'部分会话关系无法核实。', both:'部分记录和会话关系无法核实。',
+    partial:'以下花絮仅来自其他独立会话。', none:'其余会话中没有可展示的花絮。',
+    incomplete:'文件未能通过核验，请重新选择。', limit:'达到读取上限，请减少文件数量或选择更小的文件。'
+  }
+}
+
+function dialogueCopy(kind: LengthKind, en: boolean){
+ const guide=en?'Three consecutive records in file order. Bubble widths illustrate the contrast. Length counts Unicode code points after trimming.':
+ '按文件顺序取连续三条记录。气泡仅示意长短，去掉首尾空白后按 Unicode 码点计数。'
+ const stories=en?{
+  tie:['One mark on the doorframe','The first input stands against the doorframe. Pencil mark.','The AI reply stands there too. Same mark.','The next input asks for a stool.','The first two records have equal length. The third is at most half as long.'],
+  mirror:['One size fits two','The first input checks a coat at the door.','The AI reply needs at least twice the room.','The next input fits right back into that coat.','The two inputs have equal length. The AI reply is at least twice as long as either.'],
+  middle:['Could the one in the middle step back?','Two inputs pose for a picture.','The AI steps in between.','In the photo, the inputs are the frame.','The AI reply is at least twice as long as both inputs combined.'],
+  bookmark:['Found the AI. It’s the bookmark.','One input. Then, a few pages over, another.','Where did the AI go?','Right there, tucked between the two.', 'Each input is at least three times as long as the AI reply between them.'],
+  landing:['The closing credits ran short','The first input gets a full line on the poster.','So does the AI.','The last input fits on the ticket stub.', 'The second input is at most a quarter the length of each preceding message.']
+ }:{
+  tie:['门框上只多了一道杠','第一条输入靠墙站好，量身高，画一道杠。','AI 回复往那儿一站。巧了，描一遍就行。','第三条搬了个小板凳。','第一条输入和 AI 回复等长，下一条输入最多只有它们各自的一半长。'],
+  mirror:['外套不用换','第一条输入进门，把外套挂好。','AI 回复来试了试，得穿两件起步。','下一条输入穿上，嘿，量身定做。','两条输入等长，中间的 AI 回复长度至少是其中一条的两倍。'],
+  middle:['中间那位，往后站站','两条输入，一左一右，准备合影。','AI 往中间一站。','照片洗出来，两边成了相框。','中间的 AI 回复，长度至少是前后两条输入加起来的两倍。'],
+  bookmark:['找到 AI 了，夹在书里','翻到一条输入。','再翻几页，又是一条输入。','等等，刚才那枚书签是 AI 的回复。','前后两条输入的长度，各自至少是中间那条 AI 回复的三倍。'],
+  landing:['最后一条，印在票根上','第一条输入，海报上占一行。','AI 的回复，也占一行。','最后那条输入，撕票的时候一起带走了。','第三条是输入，长度不超过前两条中任意一条的四分之一。']
+ }
+ const lines=stories[kind]
+ lines[4]+=' '+guide
+ return lines
+}
+
+function caption([a,b,c]: [number,number,number], en: boolean){
+ const high=b>a
+ if(!high&&!b)return en?['Still tying its shoes','Reply one ran '+a+' laps.','Reply two bent down to tie its shoes.','By the time it looked up, reply three had run '+c+' laps.','In file order, the middle reply has no tool round trips before it. Each dot is a matched call and return. Three consecutive intervals between input records, one AI text reply each.']:['第二条还在系鞋带','第一条回复，跑了 '+a+' 趟。','第二条，刚蹲下系鞋带。','一抬头，第三条已经跑了 '+c+' 趟。','每个圆点代表一对工具调用和返回。按文件顺序，连续三个输入间隔各有一条 AI 文字回复，第二条前面没有工具往返。']
+ if(en)return [high?'Who booked the entire orchestra?':(b?'A quieter middle':'The solo in the middle'),
+  high?(a===0?'The first reply went a cappella.':'The first reply brought a small band.'):'The first reply brought the band.',
+  high?'The second brought the whole orchestra.':b?'The second pared it down.':'The second went a cappella.',
+  high?(c===0?'The third went a cappella.':c===1?'The third brought a triangle.':'Back to a small band for the third.'):'And the band came right back.',
+  'Each dot is one matched tool call and return before an AI text reply. Three consecutive intervals between input records, in file order.']
+ return [high?'第二条请了整支交响乐团':(b?'中间那位，轻一点':'中间那位，清唱'),
+  high?(a===0?'第一条回复，清唱。':'第一条回复，带了个小乐队。'):'第一条回复，乐队伴奏。',
+  high?'第二条，交响乐团全员到齐。':b?'第二条，只留了几件乐器。':'第二条，清唱。',
+  high?(c===0?'第三条，清唱。':c===1?'第三条，留了个敲三角铁的。':'第三条，又换回了小乐队。'):'第三条，乐队又回来了。',
+  '每个圆点代表一对工具调用和返回。按文件顺序，连续三个输入间隔各有一条 AI 文字回复，圆点只数回复前的配对。']
+}
+
+function rhythm(r: Extract<Card,{trace:string}>, en: boolean) {
+ const n = r.trace.length
+ const lang = Number(en)
+ if(r.kind==='cut')return [[n===4?'插播一条':'插播 '+(n-3)+' 条','工具出门了。','又来了'+(n===4?'一':n-3)+'条输入。','工具这才回来。','从第一条输入往下看，调用和它对应的返回之间夹着 '+(n-3)+' 条输入。'],
+ ['A quick intermission','The tool went out.',n===4?'Another input slipped in.':(n-3)+' more inputs slipped in.','Then the tool came back.','After the opening input, '+(n-3)+' input record(s) appear between a call and its matching return.']][lang]!
+ if(r.kind==='run')return [['话筒先别递','一条。又一条。再来一条。','连着 '+(n-1)+' 条输入。','终于轮到 AI 接话。','这段记录里，连续 '+(n-1)+' 条输入后出现了一条 AI 文字回复。'],
+ ['Hold the mic','One. Another. And another.',(n-1)+' inputs in a row.','Finally, the AI gets a line.',(n-1)+' consecutive inputs are followed by an AI text reply.']][lang]!
+ return [['这局没掉球','一条输入，一条回复。','一来一回，连打 '+n/2+' 轮。','乒。乓。','选出的 '+n+' 条对话记录里，输入与 AI 文字回复逐条交替。'],
+ ['A perfect rally','One input. One reply.',n/2+' rounds, back and forth.','Ping. Pong.',n+' selected dialogue records alternate between inputs and AI text replies.']][lang]!
+}
+
+function reprise(en: boolean, {pattern:p,peak}: Extract<Card,{pattern:number[]}>){
+ const [first,...rest]=p
+ const zero=first===0
+ return en?[
+ zero?'Zero took one shift off':'Just covering for '+first,
+ 'First roll call. '+p.join(', ')+'. All present.',
+ 'Next shift, '+first+' was out. '+peak+' showed up to cover. '+rest.join(', ')+' didn’t budge.',
+ 'When '+first+' got back, it had one question. “Do I usually take up THAT much room?”',
+ 'Each number counts paired tool calls and returns before one AI reply. Read across, then down. Across these '+p.length*3+' replies, only the first spot in the middle row changed.',
+ ]:[
+ zero?'零就请了一次假':first+' 号的替班',
+ '第一排报数。'+p.join('、')+'。全员到齐。',
+ '第二排，'+first+' 号请假。来了 '+peak+' 个顶班的。'+rest.join('、')+' 原地没动。',
+ '第三排，'+first+' 号回来了。\n“我平时占这么大地方？”',
+ '从左到右、从上到下，每格是一次 AI 回复前，能配对的工具调用与返回的组数。连续 '+p.length*3+' 次回复，只有第二排开头换了数字。',
+ ]
+}
+
+export function story(card: Card, en: boolean) {
+ if ('pattern' in card) return reprise(en,card)
+ if ('counts' in card) return caption(card.counts,en)
+ if ('trace' in card) return rhythm(card,en)
+ if (!('count' in card)) return dialogueCopy(card.kind,en)
+ const n=card.count
+ return en?['Backstage metronome','Call. Return.','Call. Return.',n+' beats later, the AI gets a line.',n+' consecutive matched tool pairs before an AI text reply.']:
+ ['后台自带节拍器','调用，返回。','调用，返回。','打了 '+n+' 拍，AI 才开口。','这条 AI 文字回复前，连续出现 '+n+' 对工具调用和返回。']
+}

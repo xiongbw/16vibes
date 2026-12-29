@@ -1,3 +1,4 @@
+import type { HighlightsReport } from '../highlights/index.js'
 import { analyze } from '../analysis/index.js'
 import type { Run } from '../contracts/index.js'
 import { windowFor } from '../reader/calendar.js'
@@ -5,7 +6,7 @@ import type { Input, ScanProgress } from '../reader/index.js'
 import { version } from '../scoring/index.js'
 
 // Internal input from the service after scope review. Never accept a browser path list here.
-export type Job = { selection: readonly Input[]; run: Run }
+export type Job = { selection: readonly Input[]; run: Run; purpose?: 'coverage' | 'highlights' }
 export type Progress = ScanProgress | { stage: 'reporting' }
 
 export function coverageReport({ selection, run }: Job, progress: (p: Progress) => void) {
@@ -34,4 +35,5 @@ export function coverageReport({ selection, run }: Job, progress: (p: Progress) 
 }
 
 export type CoverageReport = ReturnType<typeof coverageReport>
-export type Message = { progress: Progress } | { report: CoverageReport }
+export type Report = CoverageReport | HighlightsReport
+export type Message = { progress: Progress } | { report: Report }

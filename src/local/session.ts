@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { rolloutName, versionCounts } from '../adapters/codex/filename.js'
 import { randomUUID } from 'node:crypto'
 import type { Source } from '../contracts/index.js'
-import type { CoverageReport, Progress } from './coverage.js'
+import type { Report, Progress } from './coverage.js'
 import { discover, roots, type Candidate, type Entry, type Location } from './discovery.js'
 import { picker, type Picker } from './picker.js'
 import { AnalysisRunner } from './runner.js'
@@ -12,8 +12,8 @@ import { resolveDates, type Dates } from './scope.js'
 export type Action =
   | { action: 'remove'; source: Source }
   | { action: 'find'; source: Source; kind: Location; recursive: boolean; terminal: boolean }
-  | { action: 'review'; ids: string[]; dates: Dates }
-  | { action: 'start'; grant: string }
+  | { action: 'review' | 'reviewHighlights'; ids: string[]; dates: Dates }
+  | { action: 'start' | 'startHighlights'; grant: string }
   | { action: 'status' | 'cancel' | 'home' | 'exit' | 'edit' | 'touch' | 'ping' }
 export type Reply = {
   files?: Candidate[]
@@ -23,11 +23,11 @@ export type Reply = {
   selected?: string[]
   grant?: string
   progress?: Progress
-  report?: CoverageReport
+  report?: Report
   warn?: boolean
   error?: 'busy' | 'invalid' | 'limit' | 'oversize' | 'unavailable' | 'terminal' | 'failed' | 'cancelled' | 'changed'
 }
-type Scope = { grant: string; ids: string[]; dates: Dates; run: ReturnType<typeof resolveDates> }
+type Scope = { purpose: 'coverage' | 'highlights'; grant: string; ids: string[]; dates: Dates; run: ReturnType<typeof resolveDates> }
 export class Session {
   private entries: Entry[] = []
   private scope: Scope | undefined
@@ -114,7 +114,7 @@ export class Session {
       return this.list()
     }
     if (a.action === 'find') return this.find(a)
-    if (a.action === 'review') {
+    if (a.action === 'review' || a.action === 'reviewHighlights') {
       const { ids, dates } = a
       if (!Array.isArray(ids) || !ids.length || ids.length > coverageLimits.files || new Set(ids).size !== ids.length ||
           !ids.every(id => this.entries.some(e => e.meta.id === id))) throw Error()
@@ -126,10 +126,11 @@ export class Session {
       if (run.from !== from || run.through !== through) return { error: 'changed' }
       this.dates = { period, zone, from, through }
       for (const { meta } of this.entries) meta.checked = selected.has(meta.id)
-      this.scope = { grant: randomUUID(), dates: this.dates, ids, run }
+      this.scope = { purpose: a.action === 'review' ? 'coverage' : 'highlights', grant: randomUUID(), dates: this.dates, ids, run }
       return { grant: this.scope.grant }
     }
-    if (a.action !== 'start' || !scope || scope.grant !== a.grant) throw Error()
+    if ((a.action !== 'start' && a.action !== 'startHighlights') || !scope || scope.grant !== a.grant ||
+        scope.purpose !== (a.action === 'start' ? 'coverage' : 'highlights')) throw Error()
     const run = resolveDates(scope.dates, this.now())
     if (run.from !== scope.run.from || run.through !== scope.run.through) return { error: 'changed' }
     const versions = versionCounts(this.entries.map(e => e.meta))
@@ -141,9 +142,9 @@ export class Session {
     })
     const task = this.current = new AbortController()
     this.progress = { stage: 'checking', file: 1, total: selection.length }
-    void this.runner.start({ selection, run }, task.signal, p => { this.progress = p }).then(report => {
+    void this.runner.start({ selection, run, purpose: scope.purpose }, task.signal, p => { this.progress = p }).then(report => {
       if (!task.signal.aborted) {
-        this.result = report.status === 'coverage' || report.status === 'interrupted' || report.status === 'unavailable'
+        this.result = report.status === 'highlights' || report.status === 'coverage' || report.status === 'interrupted' || report.status === 'unavailable'
           ? { report } : { error: 'failed' }
       }
       this.progress = this.current = undefined

@@ -19,7 +19,7 @@ The target launcher starts a temporary Node.js service on an ephemeral port on `
 
 - **Service.** Own the active session, discovery scope, selection, one-use consent and job lifecycle. Resolve reviewed file references to paths inside the service. Send only the metadata required for selection to the selection view. Refuse overlapping runs.
 - **Analysis worker.** Use the existing reader, adapters and attribution rules. Report the current input number during checks and verification, then the applicable history, evaluation and reporting stages. File position is not a count of verified files. Keep results provisional until a clean worker exit. On cancellation ignore queued messages, stop the worker and wait for exit before accepting another job.
-- **Report.** Use one privacy-filtered presentation model and the same rendering rules for live and [saved reports](#standalone-html-report). Reuse the existing scoring engine for eligible evidence. Current transcript runs yield coverage or diagnostics only. Keep demo facts separate. Never serialize the service state into a report.
+- **Report.** Use one privacy-filtered presentation model and the same rendering rules for live and [saved reports](#standalone-html-report). Reuse the existing scoring engine for eligible evidence. Transcript runs can produce developer diagnostics or [collaboration highlights](#collaboration-highlights). Keep demo facts separate. Never serialize the service state into a report.
 
 The [browser workflow and verification notes](../algorithm/report-validation.md#browser-workflow) describe current implementation limits. The [analysis worker and coverage projection](../algorithm/report-validation.md#local-analysis-worker) have separate tests. Use loopback only for service checks and reopen exports offline after shutdown.
 
@@ -59,7 +59,7 @@ Offer the last 7, 30 or 90 days, the past year, all available history in the che
 
 Keep one-run permission for checked files, local processing, no upload and no modification visible. Show file and byte limits up front. Explain runtime failures when they occur. Put metadata-only discovery, scan details and the account, model and telemetry policy in an adjacent privacy disclosure. Leave originals unchanged and do not save transcript text. Verification can scan the checked files in full. Resolving [rollback](#conversation-rollback) can require structural metadata outside the chosen dates. Skip message bodies outside the interval under the [privacy requirements](privacy.md).
 
-**Start check** (**开始检查**) authorizes only the displayed selection and interval for one run. No additional checkbox or dialog is required. Never add files discovered after confirmation. Require fresh confirmation for each subsequent run, including retries.
+**Start check** (**开始检查**) or **Generate highlights** (**生成花絮**) authorizes only the corresponding purpose for the displayed selection and interval for one run. No additional checkbox or dialog is required. Never add files discovered after confirmation. Require fresh confirmation for each subsequent run, including retries.
 
 ### Experimental analysis and progress
 
@@ -173,7 +173,7 @@ Give readers a self-contained account of the choices the evidence supports. Use 
 
 For example, a balanced opening in `?TDS` gives Director and Curator equal standing. With too few opening choices, the same code gives no candidates. Show the group whenever both opening and decision preferences resolve, including in `PT??`. Never pick a group from a candidate alone.
 
-Keep the [scales](#four-preference-scales), evidence explanations and [method details](#report-reliability) available. Include [suggestions and copyable examples](#your-ai-collaboration-guide) only where supported, without borrowing a candidate's identity. Keep the scoring gates unchanged. Avoid progress toward a character, extra types and prompts to resolve balance by collecting more data. Personal inputs with unverifiable authorship are restricted to [developer diagnostics](#standalone-coverage-report).
+Keep the [scales](#four-preference-scales), evidence explanations and [method details](#report-reliability) available. Include [suggestions and copyable examples](#your-ai-collaboration-guide) only where supported, without borrowing a candidate's identity. Keep the scoring gates unchanged. Avoid progress toward a character, extra types and prompts to resolve balance by collecting more data. Personal inputs with unverifiable authorship remain ineligible for profiling. Keep [developer diagnostics](#standalone-coverage-report) and highlights separate.
 
 ### Report actions and session lifetime
 

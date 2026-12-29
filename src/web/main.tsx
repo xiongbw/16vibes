@@ -1,3 +1,4 @@
+import { Highlights } from './Highlights.js'
 import { flushSync } from 'react-dom'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -31,6 +32,7 @@ type View = 'home' | 'demo' | 'scope' | 'job' | 'result' | 'lost' | 'done'
 function App() {
   const [lang, language] = useState<Language>(initialLang)
   const [view, show] = useState<View>('home')
+  const [highlights, setHighlights] = useState(false)
   const [reply, set] = useState<Reply>({})
   const [index, choose] = useState(0)
   const [sample, finish] = useState<ReturnType<typeof scoreSample> | null>(null)
@@ -78,6 +80,8 @@ function App() {
   function move(next: View, result: Reply = {}) {
     if (!key && next !== 'lost' && next !== 'done') return
     if (next !== 'demo') finish(null)
+    if (next === 'home') setHighlights(false)
+    if (result.report) setHighlights(result.report.status === 'highlights')
     set(result); show(next); window.scrollTo(0,0)
   }
   async function exit() {
@@ -132,6 +136,7 @@ function App() {
     return () => { for (const e of ['keydown','pointerdown','scroll']) window.removeEventListener(e,touch) }
   }, [lang,view])
   const report = sample ? <SampleReport data={sample} lang={lang}/> :
+    reply.report?.status === 'highlights' ? <Highlights data={reply.report} lang={lang} edit={edit}/> :
     reply.report ? <Coverage data={reply.report} lang={lang} edit={edit}/> : null
   function changeLanguage() {
     const anchor = [...document.querySelectorAll('#report section, #report article, #report .audit')].reverse()
@@ -167,7 +172,9 @@ function App() {
     {view === 'home' && <main><div className="hero">
       <div className="pitch"><div className="eyebrow"><i className="dot"/>{t.local}</div>
         <h1>{t.title}<br/><em>{t.subtitle}</em></h1><p>{t.intro}</p>
-        <div className="actions"><button className="primary" onClick={() => analyzeSample(0)}>{t.demo} →</button></div>
+        <div className="actions"><button className="primary" onClick={() => analyzeSample(0)}>{t.demo} →</button>
+          <button onClick={() => { setHighlights(true); move('scope') }}>{t.highlights}</button>
+        </div>
         <small>{t.preview}</small>
       </div><div className="cast"><Character code="PCDS"/><Character code="VTBA"/><Character code="PTDS"/></div>
     </div>
@@ -177,8 +184,8 @@ function App() {
         <button onClick={() => move('scope')}>{t.diagnostics}</button>
       </details>
     </footer></main>}
-    {view === 'scope' && <Scope lang={lang} initial={reply} request={request} advance={r => move('job',r)}/>}
-    {view === 'job' && p && <CheckProgress progress={p} lang={lang} cancel={() => request({action:'cancel'})}/>}
+    {view === 'scope' && <Scope highlights={highlights} lang={lang} initial={reply} request={request} advance={r => move('job',r)}/>}
+    {view === 'job' && p && <CheckProgress highlights={highlights} progress={p} lang={lang} cancel={() => request({action:'cancel'})}/>}
     {view === 'demo' && !sample && <main className="working">
       <div className="eyebrow">{t.sample} {index+1} / {samples.length}</div>
       <h2 role={phase === 'sampleFailed' ? 'alert' : 'status'}>{t[phase]}</h2>

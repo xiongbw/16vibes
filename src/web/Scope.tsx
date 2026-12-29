@@ -10,7 +10,7 @@ import { DateRange } from './DateRange.js'
 import { SourceLogo } from './SourceLogo.js'
 import { words } from './words.js'
 
-type Props = { lang: Language; initial: Reply; request: (a: Action) => Promise<Reply>; advance: (r: Reply) => void }
+type Props = { highlights?: boolean; lang: Language; initial: Reply; request: (a: Action) => Promise<Reply>; advance: (r: Reply) => void }
 type Find = Extract<Action, { action: 'find' }>
 const tool = (s: Source) => s === 'claude' ? 'Claude Code' : 'Codex'
 function span(d: Dates) {
@@ -58,8 +58,10 @@ function FileGroup({ rows, lang, size, toggle, versions }: {
   </div>
 }
 
-export function Scope({ lang, initial, request, advance }: Props) {
-  const t = words(lang)
+export function Scope({ highlights, lang, initial, request, advance }: Props) {
+  const base = words(lang)
+  const t = highlights ? { ...base, diagnostics:base.highlights, consent:base.highlightConsent,
+    experiment:base.highlightNote, run:base.makeHighlights, periodTitle:base.highlightDates } : base
   const [files,setFiles] = useState<Candidate[]>(initial.files ?? [])
   const versions = versionCounts(files)
   const versioned = files.filter(f => f.source === 'codex' && versions.has(rolloutName(f.name)?.thread ?? ''))
@@ -148,8 +150,8 @@ export function Scope({ lang, initial, request, advance }: Props) {
   async function run() {
     if (blocked || !range || starting) return
     lock(true)
-    const review = await request({ action: 'review', ids: checked.map(f => f.id), dates: { ...dates, from: range.from, through: range.through } })
-    const reply = review.grant ? await request({ action: 'start', grant: review.grant }) : review
+    const review = await request({ action: highlights ? 'reviewHighlights' : 'review', ids: checked.map(f => f.id), dates: { ...dates, from: range.from, through: range.through } })
+    const reply = review.grant ? await request({ action: highlights ? 'startHighlights' : 'start', grant: review.grant }) : review
     lock(false)
     if (reply.progress) advance(reply)
     else notify(reply.error === 'oversize' ? 'reduce' : reply.error === 'changed' ? 'changed' : 'invalid')

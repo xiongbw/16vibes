@@ -1,7 +1,7 @@
 import { Worker } from 'node:worker_threads'
-import type { CoverageReport, Job, Message, Progress } from './coverage.js'
+import type { Report, Job, Message, Progress } from './coverage.js'
 
-type Outcome = CoverageReport | { status: 'cancelled' | 'busy' | 'failed' }
+type Outcome = Report | { status: 'cancelled' | 'busy' | 'failed' }
 
 export class AnalysisRunner {
   private active = false
@@ -16,7 +16,7 @@ export class AnalysisRunner {
         workerData: job, trackUnmanagedFds: true
       })
       return await new Promise<Outcome>(resolve => {
-        let report: CoverageReport | undefined
+        let report: Report | undefined
         let failed = false
         const stop = () => { void worker.terminate() }
         signal.addEventListener('abort', stop, { once: true })

@@ -1,6 +1,6 @@
 # 16Vibes documentation
 
-The first transcript adapters have [offline synthetic tests](architecture/adapter-validation.md). The [local browser interface and offline CLI](algorithm/report-validation.md#browser-workflow) produce synthetic reports and explain why selected transcript candidates remain unscored. There is no installable release yet.
+The first transcript adapters have [offline synthetic tests](architecture/adapter-validation.md). The [local browser interface and offline CLI](algorithm/report-validation.md#browser-workflow) produce synthetic reports and explain why selected transcript candidates remain unscored. The local browser also offers experimental [collaboration highlights](architecture/overview.md#collaboration-highlights) without scoring. There is no installable release yet.
 
 - [Glossary](../GLOSSARY.md) distinguishes sessions, goals, steps and behavior events.
 - [Architecture](architecture/overview.md) defines the initial input scope and explains how source records become a profile.
