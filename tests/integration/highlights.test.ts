@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { appendFileSync } from 'node:fs'
 import { highlights } from '../../src/highlights/index.js'
-import { fixture, header, id, legacy, lines, marker, project, run, thread, view } from '../fixtures/sessions.js'
+import { at, block, event, fixture, header, id, legacy, lines, marker, page, project, run, thread, view } from '../fixtures/sessions.js'
 
 const input = (n: number) => project(n, marker)
 const reply = (n: number) => project(n, marker, 'assistant')
@@ -77,4 +77,33 @@ test('a newer day refreshes a repeated motif without duplicating its slot', t =>
   assert.deepEqual(result.more,[])
   assert.deepEqual(highlights(files.toReversed(),run),result)
   assert.deepEqual(highlights(files,{...run,through:'2026-01-10'}).cards,[{ kind:'burst', count:12 }])
+})
+
+test('Codex accounting preserves interval totals but not adjacency or disputed turns', t => {
+  for (const format of ['legacy','paginated'] as const) {
+    const inputAt = (n: number) => format === 'legacy' ? legacy('a',n) : page([block('a')],n)
+    const build = (mode: string) => {
+      const rows: unknown[] = [header(format),inputAt(1),view('b',2,'assistant'),inputAt(3)]
+      for (let i = 0; i < 5; i++) {
+        const call_id = id(100+i)
+        for (const type of ['function_call','function_call_output']) {
+          rows.push({ type:'response_item', timestamp:at, ordinal:rows.length, payload:{ type, call_id } })
+        }
+        const turn = mode === 'same' ? id(3) : mode === 'other' ? id(90) : undefined
+        rows.push(event({ type:'token_count', turn_id:turn, info:{} },rows.length))
+      }
+      rows.push(view('b',rows.length,'assistant'),inputAt(rows.length+1))
+      if (mode === 'gap') rows.splice(6,1)
+      if (mode === 'short') return rows
+      rows.push(view('b',rows.length,'assistant'),inputAt(rows.length+1))
+      return rows
+    }
+    const cards = (mode: string) => highlights([fixture(t,format,lines(build(mode)))],run).cards
+    const peak = [{ kind:'peak', counts:[0,5,0] }]
+    assert.deepEqual(cards('plain'),peak)
+    assert.deepEqual(cards('same'),format === 'paginated' ? peak : [])
+    for (const mode of ['other','short','gap']) assert.deepEqual(cards(mode),[])
+    const spaced = [header(format),inputAt(1),event({type:'token_count'},2),view(marker,3,'assistant'),inputAt(4)]
+    assert.deepEqual(highlights([fixture(t,format,lines(spaced))],run).cards,[])
+  }
 })

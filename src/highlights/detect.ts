@@ -65,7 +65,11 @@ function intervals(offer: Offer) {
     else if (k === 'A' && !pending.size) reply = o.clock.day!
     else reset()
   }
-  return { step, reset }
+  function metadata(linked: boolean, ref?: number) {
+    // Preserve only an open input-to-reply interval, never a turn boundary.
+    if (!active || reply || (linked && (ref === undefined || ref !== turn))) reset()
+  }
+  return { step, reset, metadata }
 }
 
 function turnRef(o: Observation) {
@@ -80,10 +84,13 @@ export function detector() {
   const tools = intervals(offer)
   let trace = '', pairs = 0, pending: number | undefined
   const rows: number[] = [], lengths: number[] = []
-  function clear() {
+  function clearAdjacent() {
     trace = ''
     rows.length = lengths.length = pairs = 0
     pending = undefined
+  }
+  function clear() {
+    clearAdjacent()
     tools.reset()
   }
   function record(o: Observation, length?: number) {
@@ -94,6 +101,11 @@ export function detector() {
     const call = !others.length && link?.target?.file === o.file ? link.target.row : undefined
     if (!day) return clear()
     if (!k) {
+      if (o.source === 'codex' && o.channel !== 'automated' && o.disposition === 'context' &&
+          !o.fragments.length && !o.codexStart && o.reasons.length === 1 && o.reasons[0] === 'metadata') {
+        clearAdjacent()
+        return tools.metadata(o.links.length > 0, ref)
+      }
       // Only the rhythm trace can skip clean turn metadata. Never join length
       // or serial call windows over it. Tool intervals require a matched boundary.
       if (o.source !== 'codex' || o.channel === 'automated' || o.disposition !== 'context' ||
