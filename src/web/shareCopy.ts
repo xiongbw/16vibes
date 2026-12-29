@@ -25,7 +25,7 @@ export const jokes: Record<StyleCode, readonly [Headline,Headline]> = {
   SBVD:[['It starts with “Hi.”','Then comes the lore.'],['开场轻描淡写，','反转自带说明书。']],
   SBVT:[['Just a little spark.','Cue the fireworks.'],['起手一粒火星，','收尾一场烟花。']],
   LFED:[['A feature-length intro.','Now for the series.'],['序言快写完一本书，','正文刚刚开头。']],
-  LFET:[['That was the overture.','Tools, on my cue!'],['刚才只是序曲，','工具组，跟上！']],
+  LFET:[['Others write code.','You conduct a symphony!'],['别人都在敲代码，','你在指挥交响乐！']],
   LFVD:[['A very long intro.','Then it goes offbeat.'],['开场照谱子来，','后面全靠即兴。']],
   LFVT:[['Start with a solo.','Now turn up the tools.'],['开场是段独白，','后来混进了工具声。']],
   LBED:[['A modest prologue.','Season ten is loading.'],['开头就几个字，','转眼连载到第十季。']],
@@ -33,3 +33,8 @@ export const jokes: Record<StyleCode, readonly [Headline,Headline]> = {
   LBVD:[['Once upon a time…','Wait, there’s more.'],['话说从前……','且听下回分解！']],
   LBVT:[['A quiet opening.','Cue the entire crew!'],['开场一声轻轻的咔，','整个剧组都来了。']]
 }
+
+export const conductorCopy = {
+  en: { cue:'Tools, keep up!', stamp:'BEAT BOSS', highlight:'symphony!' },
+  'zh-CN': { cue:'工具组，跟上！', stamp:'控场大师', highlight:'交响乐！' }
+} as const

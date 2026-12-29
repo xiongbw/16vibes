@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import type { Language } from '../report/copy.js'
 import { Character, stylePortrait } from './Character.js'
 import { styleNames } from './styleCopy.js'
-import { jokes, shareText, type StyleCode } from './shareCopy.js'
+import { conductorCopy, jokes, shareText, type StyleCode } from './shareCopy.js'
 
 type Card = { code: StyleCode; lang: Language; sample: boolean }
 
@@ -33,11 +33,21 @@ async function artwork(code: StyleCode) {
 }
 
 async function draw({code,lang,sample}: Card) {
-  const image = await artwork(code)
   const canvas = document.createElement('canvas')
   canvas.width = 1080
   canvas.height = 1350
   const c = canvas.getContext('2d')!
+  if (code === 'LFET') {
+    const { drawConductor } = await import('./conductor.js')
+    await drawConductor(c,lang,sample)
+  } else {
+    drawClassic(c,await artwork(code),{code,lang,sample})
+  }
+  const url = canvas.toDataURL('image/png')
+  return url.startsWith('data:image/png;base64,') ? url : ''
+}
+
+function drawClassic(c: CanvasRenderingContext2D,image: HTMLImageElement,{code,lang,sample}: Card) {
   const ink = '#191524', red = '#cc2317', yellow = '#ffed73'
   const t = shareText[lang], i = lang === 'en' ? 0 : 1
   const [lead,punch] = jokes[code][i]
@@ -89,8 +99,6 @@ async function draw({code,lang,sample}: Card) {
   c.textAlign = 'center'
   text(styleNames[code][i],540,1245,96,985,yellow)
   text(t.scope,540,1311,36,990,'#fffdf0')
-  const url = canvas.toDataURL('image/png')
-  return url.startsWith('data:image/png;base64,') ? url : ''
 }
 
 function Preview({code,lang,sample}: Card) {
@@ -107,7 +115,8 @@ function Preview({code,lang,sample}: Card) {
   if (!png) return <p role="alert">{t.failed}</p>
   return <div className="share-preview">
     <img src={png} alt={[sample ? t.sample : '',code,styleNames[code][lang==='en'?0:1],
-      ...jokes[code][lang==='en'?0:1],t.scope].join(' ')}/>
+      ...jokes[code][lang==='en'?0:1],
+      ...(code==='LFET' ? [conductorCopy[lang].cue,conductorCopy[lang].stamp] : []),t.scope].join(' ')}/>
     <a href={png} download={'16Vibes-'+(sample?'sample-':'')+code+'.png'}>{t.save}</a>
   </div>
 }

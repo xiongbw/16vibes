@@ -7,3 +7,5 @@
 For the [profile key](../algorithm/profiles.md), the four lineup characters are PCDS, PTBA, VCBS and VTBA in that order. Keep character identity stable across styles. The Chinese CEO name can shift from 掌柜 in Classic to 甩手掌柜 in Roast.
 
 The mockups contain illustrative data and an unverified domain. Render real text and numbers dynamically. Use stable lowercase type IDs for production assets. Keep design experiments in ignored local storage. Check rights before distributing fonts or images.
+
+The LFET share card uses a [bundled conductor scene](../../src/web/conductor.webp) with the orange beret from the report portrait. The illustration was generated with OpenAI image generation during development and encoded as transparent WebP. The browser loads it locally on preview. Draw the localized headline, dialogue, stamp and sample label separately. All dialogue is editorial. Do not imply it was extracted from a transcript.
