@@ -23,7 +23,7 @@ test('style resolves all combinations from verified records in each format', t =
         }
         rows.push(cc ? project(next(),marker,'assistant') : view(marker,next(),'assistant'))
       }
-      const files = [201,202].map(n => fixture(t,format,lines(rows).replaceAll(thread,id(n)),id(n)+'.jsonl'))
+      const files = [201,202,203].map(n => fixture(t,format,lines(rows).replaceAll(thread,id(n)),id(n)+'.jsonl'))
       const result = styleReport(files,run)
       assert.equal(result.code,a+b+c+d,format+' '+JSON.stringify(result))
       assert.ok(!JSON.stringify(result).includes(marker))
@@ -31,7 +31,7 @@ test('style resolves all combinations from verified records in each format', t =
     }
 })
 
-test('style leaves ambiguous lengths, missing calls and weak majorities open', () => {
+test('style leaves ambiguous lengths, missing calls and insufficient support open', () => {
   assert.equal(sessionStyle([10,10,20,10,20],1),'????')
   assert.equal(sessionStyle([80,10,10,10]),'SFE?')
   assert.equal(sessionStyle([80,undefined,10,10],0),'S??D')
@@ -53,7 +53,7 @@ test('style discards interrupted runs, duplicate votes and out-of-window inputs'
 test('opaque searches cannot establish a dialogue-only session', t => {
   const rows = [header('legacy'),legacy('a'.repeat(90)),legacy('x',2),legacy('y',3),legacy('z',4),
     { type:'response_item',timestamp:at,ordinal:5,payload:{type:'web_search_call'} }]
-  const files = [201,202].map(n => fixture(t,'legacy',lines(rows).replaceAll(thread,id(n)),id(n)+'.jsonl'))
+  const files = [201,202,203].map(n => fixture(t,'legacy',lines(rows).replaceAll(thread,id(n)),id(n)+'.jsonl'))
   assert.equal(styleReport(files,run).code,'SFE?')
 })
 
@@ -66,7 +66,8 @@ test('style accounts for every selected file by client without changing votes', 
     claude:{selected:1,contributing:1,duplicate:0,empty:0,withheld:0},
     codex:{selected:2,contributing:1,duplicate:1,empty:0,withheld:0}
   })
-  assert.equal(result.code,'S???')
+  assert.equal(result.axes[0]?.left,2)
+  assert.equal(result.code,'????')
   const outside = styleReport(files,{...run,from:'2026-02-01'})
   assert.equal(outside.sources.claude.empty,1)
   assert.equal(outside.sources.codex.empty,1)
@@ -76,4 +77,20 @@ test('style accounts for every selected file by client without changing votes', 
   assert.equal(partial.sources.codex.withheld,1)
   assert.equal(partial.sources.claude.contributing,1)
   assert.equal(styleReport(files,{...run,limits:{readBytes:1}}).sources.codex.selected,0)
+})
+
+test('style checks coverage and agreement independently in both directions', () => {
+  for (const [a,b] of [['SFED','LBVT'],['LBVT','SFED']] as const) {
+    const score = (yes:number,no:number,open:number) => {
+      const codes = [...Array(yes).fill(a),...Array(no).fill(b),...Array(open).fill('????')]
+      return aggregateStyle(codes.map(code => ({source:'codex',code}))).code
+    }
+    assert.equal(score(2,0,0),'????')
+    assert.equal(score(2,1,3),a)
+    assert.equal(score(2,1,4),'????')
+    assert.equal(score(3,1,2),a)
+    assert.equal(score(3,2,0),'????')
+    assert.equal(score(4,2,0),a)
+    assert.equal(score(0,0,0),'????')
+  }
 })

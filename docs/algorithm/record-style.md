@@ -13,6 +13,6 @@ Use the selected window and recorded dates. Count eligible native single-text in
 
 Use the larger length divided by the smaller. Leave intervening values open. Unpaired calls, opaque searches or ambiguous tool blocks prevent a tool vote. D makes no claim about unrecorded activity.
 
-Each verified session with eligible input contributes once per dimension. Require at least two supporting sessions and a strict majority of all contributing sessions, including abstentions. Opposite net directions across clients withhold that dimension. Only four resolved dimensions yield a named style. These experimental cutoffs have no population calibration.
+Each verified session with eligible input contributes once per dimension. Count directional votes separately for each dimension. Require at least three directional votes covering at least half of all contributing sessions. A direction must receive at least two thirds of the directional votes. Abstentions count only toward the total number of contributing sessions. Opposite net directions across clients withhold that dimension. Only four resolved dimensions yield a named style. These experimental cutoffs have no population calibration.
 
 A completed report accounts for every selected file per client. Repeated selections, files withheld by verification or version checks, verified files with no eligible input in the window, and contributing sessions are mutually exclusive. Only the last category enters the vote denominator. Blocked runs return no partial counts.

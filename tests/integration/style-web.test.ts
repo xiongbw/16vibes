@@ -47,18 +47,18 @@ test('both languages show a character only for a fully supported style', () => {
   for (const lang of ['en','zh-CN'] as const) {
     for (const [code,name] of Object.entries(styleNames)) {
       const v = {source:'codex',code}
-      for (const votes of [[v],[v,v]]) {
+      for (const votes of [[v],[v,v],[v,v,v]]) {
         const data = {status:'style' as const,blocked:false,sources:sources(votes.length),sessions:votes.length,...aggregateStyle(votes)}
         const html = renderToStaticMarkup(createElement(StyleView,{data,lang,edit:()=>{}}))
-        assert.equal(html.includes(name[lang==='en'?0:1]),votes.length===2)
-        assert.equal(html.includes('data-role='),votes.length===2)
+        assert.equal(html.includes(name[lang==='en'?0:1]),votes.length===3)
+        assert.equal(html.includes('data-role='),votes.length===3)
         assert.ok(html.includes(data.code))
       }
     }
   }
 })
 
-test('partial style explains missing majority and opposing client trends separately', () => {
+test('partial style explains low coverage and opposing client trends separately', () => {
   for (const conflict of [false,true]) {
     const v = {source:'codex',code:'SBVD'}
     const votes = [v,v,{source:'claude',code:conflict ? 'SBED' : 'SB?D'}]
@@ -70,7 +70,15 @@ test('partial style explains missing majority and opposing client trends separat
     const html = renderToStaticMarkup(createElement(StyleView,{data,lang:'zh-CN',edit:()=>{}}))
     assert.ok(html.includes('Claude Code · '+(votes.length-2)))
     assert.ok(html.includes('Codex · 2'))
-    assert.ok(html.includes(conflict ? '两个工具的记录指向不同方向' : '同一方向所需票数 · 3'))
+    assert.ok(html.includes(conflict ? '两个工具的记录指向不同方向' : '该维度所需明确票数 · 3'))
     assert.ok(!html.includes('data-role='))
   }
+})
+
+test('a split vote with adequate coverage explains the agreement threshold', () => {
+  const votes = ['SFED','SFED','SFED','SFVD','SFVD'].map(code => ({source:'codex',code}))
+  const data = {status:'style' as const,blocked:false,sources:sources(5),sessions:5,...aggregateStyle(votes)}
+  assert.equal(data.code,'SF?D')
+  const html = renderToStaticMarkup(createElement(StyleView,{data,lang:'zh-CN',edit:()=>{}}))
+  assert.ok(html.includes('两个方向都未达到明确票数的三分之二'))
 })

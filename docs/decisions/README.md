@@ -441,3 +441,7 @@ This changes the subject of the [planned report](../architecture/overview.md). T
 ## 0109 · Accepted · Score four dimensions of recorded collaboration
 
 Implement [record styles](../algorithm/record-style.md) independently of the synthetic personal profiles. A record can establish input counts, relative lengths and matched tool events without establishing intent. Require a separate one-run grant. Withhold the character if any dimension is unresolved. Treat numerical boundaries as experimental.
+
+## 0110 · Accepted · Separate coverage from agreement
+
+For each [record-style dimension](../algorithm/record-style.md), require directional votes from at least three sessions and at least half of the contributing sessions. Require two-thirds agreement among those votes. This prevents two sessions from deciding a dimension while allowing some abstentions. Retain the veto for opposing client trends.

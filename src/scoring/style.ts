@@ -1,4 +1,4 @@
-// One vote per verified history and axis. Unknowns remain in the denominator.
+// One vote per verified history and axis. Abstentions count toward coverage only.
 export const dimensions = [['S','L'],['F','B'],['E','V'],['D','T']] as const
 
 export function sessionStyle(lengths: readonly (number | undefined)[], pairs?: number) {
@@ -23,6 +23,7 @@ export function sessionStyle(lengths: readonly (number | undefined)[], pairs?: n
 }
 
 export function aggregateStyle(votes: { source: string; code: string }[]) {
+  const minimumClear = Math.max(3,Math.ceil(votes.length/2))
   const axes = dimensions.map(([a,b],i) => {
     const count = (pole: string) => votes.filter(v => v.code[i] === pole).length
     const left = count(a), right = count(b)
@@ -33,8 +34,9 @@ export function aggregateStyle(votes: { source: string; code: string }[]) {
       bySource.set(source,(bySource.get(source) ?? 0) + delta)
     }
     const conflict = [...bySource.values()].some(n => n < 0) && [...bySource.values()].some(n => n > 0)
-    const enough = Math.max(left,right) >= 2 && Math.max(left,right)*2 > votes.length
+    const clear = left + right
+    const enough = clear >= minimumClear && 3*Math.max(left,right) >= 2*clear
     return { left, right, conflict, pole: enough && !conflict ? winner : '?' }
   })
-  return { axes, code: axes.map(a => a.pole).join('') }
+  return { minimumClear, axes, code: axes.map(a => a.pole).join('') }
 }

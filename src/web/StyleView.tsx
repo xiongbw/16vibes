@@ -11,7 +11,6 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
   const clients = (['claude','codex'] as const).filter(key => sources[key].selected)
   const labels = { claude:'Claude Code', codex:'Codex' }
   const withheld = sources.claude.withheld + sources.codex.withheld
-  const needed = Math.max(2,Math.floor(sessions/2)+1)
   const name = styleNames[code as keyof typeof styleNames]?.[lang === 'en' ? 0 : 1]
   const portrait = roles[Object.keys(styleNames).indexOf(code)]
   return <main id="report">
@@ -24,7 +23,8 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
             if (pole !== '?') return null
             const [title,a,b] = styleAxes[lang][i]!
             return <p key={title}>{title} · {a} {left} / {b} {right} / {t.unknown} {sessions-left-right}
-              <br/>{conflict ? t.conflict : t.required+' · '+needed}</p>
+              <br/>{conflict ? t.conflict : left+right < data.minimumClear
+                ? t.required+' · '+data.minimumClear : t.split}</p>
           })}
           <div className="tags"><span>{t.sessions} · {sessions}</span>
             {clients.map(key => <span key={key}>{labels[key]} · {sources[key].contributing}</span>)}
