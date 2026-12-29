@@ -33,14 +33,15 @@ function FileGroup({ rows, lang, size, toggle, versions }: {
   const [expanded, expand] = useState(false)
   const [largest, sort] = useState(false)
   const selected = rows.filter(f => f.checked)
-  const all = selected.length === rows.length
+  const available = rows.filter(f => !f.stale)
+  const all = available.length > 0 && selected.length === available.length
   const ordered = rows.map((file,i) => ({ file, number: i + 1 }))
   if (large && largest) ordered.sort((a,b) => b.file.bytes - a.file.bytes)
   return <div className="file-group">
     <div className="group-head">
-      <input type="checkbox" checked={all} aria-label={label}
+      <input type="checkbox" checked={all} disabled={!available.length} aria-label={label}
         ref={el => { if (el) el.indeterminate = !all && selected.length > 0 }}
-        onChange={e => toggle(rows,e.target.checked)}/>
+        onChange={e => toggle(available,e.target.checked)}/>
       <button aria-expanded={expanded} aria-label={label + ` (${selected.length}/${rows.length})`} onClick={() => expand(!expanded)}>
         <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
         <span>{title} ({selected.length}/{rows.length})</span>
@@ -50,8 +51,8 @@ function FileGroup({ rows, lang, size, toggle, versions }: {
     {expanded && <>
       {large && <button onClick={() => sort(!largest)}>{largest ? t.original : t.largest}</button>}
       <div className="list">{ordered.map(({file:f,number}) => <label key={f.id}>
-        <input type="checkbox" checked={f.checked} onChange={e => toggle([f],e.target.checked)}/>
-        <span>#{number}　<bdi>{f.name}</bdi>{f.bytes > maxSelectionBytes && <small>{t.tooLarge}</small>}</span>
+        <input type="checkbox" checked={f.checked} disabled={f.stale} onChange={e => toggle([f],e.target.checked)}/>
+        <span>#{number}　<bdi>{f.name}</bdi>{f.stale && <small>{t.stale}</small>}{f.bytes > maxSelectionBytes && <small>{t.tooLarge}</small>}</span>
         <strong title={f.bytes.toLocaleString(lang) + ' B'}>{size(f.bytes)}</strong>
       </label>)}</div>
     </>}
@@ -198,6 +199,7 @@ export function Scope({ styleMode, highlights, lang, initial, request, advance }
               <span aria-hidden="true">{open ? '−' : '+'}</span> {t.addLocal}
             </button>
           </div>
+          {groups.some(g => g.rows.some(f => f.stale)) && <p role="status">{t.staleHint}</p>}
           {open && <div className="picker">
             <p>{t.manualHint} · <code dir="ltr">{source === 'claude'
               ? '~/.claude/projects/…/….jsonl' : '~/.codex/sessions/…/rollout-….jsonl'}</code></p>

@@ -36,7 +36,7 @@ export function StyleView({ data, lang, edit }: { data: StyleReport; lang: Langu
     <section className={name ? 'reveal full' : 'reveal'}>
       <div>
         <div className="eyebrow">{t.title}</div>
-        {blocked ? <p role="alert">{t.blocked}</p> : <>
+        {blocked ? <p role="alert">{data.changed ? t.changed : t.blocked}</p> : <>
           <h1>{!!sessions && <span>{code}<br/></span>}{name ?? (sessions ? known[0]?.tag ?? copy.partial : t.empty)}</h1>
           {!!sessions && <p className="style-line">{name ? styleLines[key][language] :
             single ? copy.one : known[0]?.detail ?? copy.noTrend}</p>}

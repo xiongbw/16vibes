@@ -324,3 +324,50 @@ test('combine, remove and rediscover sources without losing a selection on empty
   assert.notEqual(fresh[0]!.id, original[0]!.id)
   await assert.rejects(session.handle({ action:'review', ids:[original[0]!.id], dates }))
 })
+
+test('style retries retire changed snapshots and require a fresh choice and grant', async t => {
+  const { roots, file } = tree(t)
+  const other = realpathSync(fixture(t,'legacy',lines(ordinary('legacy')),'stable.jsonl').path)
+  const session = new Session(roots,async () => [other,file],() => run.asOf)
+  t.after(() => session.clear())
+  const pick = { ...find, kind:'files' } as const
+  const first = (await session.handle(pick)).files!
+  const old = first.find(f => f.name.startsWith('rollout-'))!
+  const stable = first.find(f => f !== old)!
+  const review = (ids:string[]) => session.handle({ action:'reviewStyle', ids, dates })
+  async function analyze(grant:string) {
+    await session.handle({ action:'startStyle', grant })
+    for (let i=0; i<300; i++) {
+      const reply = await session.handle({action:'status'})
+      if (!reply.progress) {
+        assert.ok(reply.report?.status === 'style')
+        return reply.report
+      }
+      await pause(10)
+    }
+    assert.fail('worker timed out')
+  }
+  const ids = [stable.id,old.id]
+  const { grant } = await review(ids)
+  appendFileSync(file,'\n')
+  const blocked = await analyze(grant!)
+  assert.ok(blocked.blocked && blocked.changed)
+  assert.ok(!('changedFiles' in blocked))
+  assert.equal(blocked.sessions,0)
+  assert.ok(!JSON.stringify(blocked).includes(old.name))
+  const edit = await session.handle({action:'edit'})
+  assert.deepEqual(edit.dates,dates)
+  assert.deepEqual(edit.files!.find(f => f.id === stable.id),stable)
+  assert.deepEqual(edit.files!.find(f => f.id === old.id),{...old,checked:false,stale:true})
+  await assert.rejects(review(ids))
+  await assert.rejects(session.handle({action:'startStyle',grant:grant!}))
+  const retry = await analyze((await review([stable.id])).grant!)
+  assert.equal(retry.sessions,1)
+  assert.equal(retry.blocked,false)
+  await session.handle({action:'edit'})
+  const refreshed = (await session.handle(pick)).files!.find(f => f.name === old.name)!
+  assert.notEqual(refreshed.id,old.id)
+  assert.ok(refreshed.checked && !refreshed.stale)
+  await assert.rejects(review(ids))
+  assert.equal((await analyze((await review([refreshed.id])).grant!)).sessions,1)
+})

@@ -6,7 +6,7 @@ import { basename, join } from 'node:path'
 import type { Source } from '../contracts/index.js'
 import { checkPath, directory, reviewFile, type Review } from '../reader/review.js'
 
-export type Candidate = { id: string; name: string; source: Source; bytes: number; standard: boolean; checked: boolean }
+export type Candidate = { id: string; name: string; source: Source; bytes: number; standard: boolean; checked: boolean; stale?: true }
 export type Entry = { meta: Candidate; path: string; reviewed: Review }
 export type Location = 'standard' | 'files' | 'folder'
 export function roots() {

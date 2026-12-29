@@ -27,6 +27,7 @@ export const styleNames = {
 export const styleText = {
   en: {
     title:'Collaboration style · Experimental', open:'Some dimensions are open', empty:'No eligible inputs in this window',
+    changed:'Files changed after selection. No result was retained. Adjust the selection to review the remaining files or choose the changed files again.',
     blocked:'Verification stopped or exceeded a limit. No result was retained. Try a smaller selection.',
     sessions:'Contributing sessions', selected:'Selected files', withheld:'Excluded by verification or version checks',
     emptyFile:'No eligible input in this window', duplicate:'Repeated selection', details:'File breakdown',
@@ -40,6 +41,7 @@ export const styleText = {
   },
   'zh-CN': {
     title:'协作风格 · 实验版', open:'还有维度未定', empty:'所选时段没有合格输入',
+    changed:'部分文件在选择后发生变化，本次未保留结果。请调整文件，核对剩余选择或重新添加变化的文件。',
     blocked:'核验中断或超出处理上限，本次未保留结果。可以减少文件后再试。',
     sessions:'参与统计的会话', selected:'已选文件', withheld:'核验或版本原因未纳入',
     emptyFile:'时段内无合格输入', duplicate:'重复选择', details:'查看文件去向',

@@ -78,7 +78,7 @@ export class Session {
         if (!prior) additions.push(entry)
         else if (kind === 'files' && prior.meta.source === source) {
           // Only an explicit re-pick can refresh the snapshot. Retire the old ID on change.
-          const next = isDeepStrictEqual(prior.reviewed, entry.reviewed)
+          const next = !prior.meta.stale && isDeepStrictEqual(prior.reviewed, entry.reviewed)
             ? { ...prior, meta: { ...prior.meta, checked: true } } : entry
           replacements.set(prior, next)
           selected.push(next.meta.id)
@@ -117,7 +117,7 @@ export class Session {
     if (a.action === 'review' || a.action === 'reviewHighlights' || a.action === 'reviewStyle') {
       const { ids, dates } = a
       if (!Array.isArray(ids) || !ids.length || ids.length > coverageLimits.files || new Set(ids).size !== ids.length ||
-          !ids.every(id => this.entries.some(e => e.meta.id === id))) throw Error()
+          !ids.every(id => this.entries.some(e => e.meta.id === id && !e.meta.stale))) throw Error()
       const selected = new Set(ids)
       const bytes = this.entries.reduce((sum, e) => sum + (selected.has(e.meta.id) ? e.reviewed.size : 0), 0)
       if (bytes > maxSelectionBytes) return { error: 'oversize' }
@@ -144,6 +144,14 @@ export class Session {
     this.progress = { stage: 'checking', file: 1, total: selection.length }
     void this.runner.start({ selection, run, purpose: scope.purpose }, task.signal, p => { this.progress = p }).then(report => {
       if (!task.signal.aborted) {
+        if (report.status === 'style' && report.changedFiles) {
+          // Reader file numbers refer to the reviewed selection, not discovery order.
+          const stale = new Set(report.changedFiles.map(n => scope.ids[n-1]))
+          for (const entry of this.entries) {
+            if (stale.has(entry.meta.id)) entry.meta = { ...entry.meta, checked:false, stale:true }
+          }
+          delete report.changedFiles
+        }
         this.result = report.status === 'style' || report.status === 'highlights' || report.status === 'coverage' || report.status === 'interrupted' || report.status === 'unavailable'
           ? { report } : { error: 'failed' }
       }

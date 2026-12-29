@@ -71,6 +71,8 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
     tally.contributing++
     votes.push({ source:file.source, code })
   }
-  return { status, blocked: !verified, sources, sessions:votes.length, ...aggregateStyle(votes) }
+  const changedFiles = batch.files.filter(f => f.reasons.includes('file_changed')).map(f => f.file)
+  return { status, blocked: !verified, sources, sessions:votes.length, ...aggregateStyle(votes),
+    ...(changedFiles.length && { changed:true, changedFiles }) }
 }
 export type StyleReport = ReturnType<typeof styleReport>
