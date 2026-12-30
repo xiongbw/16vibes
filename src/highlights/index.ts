@@ -19,11 +19,13 @@ export function highlights(selection: readonly Input[], run: Run, progress?: (p:
   const daily = dailyPairs()
   const groups = new Set<number>()
   let multipleVersions = false
+  const disputed = new Set<number>()
   const members = new Map<number, number | undefined>()
   const scenes = new Map<number, Scene>()
   const inputs = new Set<number>()
   let current = detector(), file = 0
   const batch = scanHighlights(selection, run, {
+    disputed,
     record(o, length) {
       if (file !== o.file) { file = o.file; current = detector() }
       if (o.disposition === 'candidate' && o.clock.day) inputs.add(o.file)
@@ -44,7 +46,7 @@ export function highlights(selection: readonly Input[], run: Run, progress?: (p:
   const status = 'highlights'
   const blocked: HighlightsReport = { status, state:'incomplete', cards:[], more:[] }
   if (batch.status === 'interrupted') return batch.limit ? { ...blocked, state:'limit' } : blocked
-  const verified = verifiedGroups(batch.files,members)
+  const verified = verifiedGroups(batch.files,members,disputed)
   if (!verified) return blocked
   const { records, history } = verified
   let verifiedHistory = false, hasInput = false

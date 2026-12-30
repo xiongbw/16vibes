@@ -23,9 +23,11 @@ export class Gap {
 }
 function invalid(): never { throw new Gap('invalid_json') }
 
-export function parse(bytes: Buffer, limits: Limits): Value {
+export function parse(bytes: Buffer, limits: Limits, fileStart = false): Value {
   if (!isUtf8(bytes)) throw new Gap('invalid_utf8')
-  let i = 0
+  // Keep offsets relative to the original bytes for the verified body reread.
+  const start = fileStart && bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191 ? 3 : 0
+  let i = start
   let remaining = limits.values
   let build = false
   const space = () => {
@@ -101,7 +103,7 @@ export function parse(bytes: Buffer, limits: Limits): Value {
   value(0)
   space()
   if (i !== bytes.length) invalid()
-  i = 0
+  i = start
   remaining = limits.values
   build = true
   return value(0)

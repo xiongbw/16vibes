@@ -252,6 +252,8 @@ test('excluded Claude metadata alone cannot suppress independent highlights', t 
   assert.equal(expected.cards.length,1)
   for (const files of [[a,metadata],[metadata,a]]) assert.deepEqual(highlights(files,run),expected)
   for (const tail of ['{',{type:'unknown'}]) {
+    const unrelated = fixture(t,'claude-project',lines([...tags,tail]),id(901)+'.jsonl')
+    assert.deepEqual(highlights([unrelated,a],run).cards,expected.cards)
     const broken = make([...tags,tail])
     const result = highlights([a,broken],run)
     assert.equal(result.state,'partial')

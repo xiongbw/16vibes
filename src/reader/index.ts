@@ -82,7 +82,7 @@ function inventory(p: Pending, input: Input, budget: Budget, probe: Budget) {
       const row = new Row(p.result.file, line, input.source, adapter.profile, offset, bytes?.length ?? 0, probe)
       if (!bytes) return
       try {
-        const data = fields(parse(bytes, budget.limits))
+        const data = fields(parse(bytes, budget.limits, offset === 0))
         if (data) adapter.read(row, data, bytes)
       } catch (e) {
         if (!(e instanceof Gap)) throw e
@@ -95,7 +95,7 @@ function inventory(p: Pending, input: Input, budget: Budget, probe: Budget) {
   probe.releaseGroup()
 }
 
-function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: number) {
+function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: number, dispute?: (thread: string) => void) {
   const { result, rows } = p
   const adapter = input.source === 'claude' ? new Claude() : new Codex()
   result.profile = adapter.profile
@@ -108,7 +108,7 @@ function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: num
       const r = new Row(result.file, rows.length + 1, input.source, adapter.profile, offset, bytes?.length ?? 0, budget)
       try {
         if (!bytes) throw new Gap('size_limit')
-        const data = fields(parse(bytes, budget.limits))
+        const data = fields(parse(bytes, budget.limits, offset === 0))
         if (!data) throw new Gap('invalid_shape')
         r.signature = digest(bytes)
         r.identity = identity(input.source, data, bytes)
@@ -118,6 +118,12 @@ function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: num
             : { basis: 'write', instant: time, write: time }
         }
         adapter.read(r, data, bytes)
+        if (dispute && (r.o.disposition === 'invalid' || r.o.disposition === 'unsupported')) {
+          const hint = input.source === 'claude' ? data.sessionId :
+            label(bytes,data.type) === 'session_meta' ? fields(data.payload)?.id : fields(data.payload)?.thread_id
+          const thread = label(bytes,hint)
+          if (thread && thread !== expected) dispute(thread)
+        }
         result.profile = adapter.profile
       } catch (e) {
         if (!(e instanceof Gap)) throw e
@@ -146,6 +152,7 @@ function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: num
 
 interface Metrics {
   style?: true
+  disputed?: Set<number>
   record: (o: Observation, length: number | undefined, opaqueTool?: boolean) => void
   member: (file: number, group: number | undefined) => void
 }
@@ -301,7 +308,21 @@ function batch(selection: readonly Input[], run: Run, hooks: Hooks, grouped: boo
         for (const p of group) {
           hooks.progress?.({ stage: 'verifying', file: ++position, total })
           hooks.beforeVerify?.(p.result.file)
-          read(p, inputs[p.result.file - 1]!, budget, hooks, total)
+          const input = inputs[p.result.file - 1]!
+          // A hint can veto a related group, never establish membership or a vote.
+          const dispute = (thread: string) => {
+            const related = groups.get(input.source + ':' + thread)
+            if (related) metrics?.disputed?.add(related[0]!.result.file)
+          }
+          read(p, input, budget, hooks, total, metrics ? dispute : undefined)
+          if (metrics && p.rollout && p.rollout.thread !== p.thread) {
+            dispute(p.rollout.thread)
+            if (p.thread) dispute(p.thread)
+          }
+          if (metrics && !p.thread && input.source === 'claude' &&
+              p.rows.some(r => r.o.disposition === 'invalid' || r.o.disposition === 'unsupported')) {
+            dispute(basename(input.path,'.jsonl').toLowerCase())
+          }
         }
       }
       finishGroup(group, asOf, inside, hooks, base.coverage, metrics)

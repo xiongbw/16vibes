@@ -63,8 +63,8 @@ test('style accounts for every selected file by client without changing votes', 
   const files = [a,b,a]
   const result = styleReport(files,run)
   assert.deepEqual(result.sources,{
-    claude:{selected:1,contributing:1,duplicate:0,empty:0,withheld:0,outside:0,subagent:0,single:1},
-    codex:{selected:2,contributing:1,duplicate:1,empty:0,withheld:0,outside:0,subagent:0,single:1}
+    claude:{selected:1,contributing:1,duplicate:0,empty:0,withheld:0,outside:0,subagent:0,damaged:0,unsupported:0,unidentified:0,versions:0,uncertain:0,single:1},
+    codex:{selected:2,contributing:1,duplicate:1,empty:0,withheld:0,outside:0,subagent:0,damaged:0,unsupported:0,unidentified:0,versions:0,uncertain:0,single:1}
   })
   assert.equal(result.axes[0]?.left,2)
   assert.equal(result.code,'????')
@@ -170,5 +170,57 @@ test('Claude server-side tool blocks cannot establish a dialogue-only session', 
       project(5,[block],'assistant')]
     const files = [201,202,203].map(n => fixture(t,'claude-project',lines(rows).replaceAll(thread,id(n)),id(n)+'.jsonl'))
     assert.equal(styleReport(files,run).code,type === 'thinking' ? 'SFED' : 'SFE?',type)
+  }
+})
+
+test('five Claude selections keep the same coverage when Codex joins or order changes', t => {
+  const good = [501,502,503].map(n => fixture(t,'claude-project',
+    lines([project(1,marker),project(2,'ok'),project(3,'ok'),project(4,'ok')]).replaceAll(thread,id(n)),id(n)+'.jsonl'))
+  const files = [...good,fixture(t,'claude-project','{'),fixture(t,'claude-project',lines([{type:'future'}]))]
+  const codex = fixture(t,'legacy',lines([header('legacy'),legacy(marker)]))
+  const alone = styleReport(files,run)
+  const mixed = styleReport([codex,...files],run)
+  assert.deepEqual(mixed.sources.claude,alone.sources.claude)
+  assert.deepEqual(styleReport([...files].reverse().concat(codex),run),mixed)
+  assert.equal(alone.sources.claude.withheld,2)
+  assert.equal(alone.sessions,3)
+  assert.equal(mixed.sessions,4)
+  assert.equal(mixed.code,'SFED')
+  assert.equal(alone.code,mixed.code)
+  for (const c of Object.values(mixed.sources))
+    assert.equal(c.selected,c.withheld+c.empty+c.duplicate+c.contributing)
+})
+
+test('structural hints only veto related histories, even when the copy has no valid header', t => {
+  const a = fixture(t,'claude-project',lines([project(1,marker)]))
+  const b = fixture(t,'claude-project',lines([project(1,marker)]).replaceAll(thread,id(802)))
+  for (const bad of [
+    fixture(t,'claude-project',lines([{type:'user',sessionId:thread}])),
+    fixture(t,'claude-project','{',thread+'.jsonl'),
+    fixture(t,'claude-project',lines([project(1,marker)])+'{'),
+    fixture(t,'claude-project',lines([project(1,marker)]))
+  ]) {
+    const r = styleReport([a,b,bad],run)
+    assert.equal(r.sessions,1)
+    assert.equal(r.sources.claude.withheld,2)
+    assert.deepEqual(styleReport([bad,b,a],run),r)
+    assert.ok(!JSON.stringify(r).includes(thread))
+  }
+  const valid = fixture(t,'legacy',lines([header('legacy'),legacy(marker)]))
+  const copy = fixture(t,'legacy','{','rollout-2026-01-10T11-00-00-'+thread+'.jsonl')
+  const result = styleReport([copy,valid,a],run)
+  assert.equal(result.sources.codex.withheld,2)
+  assert.equal(result.sources.claude.contributing,1)
+})
+
+test('Windows CRLF and a single initial UTF-8 BOM preserve votes and verified offsets', t => {
+  for (const format of profiles) {
+    const body = ['a'.repeat(80),'ok','ok','ok'].map((s,i)=>format==='claude-project' ?
+      project(i+1,s) : format==='legacy' ? legacy(s,i+1) : page([block(s)],i+1))
+    const data = lines(format==='claude-project' ? body : [header(format),...body]).replaceAll('\n','\r\n')
+    const files = [501,502,503].map(n=>fixture(t,format,'\uFEFF'+data.replaceAll(thread,id(n)),id(n)+'.jsonl'))
+    assert.equal(styleReport(files,run).code,'SFED')
+    const broken = fixture(t,format,data.replace('\n','\n\uFEFF'))
+    assert.equal(styleReport([broken],run).sources[broken.source].damaged,1)
   }
 })

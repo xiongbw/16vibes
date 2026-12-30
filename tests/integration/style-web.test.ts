@@ -11,7 +11,7 @@ import { styleLines, styleNames } from '../../src/web/styleCopy.js'
 import { fixture, header, legacy, lines, marker, run } from '../fixtures/sessions.js'
 
 function sources(n: number) {
-  const empty = {selected:0,contributing:0,duplicate:0,empty:0,withheld:0,outside:0,subagent:0,single:0}
+  const empty = {selected:0,contributing:0,duplicate:0,empty:0,withheld:0,outside:0,subagent:0,damaged:0,unsupported:0,unidentified:0,versions:0,uncertain:0,single:0}
   return {claude:empty,codex:{...empty,selected:n,contributing:n}}
 }
 
