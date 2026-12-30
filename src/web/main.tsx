@@ -46,10 +46,11 @@ async function prepareConnection() {
     })
   }
   if (!key) { port.close(); return }
-  missingKey = false
   window.addEventListener('pagehide', event => {
     if (key && !event.persisted) port.postMessage({ entry, key })
   })
+  if (missingKey) port.postMessage({ entry, received: true })
+  missingKey = false
 }
 // Reopening the launch link in the same tab can be a fragment-only navigation.
 window.addEventListener('hashchange', () => {
