@@ -13,11 +13,10 @@ import { Character } from './Character.js'
 import { CheckProgress } from './CheckProgress.js'
 import { Scope } from './Scope.js'
 import { clipboard, standalone } from './export.js'
-import conductor from './lfet.webp?inline'
+import { loadPortrait } from './artwork.js'
 import css from './style.css?inline'
 
 declare const __STYLE_SAMPLES__: StyleReport[]
-const portraits = { LFET: conductor }
 const samples = __STYLE_SAMPLES__
 const style = document.createElement('style')
 style.textContent = css
@@ -120,6 +119,14 @@ function App() {
     for (const e of ['keydown','pointerdown','scroll']) window.addEventListener(e,touch)
     return () => { for (const e of ['keydown','pointerdown','scroll']) window.removeEventListener(e,touch) }
   }, [lang,view])
+  const code = sample?.code ?? (reply.report?.status === 'style' ? reply.report.code : undefined)
+  const [portraits,setPortraits] = useState({})
+  useEffect(() => {
+    let active = true
+    // The vector fallback remains available if a local asset fails to load.
+    void loadPortrait(code).then(images => { if (active) setPortraits(images) }).catch(() => {})
+    return () => { active = false }
+  },[code])
   const report = sample ? <StyleView portraits={portraits} live data={sample} lang={lang}/> :
     reply.report?.status === 'style' ? <StyleView portraits={portraits} live data={reply.report} lang={lang} edit={edit}/> :
     reply.report?.status === 'highlights' ? <Highlights data={reply.report} lang={lang} edit={edit}/> :
@@ -137,7 +144,8 @@ function App() {
     const container = document.createElement('div')
     const root = createRoot(container)
     try {
-      flushSync(() => root.render(<StyleView portraits={portraits} data={sample} lang={lang}/>))
+      const images = await loadPortrait(sample.code)
+      flushSync(() => root.render(<StyleView portraits={images} data={sample} lang={lang}/>))
       const html = await standalone(container.innerHTML,css,lang)
       const link = document.createElement('a')
       link.href = URL.createObjectURL(new Blob([html],{type:'text/html'}))

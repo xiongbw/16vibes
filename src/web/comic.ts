@@ -1,15 +1,15 @@
 import type { Language } from '../report/copy.js'
-import { conductorCopy, jokes, shareText } from './shareCopy.js'
+import { captions, type StyleCode, jokes, shareText } from './shareCopy.js'
 import { styleNames } from './styleCopy.js'
-import scene from './conductor.webp?inline'
+import { artwork } from './artwork.js'
 
-export async function drawConductor(c: CanvasRenderingContext2D, lang: Language, sample: boolean) {
+export async function drawComic(c: CanvasRenderingContext2D, code: StyleCode, lang: Language, sample: boolean) {
   const image = new Image()
-  image.src = scene
+  image.src = (await artwork[code].scene()).default
   await image.decode()
   const ink = '#100e16', red = '#d41212'
-  const t = shareText[lang], {cue,stamp,highlight} = conductorCopy[lang]
-  const [lead,punch] = jokes.LFET[lang==='en'?0:1]
+  const t = shareText[lang], [cue,stamp,highlight] = captions[code][lang==='en'?0:1]
+  const [lead,punch] = jokes[code][lang==='en'?0:1]
   const english = lang === 'en'
   function label(value: string,x: number,y: number,size: number,width: number,color=ink,weight=0) {
     c.font = '900 '+size+'px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif'
@@ -55,19 +55,36 @@ export async function drawConductor(c: CanvasRenderingContext2D, lang: Language,
   c.rotate(-0.036)
   c.transform(1,0,-0.085,1,0,0)
   label(lead,0,0,english?118:135,993,ink,9)
-  label(punch.slice(0,-highlight.length),english?-212:-233,149,english?109:141,english?568:524,ink,9)
-  label(highlight,english?303:274,149,english?109:146,english?418:471,red,9)
+  const prefix = punch.slice(0,-highlight.length).trimEnd()
+  const size = english ? 109 : 141
+  c.font = '900 '+size+'px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif'
+  const left = Math.min(c.measureText(prefix).width,english?568:524)
+  const right = Math.min(c.measureText(highlight).width,english?418:471)
+  const gap = english ? 22 : 8
+  label(prefix,-(right+gap)/2,149,size,left,ink,9)
+  label(highlight,(left+gap)/2,149,english?109:146,right,red,9)
   c.fillStyle = red
-  if (english) c.translate(44,-6)
+  c.translate((left+gap)/2-right/2,english?-6:0)
+  c.scale(right/467,1)
   c.fill(new Path2D('M40 180 Q259 146 467 175 L460 189 Q250 169 40 199Z'))
   c.restore()
   c.fillStyle = '#eaa43c'
   c.beginPath()
-  c.ellipse(522,1104,484,23,0,0,Math.PI*2)
+  c.ellipse(code === 'LFET' ? 522 : 443,1104,code === 'LFET' ? 484 : 398,23,0,0,Math.PI*2)
   c.fill()
   c.fillStyle = ink
   c.fill(new Path2D('M56 629L194 709L50 651Z M90 583L204 687L105 584Z M171 604L219 672L184 602Z M943 851L1041 793L1046 811Z M951 861L1033 850L1031 865Z'))
-  c.drawImage(image,21,414,1080,720)
+  c.save()
+  if (code === 'LFET') {
+    c.drawImage(image,21,414,1080,720)
+  } else {
+    // Leave the right column clear for dialogue, including tall props.
+    const scale = Math.min(710/image.naturalWidth,680/image.naturalHeight)
+    const w = scale*image.naturalWidth, h = scale*image.naturalHeight
+    c.drawImage(image,443-w/2,1112-h,w,h)
+    c.translate(229,96)
+    c.scale(0.79,0.84)
+  }
   const bubble = new Path2D('M670 567 C560 463 729 408 898 435 C1116 465 1083 617 853 609 Q761 609 708 591 L602 627Z')
   c.fillStyle = '#fffefa'
   c.fill(bubble)
@@ -76,7 +93,7 @@ export async function drawConductor(c: CanvasRenderingContext2D, lang: Language,
   c.stroke(bubble)
   label(cue,836,544,63,351,ink,4)
   c.save()
-  c.translate(927,693)
+  c.translate(code === 'LFET' ? 927 : 876,693)
   c.scale(0.84,0.91)
   c.rotate(-0.24)
   c.strokeStyle = red
@@ -88,8 +105,9 @@ export async function drawConductor(c: CanvasRenderingContext2D, lang: Language,
   c.setLineDash([])
   label(stamp,0,22,58,244,red,3)
   c.restore()
-  const [en,zh] = styleNames.LFET
-  label('LFET · '+(lang==='en'?en:zh+' / '+en),540,1220,english?79:67,992,ink,3)
+  c.restore()
+  const [en,zh] = styleNames[code]
+  label(code+' · '+(lang==='en'?en:zh+' / '+en),540,1220,english?79:67,992,ink,3)
   label(t.scope,540,1300,39,710,ink,1)
   c.fillStyle = ink
   c.fillRect(72,1283,94,5)

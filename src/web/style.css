@@ -65,6 +65,7 @@ section+section{border-top:1px solid var(--line)}
 .reveal:not(.full) .tags{justify-content:center}
 .reveal h1 span{color:var(--deep);font-size:.78em}
 .portrait{max-width:360px;width:92%;margin:auto}
+.portrait img.character{object-fit:contain;aspect-ratio:1}
 .portrait:before{inset:9% 4%;background:color-mix(in srgb,var(--tint) 24%,transparent)}
 .tags{gap:7px;margin:18px 0}
 .tags span{border-radius:22px;padding:5px 12px;color:var(--deep);background:color-mix(in srgb,var(--tint) 21%,white);font-size:.85rem;font-weight:640}

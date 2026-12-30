@@ -161,3 +161,27 @@ test('live and standalone portraits use only the matching bundled style artwork'
     }
   }
 })
+
+test('every resolved style has two unique illustrations and bilingual comic copy', async () => {
+  const { artwork, loadPortrait } = await import('../../src/web/artwork.js')
+  const { captions, jokes } = await import('../../src/web/shareCopy.js')
+  const { readFileSync } = await import('node:fs')
+  const assets = new Set<string>()
+  assert.deepEqual(Object.keys(artwork).sort(),Object.keys(styleNames).sort())
+  assert.deepEqual(await loadPortrait('LF?T'),{})
+  for (const code of Object.keys(styleNames) as (keyof typeof styleNames)[]) {
+    const id = code.toLowerCase()
+    const paths = code === 'LFET' ? ['lfet','conductor'] : ['art/'+id,'art/'+id+'-scene']
+    for (const path of paths) {
+      const bytes = readFileSync('src/web/'+path+'.webp')
+      assert.equal(bytes.toString('ascii',8,12),'WEBP')
+      assets.add(bytes.toString('base64'))
+    }
+    for (const i of [0,1] as const) {
+      const [cue,stamp,highlight] = captions[code][i]
+      const punch = jokes[code][i][1]
+      assert.ok(cue && stamp && highlight && punch.endsWith(highlight) && punch.length > highlight.length,code)
+    }
+  }
+  assert.equal(assets.size,32)
+})

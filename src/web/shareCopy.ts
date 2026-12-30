@@ -34,7 +34,22 @@ export const jokes: Record<StyleCode, readonly [Headline,Headline]> = {
   LBVT:[['A quiet opening.','Cue the entire crew!'],['开场一声轻轻的咔，','整个剧组都来了。']]
 }
 
-export const conductorCopy = {
-  en: { cue:'Tools, keep up!', stamp:'BEAT BOSS', highlight:'symphony!' },
-  'zh-CN': { cue:'工具组，跟上！', stamp:'控场大师', highlight:'交响乐！' }
-} as const
+type Caption = readonly [cue:string, stamp:string, highlight:string]
+export const captions: Record<StyleCode, readonly [Caption,Caption]> = {
+  SFED:[['Keep it short!','LESS IS MORE','a haiku.'],['就这一点！','精简大师','便签。']],
+  SFET:[['Go, go, go!','FAST START','you’re up!'],['开工啦！','闪电出击','开工了。']],
+  SFVD:[['That’s it!','THE END','The end.'],['这就完啦？','极速完结','全剧终。']],
+  SFVT:[['Next shot!','CUT IT','Export.'],['下一镜！','手起剪落','跳剪。']],
+  SBED:[['Flip it over!','AIR MAIL','the back.'],['翻面看看！','背面有料','密密麻麻。']],
+  SBET:[['Pass the wrench!','PIT CREW','the garage.'],['扳手拿来！','随身车间','车间。']],
+  SBVD:[['One more twist!','PLOT TWIST','the lore.'],['还有反转！','伏笔满满','说明书。']],
+  SBVT:[['Stand back!','BIG BANG','fireworks.'],['捂好耳朵！','火力全开','烟花。']],
+  LFED:[['Page one!','PROLOGUE','the series.'],['翻到正文！','开篇巨制','开头。']],
+  LFET:[['Tools, keep up!','BEAT BOSS','symphony!'],['工具组，跟上！','控场大师','交响乐！']],
+  LFVD:[['Follow my lead!','FREE JAZZ','offbeat.'],['跟着感觉走！','自由发挥','即兴。']],
+  LFVT:[['More bass!','REMIX','the tools.'],['低音再加点！','混音高手','工具声。']],
+  LBED:[['Still typing!','ON AIR','loading.'],['还没写完！','持续连载','第十季。']],
+  LBET:[['Right on time!','TICK TOCK','clockwork.'],['准点开工！','分秒不差','报时。']],
+  LBVD:[['Stay tuned!','ENCORE','more.'],['先别走！','再来一段','分解！']],
+  LBVT:[['Action!','FULL CREW','crew!'],['各组就位！','全员开机','都来了。']]
+}
