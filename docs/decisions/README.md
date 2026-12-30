@@ -469,3 +469,7 @@ For the [local browser](../algorithm/report-validation.md#browser-workflow), all
 ## 0116 · Accepted · Preserve unsubmitted choices across a same-tab reload
 
 Amend 0115 to include temporary UI choices in the same in-memory handoff. Limit the draft to language, mode, source categories, random run-local file IDs with check states and date controls. No names, paths, contents, grants or reports. Restore the service's current job or report before considering a draft. Match choices by ID only and require fresh confirmation. See [browser validation](../algorithm/report-validation.md#browser-workflow).
+
+## 0117 · Accepted · Bridge reloads when shared workers terminate between documents
+
+Amend 0115 and 0116 for browsers that ignore the extended lifetime option. Use a same-origin service worker with a scope outside the application page and no fetch handler. Extend the deposit event for eight seconds and apply the same entry, expiry and recipient acknowledgement checks to both transports. Only the static script and registration may outlive the worker. Keep credentials and drafts in memory and request unregistration on explicit exit. Preserve the original [reconnection path](../algorithm/report-validation.md#browser-workflow) when handoff fails.

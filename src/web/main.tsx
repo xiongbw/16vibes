@@ -1,3 +1,4 @@
+import relayURL from './handoff.ts?worker&url'
 import { restoreSelection, type Draft, type Preferences } from './reload.js'
 import { Highlights } from './Highlights.js'
 import { flushSync } from 'react-dom'
@@ -30,18 +31,34 @@ if (key) history.replaceState(null, '', '/')
 
 // Scope the in-memory handoff to a reload of this exact history entry.
 // A bare address, new tab or history traversal cannot request recovery.
+let relayRegistration: ServiceWorkerRegistration | undefined
 async function prepareConnection() {
   const entry = (window as Window & { navigation?: { currentEntry?: { key: string } } }).navigation?.currentEntry?.key
   const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
   if (!entry || (!key && (nav?.type !== 'reload' || location.hash))) return
-  const worker = new SharedWorker(new URL('./handoff.ts', import.meta.url), {
-    extendedLifetime: true
+  // Some browsers accept the options object but ignore extendedLifetime.
+  let extended = false
+  const worker = new SharedWorker(relayURL, {
+    get extendedLifetime() { extended = true; return true }
   } as WorkerOptions)
-  const port = worker.port
+  let relay: ServiceWorker | undefined
+  if (!extended && navigator.serviceWorker) {
+    try {
+      const registration = await navigator.serviceWorker.register(relayURL, { scope: '/assets/relay/' })
+      const target = registration.active ?? registration.installing ?? registration.waiting
+      if (target && target.scriptURL === new URL(relayURL, location.href).href) {
+        relayRegistration = registration
+        relay = target
+        worker.port.close()
+      }
+    } catch { /* Private browsing can disable registration. Keep the shared port. */ }
+  }
+  const channel = relay ? new MessageChannel() : undefined
+  const port = channel?.port1 ?? worker.port
   if (!key) {
     key = await new Promise<string>(resolve => {
       const timeout = setTimeout(() => resolve(''), 8000)
-      worker.onerror = () => {
+      if (!relay) worker.onerror = () => {
         clearTimeout(timeout)
         resolve('')
       }
@@ -51,12 +68,16 @@ async function prepareConnection() {
         preferences = data.preferences ?? {}
         resolve(data.key)
       }
-      port.postMessage({ entry })
+      if (relay && channel) relay.postMessage({ entry }, [channel.port2])
+      else port.postMessage({ entry })
     })
   }
   if (!key) { port.close(); return }
   window.addEventListener('pagehide', event => {
-    if (key && !event.persisted) port.postMessage({ entry, key, preferences })
+    if (!key || event.persisted) return
+    const deposit = { entry, key, preferences }
+    if (relay) relay.postMessage(deposit)
+    else port.postMessage(deposit)
   })
   if (missingKey) port.postMessage({ entry, received: true })
   missingKey = false
@@ -119,6 +140,7 @@ function App() {
     const reply = await request({ action:'exit' })
     if (reply.error) return
     key = ''
+    void relayRegistration?.unregister().catch(() => undefined)
     move('done')
   }
   async function reset(next: View) {

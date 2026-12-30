@@ -4,7 +4,9 @@ import assert from 'node:assert/strict'
 
 test('reload handoff is entry-specific, single-use and expires even with delayed timers', async t => {
   t.mock.timers.enable({ apis: ['Date','setTimeout'], now: 1000 })
-  const worker = new EventTarget()
+  const worker = Object.assign(new EventTarget(), {
+    registration: {}, location: { origin: 'http://127.0.0.1:1234' }
+  })
   Reflect.set(globalThis, 'self', worker)
   t.after(() => { Reflect.deleteProperty(globalThis, 'self') })
   await import('../../src/web/handoff.js')
@@ -33,6 +35,40 @@ test('reload handoff is entry-specific, single-use and expires even with delayed
   send('one', key)
   t.mock.timers.tick(8000)
   assert.deepEqual(send('one'), [''])
+
+  await t.test('service relay rejects foreign origins and isolates interrupted reloads', () => {
+    let holds = 0
+    function relay(entry: string, deposit = false, origin = worker.location.origin) {
+      const replies: unknown[] = []
+      const port = {
+        postMessage: (value: unknown) => replies.push(value),
+        onmessage: (_event: unknown) => {}
+      }
+      worker.dispatchEvent(Object.assign(new Event('message'), {
+        origin, ports: deposit ? [] : [port],
+        data: deposit ? { entry, key, preferences: { language: 'en' } } : { entry },
+        waitUntil: () => { holds++ }
+      }))
+      return { replies, ack: () => port.onmessage({ data: { entry, received: true } }) }
+    }
+    relay('one', true, 'http://127.0.0.1:5678')
+    assert.deepEqual(relay('one').replies, [''])
+    relay('one', true)
+    assert.equal(holds, 1)
+    assert.deepEqual(relay('two').replies, [''])
+    assert.deepEqual(relay('one', false, 'https://example.org').replies, [])
+    const interrupted = relay('one')
+    assert.deepEqual(interrupted.replies, expected)
+    assert.deepEqual(relay('one').replies, expected)
+    interrupted.ack()
+    const final = relay('one')
+    assert.deepEqual(final.replies, expected)
+    final.ack()
+    assert.deepEqual(relay('one').replies, [''])
+    relay('one', true)
+    t.mock.timers.tick(8000)
+    assert.deepEqual(relay('one').replies, [''])
+  })
 })
 
 test('an empty selection and an incomplete custom date survive a reload without authorization', () => {
