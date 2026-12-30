@@ -1,11 +1,19 @@
 import type { Observation } from '../contracts/index.js'
-import { fields, label, Token, type Fields } from './json.js'
+import { fields, label, Token, type Fields, type Value } from './json.js'
 
 // Only fixed counters cross the reader boundary. Never key a report by a log value.
 export function counters() {
   return {
     incompleteTail:0, missingCall:0, missingResult:0, windowPair:0, ambiguousPair:0,
     candidates:0, eligible:0, participating:0, used:0,
+    promptNoHead:0, promptOldHead:0, promptUnknownHead:0, promptBrokenChain:0,
+    promptHeadMatch:0, promptHeadUnproven:0, promptExplicit:0, promptRewind:0,
+    promptOne:0, promptTwo:0, promptMany:0, promptFlag:0,
+    promptNumber:0, promptText:0, promptEmpty:0, promptList:0,
+    promptRecord:0, promptHistoryRisk:0, promptBodyRisk:0, objectSingle:0,
+    objectMixed:0, objectFlat:0, objectNested:0, objectList:0,
+    objectEmpty:0, objectHistory:0, objectBody:0, objectUsage:0,
+    objectSettings:0, objectUnclassified:0,
     promptAbsent:0, promptNull:0, promptObject:0, promptArray:0, promptOther:0,
     promptSafe:0, promptLeaf:0, agentSetting:0, modelEnd:0, frameLink:0, memoryMode:0,
     isolation:0, denials:0, relocation:0, forkReference:0, observer:0, devMods:0,
@@ -49,6 +57,55 @@ const auxiliary = new Map<string,keyof Counters>([
   ['permission-mode','permission'], ['mode','sessionMode'], ['cost-state','costState'],
   ['atis-latch','flagState'], ['file-history-delta','historyDelta']
 ])
+
+// Only fixed flags survive this walk. Never decode string values, collect
+// unknown names, or use an apparent metadata shape as permission to accept it.
+const ownership = new Set(['uuid','parentUuid','logicalParentUuid','leafUuid','sessionId','session_id',
+  'parentSessionId','sourceSessionId','threadId','agentId','teamName','isSidechain','forkedFrom',
+  'turnId','isCompactSummary','explicit','rewound','rollback','branch','ancestor','parent','history'])
+const dialogue = new Set(['message','messages','role','content','prompt','input','output','tool','toolUseId',
+  'toolResult','tool_use_id','tool_call_id','arguments','text'])
+const usage = new Set(['usage','input_tokens','output_tokens','durationMs','cost','totalCostUSD','modelUsage'])
+const settings = new Set(['settings','config','mode','permissionMode','enabled','preferences'])
+
+function extensions(c:Counters, data:Fields, keys:string[], preview:boolean) {
+  if (!keys.length) return
+  const flags = new Set<keyof Counters>()
+  let children = false
+  function visit(key:string, value:Value, depth:number) {
+    if (ownership.has(key)) flags.add(preview ? 'promptHistoryRisk' : 'objectHistory')
+    if (dialogue.has(key)) flags.add(preview ? 'promptBodyRisk' : 'objectBody')
+    if (!preview && usage.has(key)) flags.add('objectUsage')
+    if (!preview && settings.has(key)) flags.add('objectSettings')
+    if (preview && !depth) {
+      flags.add(value === null ? 'promptEmpty' : value instanceof Token ? 'promptText' :
+        typeof value === 'number' ? 'promptNumber' : typeof value === 'boolean' ? 'promptFlag' :
+        Array.isArray(value) ? 'promptList' : 'promptRecord')
+    }
+    if (Array.isArray(value)) {
+      if (!preview) flags.add('objectList')
+      for (const item of value) visit('',item,depth+1)
+    } else {
+      const obj = fields(value)
+      if (!obj) return
+      if (depth && !preview) flags.add('objectNested')
+      for (const name of Object.keys(obj)) {
+        children = true
+        visit(name,obj[name]!,depth+1)
+      }
+    }
+  }
+  for (const key of keys) visit(key,data[key]!,0)
+  if (preview) c[keys.length === 1 ? 'promptOne' : keys.length === 2 ? 'promptTwo' : 'promptMany']++
+  else {
+    c[keys.length === 1 ? 'objectSingle' : 'objectMixed']++
+    if (!children) c.objectEmpty++
+    else if (!flags.has('objectList') && !flags.has('objectNested')) c.objectFlat++
+    if (!flags.has('objectHistory') && !flags.has('objectBody') &&
+        !flags.has('objectUsage') && !flags.has('objectSettings')) c.objectUnclassified++
+  }
+  for (const flag of flags) c[flag]++
+}
 
 export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buffer | null, opaqueTool?: boolean) {
   if (o.disposition === 'candidate') c.candidates++
@@ -105,7 +162,12 @@ export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buf
       if (invalid || unknown) c.promptIssue++
       if (data.leafUuid != null && !label(bytes,data.leafUuid)) c.promptLeaf++
       const value = data.lastPrompt
-      if (value === undefined) c.promptAbsent++
+      if (value === undefined) {
+        c.promptAbsent++
+        if ('explicit' in data) c.promptExplicit++
+        if (data.rewound === true) c.promptRewind++
+        extensions(c,data,Object.keys(data).filter(k => !['type','sessionId','timestamp','leafUuid'].includes(k)),true)
+      }
       else if (value === null) c.promptNull++
       else if (Array.isArray(value)) c.promptArray++
       else if (fields(value)) c.promptObject++
@@ -153,7 +215,10 @@ export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buf
             const keys = Object.keys(data).filter(k => !['type','sessionId','timestamp'].includes(k))
             if (!keys.length) c.stateOnly++
             else if (keys.some(k => Array.isArray(data[k]))) c.stateList++
-            else if (keys.some(k => fields(data[k]))) c.stateObject++
+            else if (keys.some(k => fields(data[k]))) {
+              c.stateObject++
+              extensions(c,data,keys,false)
+            }
             else c.stateScalar++
           } else c.noSession++
         }

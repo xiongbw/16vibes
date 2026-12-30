@@ -539,3 +539,54 @@ test('only recognized detached state with consistent scope can coexist with Clau
   assert.equal(blocked.sessions,0)
   assert.equal(blocked.diagnostics!.claude.unknownEvent,4)
 })
+
+test('an explicit empty preview can repeat a proven head but never select a different history', t => {
+  const pointer = {type:'last-prompt',sessionId:thread,explicit:true,leafUuid:id(3)}
+  const chain = [project(1,marker),project(2,marker,'assistant'),project(3,marker)]
+  const report = (rows:object[]) => styleReport([fixture(t,'claude-project',lines(rows))],run)
+  const safe = report([...chain,pointer,pointer,project(4,marker)])
+  assert.equal(safe.sessions,1)
+  assert.equal(safe.diagnostics!.claude.used,3)
+  for (const change of [{leafUuid:id(1)},{leafUuid:id(6)},{leafUuid:null},{sessionId:id(5)},
+    {explicit:1},{rewound:true},{rewound:marker},{[marker]:true},{agentId:id(3)}]) {
+    const blocked = report([...chain,{...pointer,...change}])
+    assert.equal(blocked.sessions,0)
+    assert.ok(!JSON.stringify(blocked).includes(marker))
+  }
+  for (const rows of [[pointer,...chain],[chain[0]!,chain[2]!,pointer],
+    [...chain,project(4,marker,'user',1),{...pointer,leafUuid:id(4)}]])
+    assert.equal(report(rows).sessions,0)
+})
+
+test('absent preview extensions expose only fixed shapes, counts and risk flags', t => {
+  const pointer = {type:'last-prompt',sessionId:thread,leafUuid:id(2)}
+  const rows = [project(1,marker),project(2,marker),...[
+    {explicit:true},{explicit:true,rewound:true,leafUuid:id(1)},
+    {[marker]:null},{[marker]:[{role:marker}]},{[marker]:{parentUuid:marker}},
+    {version:1,truncated:true,display:marker}
+  ].map(extra=>({...pointer,...extra}))]
+  const result = styleReport([fixture(t,'claude-project',lines(rows))],run)
+  const d = result.diagnostics!.claude
+  assert.equal(result.sessions,0)
+  assert.deepEqual([d.promptOne,d.promptTwo,d.promptMany],[4,1,1])
+  assert.deepEqual([d.promptHeadMatch,d.promptRewind,d.promptOldHead,d.promptHeadUnproven],[1,1,1,1])
+  assert.deepEqual([d.promptEmpty,d.promptList,d.promptRecord,d.promptText,d.promptNumber,d.promptFlag],[1,1,1,1,1,3])
+  assert.deepEqual([d.promptHistoryRisk,d.promptBodyRisk],[3,1])
+  assert.ok(!JSON.stringify(result).includes(marker))
+})
+
+test('object diagnostics count rows once, preserve overlap, and never approve unknown events', t => {
+  const state = {type:marker,sessionId:thread}
+  const rows = [project(1,marker),...[{}, {mode:marker}, {usage:{durationMs:1}}, {items:[{content:marker},{role:marker}]}]
+    .map(value=>({...state,[marker]:value})),{...state,a:{parentUuid:marker},b:{sessionId:marker}}]
+  const file = fixture(t,'claude-project',lines(rows))
+  const result = styleReport([file,file],run)
+  const d = result.diagnostics!.claude
+  assert.equal(result.sessions,0)
+  assert.deepEqual([d.stateObject,d.objectSingle,d.objectMixed,d.objectFlat,d.objectEmpty,d.objectNested,d.objectList],
+    [5,4,1,2,1,2,1])
+  assert.deepEqual([d.objectHistory,d.objectBody,d.objectSettings,d.objectUsage,d.objectUnclassified],[1,1,1,1,1])
+  assert.deepEqual(result.impact!.claude.objectUsage,{files:1,inputs:1})
+  assert.equal(styleReport([file],{...run,limits:{readBytes:1}}).diagnostics,undefined)
+  assert.ok(!JSON.stringify(result).includes(marker))
+})

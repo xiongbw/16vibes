@@ -102,3 +102,9 @@ The last-prompt preview requires consistent session identity and a detached enve
 
 
 Use a fixed vocabulary for [additional session state](https://seanthegeek.net/doubleagent/research/claude-code.html), including display preferences, isolation, memory settings, artifact links and denial summaries. These detached metadata records require matching session scope and cannot establish identity. Relocation, fork references, observer references and development modifications remain unsupported. For other unknown session-scoped records, distinguish envelope-only, array, object and scalar extensions without revealing keys or values. These structural categories never authorize a record.
+
+### Missing preview values and history pointers
+
+A missing picker preview can accompany an [explicit history pointer or rewind](https://github.com/anthropics/claude-code/issues/87893). This public report describes a possible shape, not a guarantee for all client versions. Accept a boolean explicit marker without a preview only if the session matches and the pointer repeats the current unique, consecutive parent chain tip. The rewind flag must be absent or false. Do not select a branch from a pointer. Reject an older or unknown target, a rewind, missing proof of continuity, duplicate keys, inherited or sidechain history, and unexpected fields. A validated repeat is metadata only. The usual history and version checks still apply.
+
+Count missing-preview extensions in one, two and three-or-more field buckets. Shape and risk flags can overlap but count each row once per flag. For unsupported object state, distinguish a single object from multiple fields and separate empty, flat, nested and array-bearing structures. A nested array of objects can trigger both nesting flags. Detect fixed categories for potential history, dialogue, usage and settings signals without decoding values or exposing keys. None of these flags establishes that an unknown event is safe.

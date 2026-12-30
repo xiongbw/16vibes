@@ -73,12 +73,18 @@ function previewExtension(key:string, data:Fields) {
   }
 }
 
-type Issue = 'promptSafe' | 'promptMissing' | 'promptInvalid' | 'promptExtra' | 'promptConflict' | 'promptContent' |
+type Issue = 'promptHeadMatch' | 'promptHeadUnproven' | 'promptOldHead' | 'promptNoHead' |
+  'promptUnknownHead' | 'promptBrokenChain' | 'promptSafe' | 'promptMissing' | 'promptInvalid' | 'promptExtra' | 'promptConflict' | 'promptContent' |
   'promptLinked' | 'requestScope' | 'requestExtra' | 'ownerConflict'
 
 export class Claude {
   constructor(private readonly note?: (issue:Issue) => void) {}
   private pendingPrompt = false
+  // A picker pointer may repeat the only proven head, never choose a branch.
+  // Track continuity independently of the pointer and of the scoring window.
+  private head: string | undefined
+  private linear = true
+  private readonly seen = new Set<string>()
   private readonly owners = new Map<string,string>()
   thread?: string
   private metadataThread?: string
@@ -135,19 +141,35 @@ export class Claude {
         (this.metadataThread && session !== this.metadataThread))
       if (!session) this.note?.(data.sessionId === undefined ? 'promptMissing' : 'promptInvalid')
       if (conflict) this.note?.('promptConflict')
-      const unexpected = extra.filter(k => !previewExtension(k,data))
-      if (extra.length > unexpected.length) this.note?.('promptSafe')
+      const pointer = extra.includes('explicit') || extra.includes('rewound')
+      const display = extra.filter(k => k !== 'explicit' && k !== 'rewound')
+      const unexpected = display.filter(k => !previewExtension(k,data))
+      if (display.length > unexpected.length) this.note?.('promptSafe')
       if (unexpected.length) this.note?.(unexpected.some(k => ['uuid','parentUuid','logicalParentUuid','message','forkedFrom',
         'agentId','isSidechain','teamName','threadId','parentSessionId','sourceSessionId','isCompactSummary',
         'isMeta','role','content','session_id','turnId'].includes(k)) ? 'promptLinked' : 'promptExtra')
       if (!(data.lastPrompt instanceof Token)) this.note?.('promptContent')
       if (!session || conflict || unexpected.length || (data.leafUuid != null && !label(bytes,data.leafUuid)))
         return invalid(o)
+      if (pointer) {
+        const leaf = label(bytes,data.leafUuid)
+        if (data.lastPrompt !== undefined || typeof data.explicit !== 'boolean' ||
+            (data.rewound !== undefined && data.rewound !== false) ||
+            !this.linear || !leaf || leaf !== this.head) {
+          this.note?.('promptHeadUnproven')
+          if (!leaf) this.note?.('promptNoHead')
+          else if (!this.seen.has(leaf)) this.note?.('promptUnknownHead')
+          else if (leaf !== this.head) this.note?.('promptOldHead')
+          if (!this.linear) this.note?.('promptBrokenChain')
+          return invalid(o)
+        }
+        this.note?.('promptHeadMatch')
+      }
       // A detached picker preview is never a dialogue event, even if its
       // display value looks like a message. Do not descend into it.
       if (!(data.lastPrompt instanceof Token)) {
         if (typeof data.lastPrompt === 'number' || typeof data.lastPrompt === 'boolean') return invalid(o)
-        add(o,'isolated_metadata')
+        if (!pointer) add(o,'isolated_metadata')
       }
       this.pendingPrompt = !this.thread
       this.metadataThread = session
@@ -186,6 +208,11 @@ export class Claude {
     for (const flag of ['isMeta', 'isSidechain', 'isCompactSummary']) {
       if (data[flag] !== undefined && typeof data[flag] !== 'boolean') return invalid(o)
     }
+    if (this.seen.has(key) || (this.head ? parent !== this.head : data.parentUuid !== null) ||
+        data.isSidechain || data.teamName != null || data.agentId != null || data.forkedFrom != null ||
+        data.isCompactSummary || data.logicalParentUuid != null) this.linear = false
+    this.seen.add(key)
+    this.head = key
     if (data.isSidechain || data.teamName != null || data.agentId != null) return exclude(o, 'subagent')
     if (data.forkedFrom != null) {
       r.inherited()

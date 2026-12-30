@@ -282,3 +282,18 @@ test('changed files offer a localized review without exposing identities or shar
     assert.ok(!html.includes('share-preview'))
   }
 })
+
+test('preview and state risk counters render anonymously in both languages', async t => {
+  const { styleReport } = await import('../../src/analysis/style.js')
+  const { project, thread, id } = await import('../fixtures/sessions.js')
+  const file = fixture(t,'claude-project',lines([project(1,marker),
+    {type:'last-prompt',sessionId:thread,leafUuid:id(1),explicit:true,rewound:true},
+    {type:marker,sessionId:thread,[marker]:{content:marker}}]))
+  const data = styleReport([file],run)
+  for (const lang of ['en','zh-CN'] as const) {
+    const html = renderToStaticMarkup(createElement(StyleView,{data,lang}))
+    assert.ok(html.includes(lang === 'en' ? 'rewind requested · 1' : '含回退指令 · 1'))
+    assert.ok(html.includes(lang === 'en' ? 'Unknown state · dialogue or tool signals' : '未知状态 · 含对话或工具信号'))
+    assert.ok(!html.includes(marker) && !html.includes(thread) && !html.includes(id(1)))
+  }
+})
