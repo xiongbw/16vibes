@@ -113,7 +113,6 @@ ${meta}
     ${hero}
     <p class="intro">${t.intro}</p>
     <div class="actions">${command}${demo}</div>
-    <p class="note">${icon('lock')}${t.private}</p>
     ${released ? '' : `<p class="availability">${t.soon}</p>`}
     <div class="lineup">${lineup.map(code=>figure(code,true)).join('')}</div>
     <a class="next" href="#characters">${t.next} ${icon('down')}</a>
@@ -132,10 +131,12 @@ ${meta}
   </section>
   <section id="axes" class="wrap">
     <p class="kicker">${t.dimensions}</p><h2>${t.axesTitle}</h2>
-    ${t.axes.map(([label,question,a,b],i)=>`<div class="axis">
-      <div><h3>${label}</h3><p>${question}</p></div>
-      <div class="ends"><span><b>${dimensions[i][0]}</b>${a}</span><i></i><span><b>${dimensions[i][1]}</b>${b}</span></div>
-    </div>`).join('')}
+    <div class="axes-grid">
+      ${t.axes.map(([label,question,a,b],i)=>`<div class="axis">
+        <div><h3>${label}</h3><p>${question}</p></div>
+        <div class="ends"><span><b>${dimensions[i][0]}</b>${a}</span><i></i><span><b>${dimensions[i][1]}</b>${b}</span></div>
+      </div>`).join('')}
+    </div>
   </section>
   <section class="band" id="demo">
     <div class="wrap showcase">
@@ -143,7 +144,6 @@ ${meta}
         <p class="kicker">${t.sample}</p><h2>${t.result}</h2><p>${t.story}</p>
         <div class="actions"><a class="cta" data-preview href="/samples/${lang}-report.png">${t.report} ${icon('arrow')}</a>
         <a data-preview href="/samples/${lang}-card.png">${t.card}</a></div>
-        <p class="aside">${t.joke}</p>
       </div>
       <div class="prints">
         <a data-preview href="/samples/${lang}-report.png"><img loading="lazy" width="1080" height="${english ? 2204 : 2072}" src="/samples/${lang}-report.png" alt="${t.reportAlt}"></a>

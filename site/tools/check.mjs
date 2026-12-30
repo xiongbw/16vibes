@@ -34,6 +34,12 @@ try {
       assert.equal(await page.locator('html').getAttribute('lang'),lang)
       assert.equal(await page.locator('details[open],footer').count(),0)
       assert.equal(await page.locator('.copy').count(),2)
+      for (const side of ['first','last']) {
+        const positions = await page.locator('.ends span:'+side+'-child b').evaluateAll(badges =>
+          badges.map(badge => badge.getBoundingClientRect().left))
+        assert.equal(positions.length,4)
+        assert.ok(Math.max(...positions) - Math.min(...positions) < 1)
+      }
       assert.equal(await page.locator('.brand svg path').count(),4)
       assert.equal(await page.locator('.git[target="_blank"][rel~="noopener"]:visible').count(),width <= 850 ? 0 : 1)
       if (lang==='zh-CN') assert.ok((await page.locator('.hero .kicker').innerText()).startsWith('16个角色'))

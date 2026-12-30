@@ -7,7 +7,6 @@ export const en = {
   titleStart: 'What’s your coding', emphasis: 'vibe?',
   intro: 'Discover your AI coding style from your Claude Code and Codex chats.',
   soon: 'The npm package is not available yet.', try: 'View demo', copy: 'Copy', copied: 'Copied', failed: 'Select the command to copy it.',
-  private: 'Runs locally. Your chats stay on your device.',
   next: 'Meet all 16 characters', cast: 'Meet the cast', gallery: 'Who do you recognize?',
   galleryIntro: 'Pick a character to see how they work with AI.',
   close: 'Close', prev: 'Previous character', more: 'Next character',
@@ -31,7 +30,6 @@ export const en = {
   story: 'A long opening, steady follow-ups and tools on cue. See how five fictional sessions turned into the Orchestra Conductor.',
   report: 'Read the report', card: 'See sample card', save: 'Download sample PNG',
   reportAlt: 'LFET Orchestra Conductor. Long sessions, more detail up front, even follow-ups and frequent tool calls. Synthetic report with suggested prompts.',
-  joke: 'The card’s joke is written for the character. It never quotes your chats.',
   privacy: 'Your chats stay with you',
   local: 'The website shows examples only. On your computer, 16Vibes asks you to review files and dates before analysis. It works offline once installed, without an account or a model API key.',
   share: 'You decide whether to save or share a card. It leaves out chat text, project names and file paths.',
@@ -40,7 +38,7 @@ export const en = {
     ['Which tools work with 16Vibes?', 'Codex and Claude Code (experimental). Choose either or both. The local app needs original session files. Screenshots and pasted conversations won’t work.'],
     ['Why might I see two characters or a question mark?', 'Each session gets up to one vote per dimension. Close votes on one dimension can leave two possible characters. Too few sessions or conflicting patterns can leave a question mark. Try a longer date range with more multi-turn sessions.'],
     ['Will I always get the same character?', 'The same verified inputs and settings give the same result in the same version. Different projects or dates can bring out a different style. The report describes the selected sessions, not your personality.'],
-    ['What do I need to run it?', 'The current local build requires Node.js 22.20.0 or newer. The first download needs a connection. The analysis itself runs on your computer.']
+    ['What do I need to run it?', 'The current local build requires Node.js 22.20.0 or newer. The first download needs a connection.']
   ],
   mobile: 'Explore the sample on your phone. Run the analysis on your computer.',
   back: 'Back to top', menu: 'Menu'
@@ -55,7 +53,6 @@ export const zh = {
   titleStart: '和 AI 写代码，', emphasis: '你是哪一派？',
   intro: '从 Claude Code 和 Codex 会话里，发现你的 AI 协作风格。',
   soon: 'npm 包尚未发布，这条命令暂时无法运行。', try: '查看示例', copy: '复制', copied: '已复制', failed: '请选中命令手动复制。',
-  private: '在本机运行，对话留在你的设备上。',
   next: '认识全部 16个角色', cast: '角色图鉴', gallery: '哪个角色像你？',
   galleryIntro: '点开一个角色，看看他们怎么和 AI 搭档。',
   close: '关闭', prev: '上一个角色', more: '下一个角色',
@@ -79,7 +76,6 @@ export const zh = {
   story: '开场一大段，跟进稳稳打拍，工具也踩点进场。看看这五段虚构会话，怎么选出了乐团指挥。',
   report: '查看完整示例报告', card: '查看示例分享卡', save: '下载示例 PNG',
   reportAlt: 'LFET 乐团指挥。会话篇幅长、信息前置、表达匀拍、工具参与多。合成报告附有协作建议。',
-  joke: '卡上的玩笑是为角色写的，没摘录你的原话。',
   privacy: '对话留在你的电脑上',
   local: '官网只展示示例。本地应用会先请你核对文件和日期，确认后再分析。安装好后可离线使用，无需账号或模型 API 密钥。',
   share: '是否保存、分享都由你决定。卡上不含聊天原文、项目名或文件路径。',
@@ -88,7 +84,7 @@ export const zh = {
     ['支持哪些工具？', '支持 Codex 和 Claude Code（实验性支持），可以单选或一起选。请在本地应用中选择原始会话文件，截图和粘贴的对话无法用于分析。'],
     ['为什么会有两个角色，或者出现问号？', '每段参与分析的会话在每个维度最多投一票。如果只有一个维度意见分散，可能出现两个候选角色。会话不足或方向有冲突时会保留问号。可以扩大日期范围，加入更多有来有回的会话。'],
     ['每次都会得到同一个角色吗？', '同一版本下，核验通过的输入和设置完全相同，结果就相同。换个项目或时间段，协作风格也可能变化。报告描述的是这批会话，无法判定你的性格。'],
-    ['电脑上要装什么？', '当前本地版本需要 Node.js 22.20.0 或更高版本。首次下载需要联网，分析过程在本机完成。']
+    ['电脑上要装什么？', '当前本地版本需要 Node.js 22.20.0 或更高版本。首次下载需要联网。']
   ],
   mobile: '手机上先看示例，回到电脑再分析自己的会话。',
   back: '回到顶部', menu: '菜单'
