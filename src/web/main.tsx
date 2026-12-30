@@ -80,8 +80,8 @@ function App() {
     const r = await request({action:'home'})
     if (!r.error) move(next)
   }
-  async function edit(focusDates = false) {
-    const r = await request({action:'edit'})
+  async function edit(focusDates = false, rescan = false) {
+    const r = await request({action:rescan ? 'rescan' : 'edit'})
     if (r.error) return
     flushSync(() => move('scope',r))
     if (focusDates) {
@@ -130,7 +130,7 @@ function App() {
     return () => { active = false }
   },[code])
   const report = sample ? <StyleView portraits={portraits} live data={sample} lang={lang}/> :
-    reply.report?.status === 'style' ? <StyleView portraits={portraits} live data={reply.report} lang={lang} edit={edit}/> :
+    reply.report?.status === 'style' ? <StyleView portraits={portraits} live data={reply.report} lang={lang} edit={edit} rescan={() => edit(false,true)}/> :
     reply.report?.status === 'highlights' ? <Highlights data={reply.report} lang={lang} edit={edit}/> :
     reply.report ? <Coverage data={reply.report} lang={lang} edit={edit}/> : null
   function changeLanguage() {

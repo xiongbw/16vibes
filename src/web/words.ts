@@ -113,6 +113,7 @@ const pairs = {
   issues: ['File checks and omissions','文件检查与缺口'], reasonsOverlap: ['Counts may overlap. A verified file can still contain unsupported records.', '各原因可能重叠。核验通过的文件仍可能包含不支持的记录。'],
   recognized: ['Recognized format','格式已识别'], consistency: ['File checks passed','文件核验通过'],
   omitted: ['Files omitted','未纳入文件'], unrecognized: ['Verified files with unknown format','核验通过但格式未知'],
+  rescanned: ['Files that grew · {grown}. Unavailable or replaced · {skipped}. Review the selection and dates before starting again.', '已增大的文件 · {grown}　无法访问或已替换 · {skipped}。请重新核对勾选范围和日期，再开始分析。'],
   stale: ['Changed · choose again','已变化 · 请重新选择'],
   staleHint: ['Changed files are unchecked. To include them, add them again using the file picker.', '已取消勾选发生变化的文件。如需纳入，请通过添加文件重新选择。'],
   changedFile: ['A file changed. Choose it again under the same tool and confirm the updated selection.', '有文件在选择后发生变化。请在原工具下重新选择该文件，再确认检查。'],

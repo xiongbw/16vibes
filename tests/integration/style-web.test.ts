@@ -271,3 +271,14 @@ test('Claude metadata and open input distribution explanations are bilingual and
     assert.ok(!html.includes(marker) && !html.includes(thread))
   }
 })
+
+test('changed files offer a localized review without exposing identities or sharing a partial result', () => {
+  const data = {status:'style' as const,blocked:true,changed:true,changedCount:2,sessions:0,
+    sources:sources(0),...aggregateStyle([])}
+  for (const lang of ['en','zh-CN'] as const) {
+    const html = renderToStaticMarkup(createElement(StyleView,{data,lang,edit:()=>{},rescan:()=>{},live:true}))
+    assert.ok(html.includes(lang === 'en' ? 'Files changed since selection · 2' : '选择后有 2 个文件发生变化'))
+    assert.ok(html.includes(lang === 'en' ? 'Rescan selected files and review' : '重新扫描已选文件并确认范围'))
+    assert.ok(!html.includes('share-preview'))
+  }
+})

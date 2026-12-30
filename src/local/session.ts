@@ -1,3 +1,4 @@
+import { reviewFile } from '../reader/review.js'
 import { isDeepStrictEqual } from 'node:util'
 import { rolloutName, versionCounts } from '../adapters/codex/filename.js'
 import { randomUUID } from 'node:crypto'
@@ -14,11 +15,12 @@ export type Action =
   | { action: 'find'; mode?: Scope['purpose']; source: Source; kind: Location; recursive: boolean; terminal: boolean }
   | { action: 'review' | 'reviewHighlights' | 'reviewStyle'; ids: string[]; dates: Dates }
   | { action: 'start' | 'startHighlights' | 'startStyle'; grant: string }
-  | { action: 'status' | 'cancel' | 'home' | 'exit' | 'edit' | 'touch' | 'ping' }
+  | { action: 'status' | 'cancel' | 'home' | 'exit' | 'rescan' | 'edit' | 'touch' | 'ping' }
 export type Reply = {
   mode?: Scope['purpose']
   files?: Candidate[]
   dates?: Dates
+  rescanned?: { grown:number; skipped:number }
   repeated?: number
   skipped?: number
   selected?: string[]
@@ -30,6 +32,7 @@ export type Reply = {
 }
 type Scope = { purpose: 'coverage' | 'highlights' | 'style'; grant: string; ids: string[]; dates: Dates; run: ReturnType<typeof resolveDates> }
 export class Session {
+  private retry = new Set<string>()
   private entries: Entry[] = []
   private scope: Scope | undefined
   private current: AbortController | undefined
@@ -45,6 +48,7 @@ export class Session {
     this.current?.abort()
     this.scope = this.result = this.progress = this.dates = undefined
     this.mode = undefined
+    this.retry.clear()
     this.entries = []
     this.fallback = ''
   }
@@ -99,6 +103,30 @@ export class Session {
     } finally { this.current = undefined }
   }
 
+  // Recheck only the previous grant's paths, never a directory. A replacement
+  // or changed parent requires an explicit pick, even at the same location.
+  private rescan(): Reply {
+    if (this.result?.report?.status !== 'style' || !this.result.report.changed || !this.retry.size) throw Error()
+    let grown = 0, skipped = 0
+    this.entries = this.entries.map(entry => {
+      if (!this.retry.has(entry.meta.id)) return entry
+      const { reviewed:old, meta } = entry
+      try {
+        const reviewed = reviewFile(entry.path)
+        if (reviewed.identity === old.identity && reviewed.ancestors === old.ancestors) {
+          if (reviewed.size > old.size) grown++
+          const { stale, ...current } = meta
+          return { ...entry, reviewed, meta:{ ...current, bytes:reviewed.size, id:randomUUID(), checked:true } }
+        }
+      } catch { /* Unavailable paths remain unchecked. */ }
+      skipped++
+      return { ...entry, meta:{ ...meta, checked:false, stale:true } }
+    })
+    this.retry.clear()
+    this.result = undefined
+    return { ...this.list(), rescanned:{grown,skipped} }
+  }
+
   async handle(a: Action): Promise<Reply> {
     if (a.action === 'home' || a.action === 'exit') { this.clear(); return {} }
     if (a.action === 'cancel') { this.current?.abort(); this.scope = undefined; return {} }
@@ -110,7 +138,8 @@ export class Session {
     if (this.current) return { error: 'busy' }
     const scope = this.scope
     this.scope = undefined
-    if (a.action === 'edit') { this.result = undefined; return this.list() }
+    if (a.action === 'rescan') return this.rescan()
+    if (a.action === 'edit') { this.retry.clear(); this.result = undefined; return this.list() }
     if (this.result) throw Error()
     if (a.action === 'remove') {
       if (a.source !== 'claude' && a.source !== 'codex') throw Error()
@@ -151,6 +180,7 @@ export class Session {
       if (!task.signal.aborted) {
         if (report.status === 'style' && report.changedFiles) {
           // Reader file numbers refer to the reviewed selection, not discovery order.
+          this.retry = new Set(scope.ids)
           const stale = new Set(report.changedFiles.map(n => scope.ids[n-1]))
           for (const entry of this.entries) {
             if (stale.has(entry.meta.id)) entry.meta = { ...entry.meta, checked:false, stale:true }

@@ -17,10 +17,11 @@ type StyleProps = {
   lang: Language
   live?: boolean
   edit?: () => void
+  rescan?: () => void
   portraits?: Partial<Record<keyof typeof styleNames,string>>
 }
 
-export function StyleView({ data, lang, edit, live = false, portraits }: StyleProps) {
+export function StyleView({ data, lang, edit, rescan, live = false, portraits }: StyleProps) {
   const t = styleText[lang], copy = reading[lang]
   const ui = words(lang)
   const { code, sessions, sources, blocked } = data
@@ -55,7 +56,10 @@ export function StyleView({ data, lang, edit, live = false, portraits }: StylePr
     <section className={name ? 'reveal full' : 'reveal'}>
       <div>
         <div className="eyebrow">{t.title}</div>
-        {blocked ? <p role="alert">{data.changed ? t.changed : t.blocked}</p> : <>
+        {blocked ? <>
+          <p role="alert">{data.changed ? t.changed.replace('{n}',String(data.changedCount)) : t.blocked}</p>
+          {data.changed && rescan && <button className="primary" onClick={rescan}>{t.rescan}</button>}
+        </> : <>
           <h1>{!!known.length && <span>{code}<br/></span>}{headline}</h1>
           {!sessions && <p>{failed ? t.check : t.noInput}</p>}
           {!!sessions && <p className="style-line">{name ? styleLines[key][language] :

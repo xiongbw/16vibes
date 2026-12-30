@@ -159,6 +159,8 @@ export function Scope({ styleMode, highlights, lang, initial, request, advance }
     else notify(reply.error === 'oversize' ? 'reduce' : reply.error === 'changed' ? 'changed' : 'invalid')
   }
   return <main className="scope"><section><div className="eyebrow">01 · {t.diagnostics}</div>
+    {initial.rescanned && <p role="status">{t.rescanned.replace('{grown}',String(initial.rescanned.grown))
+      .replace('{skipped}',String(initial.rescanned.skipped))}</p>}
     <h2 id="sources-title">{t.source}</h2>
     <fieldset className="source-cards" aria-labelledby="sources-title" disabled={starting}>
       {tools.map(s => <button key={s} aria-pressed={!!sources[s]} aria-disabled={!!finding}

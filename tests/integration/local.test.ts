@@ -373,3 +373,47 @@ for (const change of ['append','move']) test('style retries retire changed snaps
   await assert.rejects(review(ids))
   assert.equal((await analyze((await review([refreshed.id])).grant!)).sessions,1)
 })
+
+test('rescan refreshes only prior selections of the same identity and never replays a grant', async t => {
+  const {roots,file} = tree(t)
+  const moved = realpathSync(fixture(t,'legacy',lines(ordinary('legacy')),'move.jsonl').path)
+  const unchecked = realpathSync(fixture(t,'legacy',lines(ordinary('legacy')),'omit.jsonl').path)
+  const session = new Session(roots,async()=>[file,moved,unchecked],()=>run.asOf)
+  t.after(()=>session.clear())
+  await assert.rejects(session.handle({action:'rescan'}))
+  const first = (await session.handle({...find,kind:'files'})).files!
+  const ids = first.filter(f=>f.name!=='omit.jsonl').map(f=>f.id)
+  const review = (ids:string[])=>session.handle({action:'reviewStyle',ids,dates})
+  const grant = (await review(ids)).grant!
+  appendFileSync(file,'\n')
+  renameSync(moved,moved+'.old')
+  writeFileSync(moved,'{}')
+  writeFileSync(file+'.new.jsonl','{}')
+  const analyze = async (key:string) => {
+    await session.handle({action:'startStyle',grant:key})
+    for (let i=0; i<300; i++) {
+      const r = await session.handle({action:'status'})
+      if (r.progress) { await pause(10); continue }
+      assert.ok(r.report?.status === 'style')
+      return r.report
+    }
+    assert.fail('worker timed out')
+  }
+  const blocked = await analyze(grant)
+  assert.equal(blocked.changedCount,2)
+  assert.equal(blocked.diagnostics,undefined)
+  assert.ok(!('changedFiles' in blocked))
+  const retry = await session.handle({action:'rescan'})
+  assert.deepEqual(retry.rescanned,{grown:1,skipped:1})
+  assert.deepEqual(retry.dates,dates)
+  assert.equal(retry.files!.length,3)
+  assert.equal(retry.files!.find(f=>f.name==='move.jsonl')!.stale,true)
+  const refreshed = retry.files!.filter(f=>f.checked)
+  assert.equal(refreshed.length,1)
+  assert.ok(!ids.includes(refreshed[0]!.id))
+  assert.equal((await session.handle({action:'status'})).progress,undefined)
+  await assert.rejects(session.handle({action:'rescan'}))
+  await assert.rejects(session.handle({action:'startStyle',grant}))
+  await assert.rejects(review(ids))
+  assert.equal((await analyze((await review([refreshed[0]!.id])).grant!)).sessions,1)
+})
