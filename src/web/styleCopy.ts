@@ -46,7 +46,7 @@ export const styleText = {
     required:'Minimum votes excluding open sessions on this dimension', split:'Neither direction reached two thirds of the votes cast.', votes:'Session votes', unknown:'Open',
     conflict:'The two clients point in different directions.', basis:'How to read the result',
     rules:'Each session gets one vote per dimension. At least three sessions and at least half of all contributing sessions must choose a direction. One direction needs at least two thirds of those votes. Opposite client trends stay open. A character needs four directions.',
-    caveat:'Only selected records are described. Automation, pasted text and client settings can affect the result. Thresholds are experimental.',
+    caveat:'Only verified records in the selected window are described. Automation, pasted text and client settings can affect the result. Thresholds are experimental.',
     note:'Only verified independent histories count. Damaged records and multiple versions can exclude files.'
   },
   'zh-CN': {
@@ -70,39 +70,39 @@ export const styleText = {
     required:'该维度所需明确票数', split:'两个方向都未达到明确票数的三分之二。', votes:'会话票数', unknown:'未定',
     conflict:'两个工具的记录指向不同方向。', basis:'怎么看这份报告',
     rules:'每个会话每维一票。至少 3 个会话有明确方向，且占参与会话的一半或以上，才比较票数。同一方向需获得至少三分之二的明确票。两个工具方向相反时保留问号。四维都确定才会出现角色。',
-    caveat:'仅描述所选记录。自动化输入、粘贴内容和工具设置都会影响结果。当前阈值仍在验证中。',
+    caveat:'仅描述所选时段内通过核验的记录。自动化输入、粘贴内容和工具设置都会影响结果。当前阈值仍在验证中。',
     note:'只统计核验通过的独立会话。记录损坏、会话版本重复等情况可能导致文件未纳入。'
   }
 } as const
 
 // Editorial metaphors for complete styles. Each axis below has a separate factual explanation.
 export const styleLines = {
-  SFED:['A pocket-sized plan, then a few lines in perfect step.','开场把长话说完，后面几句像排好队的小纸条。'],
+  SFED:['A big opening, then a few lines in step.','开场把长话说完，后面几句像排好队的小纸条。'],
   SFET:['One big cue, a few small signals, and the tools are in motion.','开头一声令下，接着几个短拍，工具就忙开了。'],
   SFVD:['A whole world in the first paragraph. A twist in the next few lines.','第一段铺开世界，短短几句，长短还有转折。'],
   SFVT:['A big opening, a handful of jump cuts and a busy editing desk.','开篇一个长镜头，后面长短切换，剪辑台也没闲着。'],
   SBED:['A tiny greeting on the front. The story fits neatly on the back.','正面打个招呼，背面把故事写得整整齐齐。'],
   SBET:['A small opening, a few measured turns and a very full toolbox.','开头轻轻拧一下，接着一圈又一圈，工具箱里挺热闹。'],
-  SBVD:['The opening barely hints at the size of the next line.','开头像个伏笔，后面几句忽长忽短，自带反转。'],
+  SBVD:['A small opening, then a few twists of varying lengths.','开头像个伏笔，后面几句忽长忽短，自带反转。'],
   SBVT:['A small spark, a burst of detail and a flurry of tools.','一点火星，几句长短交错的补充，工具跟着登场。'],
   LFED:['The opening gets a whole page. The conversation settles into a steady beat.','开篇就占了一整页，后面的对话慢慢走成了齐步。'],
-  LFET:['The overture takes its time. Follow-ups keep the beat while the tools play along.','序曲铺得很长，后续输入稳稳打拍，工具也有自己的声部。'],
+  LFET:['A full-length overture. Follow-ups keep the beat while the tools play along.','序曲铺得很长，后续输入稳稳打拍，工具也有自己的声部。'],
   LFVD:['A long opening theme, then a solo that keeps changing the beat.','长长的主题奏完，后面一会儿长音，一会儿短促切分。'],
   LFVT:['A big intro, shifting phrases and a mixing desk full of tool activity.','前奏拉满，长句短句轮流上场，工具在调音台上忙个不停。'],
   LBED:['A short teaser opens a long series of evenly sized chapters.','预告只有一小段，后面却连载了许多篇幅相近的章节。'],
   LBET:['A small first click, then a long run of steady ticks and turning gears.','开头轻轻一响，之后滴答声和工具齿轮一起转了好久。'],
-  LBVD:['A brief opening grows into a long conversation of pauses and flourishes.','开场只留一句引子，往后有长篇铺陈，也有短句停顿。'],
+  LBVD:['A short opening grows into a long series of short and long lines.','开场只留一句引子，往后有长篇铺陈，也有短句停顿。'],
   LBVT:['A small opening cue sets up a long shoot with close-ups, wide shots and a busy crew.','开场口令很短，后面却是一场长戏，远景、特写和工具组轮番上阵。']
 } as const
 
 export const observations = {
   S:['Short chapters','Short sessions have one to four eligible inputs.','短篇开场','短篇会话里有一到四条合格输入。'],
   L:['Long conversations','Long sessions have at least eight eligible inputs.','长篇连载','长篇会话里有至少八条合格输入。'],
-  F:['A big opening','The first input was at least twice the median follow-up length.','开场相对更长','首条输入的长度至少是后续输入长度中位数的两倍。'],
-  B:['Longer follow-ups','The median follow-up was at least twice as long as the opening.','后续输入更长','后续输入长度的中位数至少是首条的两倍。'],
+  F:['Longer first input','In front-loaded sessions, the first eligible input in the window was at least twice the median follow-up length.','开场相对更长','前置会话中，时段内首条合格输入的长度至少是后续输入长度中位数的两倍。'],
+  B:['Longer follow-ups','In back-loaded sessions, the median follow-up length was at least twice that of the first eligible input in the window.','后续输入更长','后展会话中，后续输入长度的中位数至少是时段内首条合格输入长度的两倍。'],
   E:['A steady beat','Most neighboring follow-ups were close in length.','跟进有节拍','后续相邻输入里，超过一半的组合长短接近。'],
-  V:['A changing beat','Most neighboring follow-ups differed at least threefold in length.','长短变化大','后续相邻输入里，超过一半的组合长短相差至少三倍。'],
-  D:['Just dialogue','No tool calls were observed in these sessions.','对话是主角','对话场会话中没有观察到工具调用。'],
+  V:['A changing beat','Most neighboring follow-ups differed at least threefold in length.','长短变化大','后续相邻输入里，超过一半的组合中，较长一条的长度至少是较短一条的三倍。'],
+  D:['No calls observed','No tool calls were observed in these sessions.','对话是主角','对话场会话中没有观察到工具调用。'],
   T:['Tools in the mix','Matched tool calls were at least as numerous as inputs.','工具也上场','在工具场会话中，配对成功的工具调用次数至少与输入条数一样多。']
 } as const
 
