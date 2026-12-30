@@ -4,7 +4,12 @@ import { fields, label, Token, type Fields } from './json.js'
 // Only fixed counters cross the reader boundary. Never key a report by a log value.
 export function counters() {
   return {
+    incompleteTail:0, missingCall:0, missingResult:0, windowPair:0, ambiguousPair:0,
     candidates:0, eligible:0, participating:0, used:0,
+    promptAbsent:0, promptNull:0, promptObject:0, promptArray:0, promptOther:0,
+    promptSafe:0, promptLeaf:0, agentSetting:0, modelEnd:0, frameLink:0, memoryMode:0,
+    isolation:0, denials:0, relocation:0, forkReference:0, observer:0, devMods:0,
+    stateOnly:0, stateList:0, stateObject:0, stateScalar:0,
     requestVersion:0, requestThread:0, requestScope:0, requestExtra:0,
     requestRoute:0, owner:0, ownerConflict:0, toolInventory:0,
     flowRecords:0, flowIncomplete:0, artifactMonitor:0, artifactLedger:0,
@@ -35,6 +40,8 @@ export function counters() {
 export type Counters = ReturnType<typeof counters>
 
 const auxiliary = new Map<string,keyof Counters>([
+  ['agent-setting','agentSetting'], ['ended-by-model','modelEnd'], ['frame-link','frameLink'],
+  ['memory-mode','memoryMode'], ['isolation-latch','isolation'], ['denial-counts','denials'],
   ['api-request-route','requestRoute'], ['session-owner','owner'], ['tools-used','toolInventory'],
   ['data-flow-records','flowRecords'], ['data-flow-incomplete','flowIncomplete'],
   ['artifact-comment-monitor','artifactMonitor'], ['artifact-autoreact-ledger','artifactLedger'],
@@ -45,6 +52,7 @@ const auxiliary = new Map<string,keyof Counters>([
 
 export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buffer | null, opaqueTool?: boolean) {
   if (o.disposition === 'candidate') c.candidates++
+  if (o.reasons.includes('unparsed_tail')) c.incompleteTail++
   if (o.reasons.includes('size_limit')) c.sizeLimit++
   if (bytes && bytes.length > 4 * 1024 ** 2) c.large++
   const invalid = o.reasons.includes('invalid_shape')
@@ -93,7 +101,16 @@ export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buf
       }
       if (unknown) c.queueAction++
     }
-    if ((invalid || unknown) && type === 'last-prompt') c.promptIssue++
+    if (type === 'last-prompt') {
+      if (invalid || unknown) c.promptIssue++
+      if (data.leafUuid != null && !label(bytes,data.leafUuid)) c.promptLeaf++
+      const value = data.lastPrompt
+      if (value === undefined) c.promptAbsent++
+      else if (value === null) c.promptNull++
+      else if (Array.isArray(value)) c.promptArray++
+      else if (fields(value)) c.promptObject++
+      else if (!(value instanceof Token)) c.promptOther++
+    }
   } else if (type === 'event_msg') {
     if (kind === 'turn_aborted') {
       if (invalid || unknown) c.abortIssue++
@@ -116,6 +133,10 @@ export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buf
       else if (type === 'user') c.user++
       else if (type === 'assistant') c.assistant++
       else if (type === 'system' || type === 'progress' || type === 'attachment') c.system++
+      else if (type === 'relocated') c.relocation++
+      else if (type === 'fork-context-ref') c.forkReference++
+      else if (type === 'observer-ref') c.observer++
+      else if (type === 'dev-mods') c.devMods++
       else if (type === 'derived-from') c.derived++
       else if (type === 'history-suppression') c.suppression++
       else if (type === 'bridge-session') c.bridge++
@@ -127,8 +148,14 @@ export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buf
           else c.withChain++
         } else {
           c.unlinked++
-          if ('sessionId' in data) c.withSession++
-          else c.noSession++
+          if ('sessionId' in data) {
+            c.withSession++
+            const keys = Object.keys(data).filter(k => !['type','sessionId','timestamp'].includes(k))
+            if (!keys.length) c.stateOnly++
+            else if (keys.some(k => Array.isArray(data[k]))) c.stateList++
+            else if (keys.some(k => fields(data[k]))) c.stateObject++
+            else c.stateScalar++
+          } else c.noSession++
         }
       }
     } else if (kind && ['exec_command_begin','exec_command_end','mcp_tool_call_begin','mcp_tool_call_end',

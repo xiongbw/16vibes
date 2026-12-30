@@ -9,6 +9,7 @@ import { words } from './words.js'
 const totals = ['candidates','participating','eligible','used','pairs','short','opaque','incomplete','sparse'] as const
 const coverageKeys = [...totals,
   'distributionShort','distributionLength','distributionRatio','distributionOther',
+  'missingCall','missingResult','windowPair','ambiguousPair',
   'opaqueSearch','opaqueCompletion','opaqueBlock','opaqueUndated'] as const
 
 type StyleProps = {

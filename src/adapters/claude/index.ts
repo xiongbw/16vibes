@@ -15,6 +15,9 @@ const detached = new Map<string,string[]>([
   ['data-flow-incomplete',['v','codes']],
   ['artifact-comment-monitor',['artifacts','v']],
   ['artifact-autoreact-ledger',['artifacts','v','accountUuid']],
+  ['agent-setting',['agentSetting']], ['ended-by-model',[]],
+  ['frame-link',['frameId','frameUrl']], ['memory-mode',['memoryMode']],
+  ['isolation-latch',['isolation']], ['denial-counts',['counts','denialCounts']],
   ['mode',['mode']], ['permission-mode',['permissionMode']], ['atis-latch',['atis']],
   ['file-history-delta',['messageId','snapshotMessageId','backup','trackingPath']],
   ['cost-state',['totalCostUSD','totalAPIDuration','totalAPIDurationWithoutRetries','totalToolDuration',
@@ -44,6 +47,12 @@ function validAuxiliary(type:string, data:Fields, bytes:Buffer) {
     case 'file-history-snapshot': return !!fields(data.snapshot) && !!label(bytes,data.messageId) &&
       typeof data.isSnapshotUpdate === 'boolean'
     case 'permission-mode': return data.permissionMode instanceof Token
+    case 'agent-setting': return data.agentSetting instanceof Token
+    case 'ended-by-model': return data.timestamp instanceof Token
+    case 'frame-link': return data.frameId instanceof Token
+    case 'memory-mode': return data.memoryMode instanceof Token
+    case 'isolation-latch': return data.isolation != null
+    case 'denial-counts': return data.counts != null || data.denialCounts != null
     case 'mode': return data.mode instanceof Token
     case 'atis-latch': return data.atis instanceof Token
     case 'ai-title': return data.aiTitle instanceof Token
@@ -51,7 +60,20 @@ function validAuxiliary(type:string, data:Fields, bytes:Buffer) {
   }
 }
 
-type Issue = 'promptMissing' | 'promptInvalid' | 'promptExtra' | 'promptConflict' | 'promptContent' |
+// An allowlisted preview extension is scalar. It can describe the display
+// value but cannot supply a parent, another message, or a session identity.
+function previewExtension(key:string, data:Fields) {
+  const value = data[key]
+  switch (key) {
+    case 'version': return value instanceof Token || (typeof value === 'number' && Number.isSafeInteger(value))
+    case 'lastPromptHash': case 'preview': case 'display': return value instanceof Token
+    case 'truncated': case 'isTruncated': return typeof value === 'boolean'
+    case 'length': case 'originalLength': return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    default: return false
+  }
+}
+
+type Issue = 'promptSafe' | 'promptMissing' | 'promptInvalid' | 'promptExtra' | 'promptConflict' | 'promptContent' |
   'promptLinked' | 'requestScope' | 'requestExtra' | 'ownerConflict'
 
 export class Claude {
@@ -113,13 +135,18 @@ export class Claude {
         (this.metadataThread && session !== this.metadataThread))
       if (!session) this.note?.(data.sessionId === undefined ? 'promptMissing' : 'promptInvalid')
       if (conflict) this.note?.('promptConflict')
-      if (extra.length) this.note?.(extra.some(k => ['uuid','parentUuid','logicalParentUuid','message','forkedFrom',
-        'agentId','isSidechain'].includes(k)) ? 'promptLinked' : 'promptExtra')
+      const unexpected = extra.filter(k => !previewExtension(k,data))
+      if (extra.length > unexpected.length) this.note?.('promptSafe')
+      if (unexpected.length) this.note?.(unexpected.some(k => ['uuid','parentUuid','logicalParentUuid','message','forkedFrom',
+        'agentId','isSidechain','teamName','threadId','parentSessionId','sourceSessionId','isCompactSummary',
+        'isMeta','role','content','session_id','turnId'].includes(k)) ? 'promptLinked' : 'promptExtra')
       if (!(data.lastPrompt instanceof Token)) this.note?.('promptContent')
-      if (!session || conflict || extra.length) return invalid(o)
-      // A detached null or block preview carries no evidence. Do not decode it.
+      if (!session || conflict || unexpected.length || (data.leafUuid != null && !label(bytes,data.leafUuid)))
+        return invalid(o)
+      // A detached picker preview is never a dialogue event, even if its
+      // display value looks like a message. Do not descend into it.
       if (!(data.lastPrompt instanceof Token)) {
-        if (data.lastPrompt !== null && !Array.isArray(data.lastPrompt)) return invalid(o)
+        if (typeof data.lastPrompt === 'number' || typeof data.lastPrompt === 'boolean') return invalid(o)
         add(o,'isolated_metadata')
       }
       this.pendingPrompt = !this.thread

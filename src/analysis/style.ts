@@ -9,9 +9,17 @@ import { aggregateStyle, sessionStyle } from '../scoring/style.js'
 function history() {
   const lengths: (number | undefined)[] = []
   const calls = new Set<number>()
+  const outsideCalls = new Set<number>(), outsideResults = new Set<number>()
+  const gaps = new Set<'missingCall'|'missingResult'|'windowPair'|'ambiguousPair'>()
   const activity = new Set<'opaqueSearch'|'opaqueCompletion'|'opaqueBlock'|'opaqueUndated'>()
   let pairs = 0, uncertain = false, opaque = false, unknown = false
   function record(o: Observation, length?: number, opaqueTool?: Row['opaqueTool']) {
+    const link = o.links.find(l => l.kind === 'call')
+    const target = link?.state === 'confirmed' && link.target?.file === o.file ? link.target : undefined
+    if (o.reasons.includes('outside_window')) {
+      if (o.fragments.some(f => f.kind === 'call')) outsideCalls.add(o.row)
+      if (target) outsideResults.add(target.row)
+    }
     if (o.disposition !== 'candidate' && o.disposition !== 'context') return
     if (opaqueTool) {
       opaque = true
@@ -27,14 +35,22 @@ function history() {
     if (k === 'U') lengths.push(length)
     if (k === 'C') calls.add(o.row)
     else if (k === 'R') {
-      const target = o.links.find(l => l.kind === 'call' && l.state === 'confirmed')?.target
-      if (!target || target.file !== o.file || !calls.delete(target.row)) uncertain = true
-      else pairs++
-    } else if (o.fragments.some(f => f.kind === 'call' || f.kind === 'result')) uncertain = true
+      if (target && calls.delete(target.row)) pairs++
+      else {
+        uncertain = true
+        gaps.add(target && outsideCalls.has(target.row) ? 'windowPair' : 'ambiguousPair')
+      }
+    } else if (o.fragments.some(f => f.kind === 'call' || f.kind === 'result')) {
+      uncertain = true
+      if (o.fragments.some(f => f.kind === 'result') && link?.state === 'unresolved') gaps.add('missingCall')
+      else if (target && outsideCalls.has(target.row)) gaps.add('windowPair')
+      else gaps.add('ambiguousPair')
+    }
   }
   return { record, finish() {
     const count = lengths.length
     const incomplete = uncertain || calls.size > 0
+    for (const row of calls) gaps.add(outsideResults.has(row) ? 'windowPair' : 'missingResult')
     // Search and completion envelopes may mirror existing pairs. They can
     // disprove silence, but cannot reduce an independently proven lower bound.
     const blocked = unknown || incomplete || (opaque && pairs < count)
@@ -46,7 +62,7 @@ function history() {
     const distribution = code[1] !== '?' ? undefined : count < 3 ? 'distributionShort' :
       lengths.some(n => !n) ? 'distributionLength' :
       lengths.every(n => Number.isFinite(n)) ? 'distributionRatio' : 'distributionOther'
-    return { count, code, abstention, pairs, activity, distribution } as const
+    return { count, code, abstention, pairs, activity, gaps, distribution } as const
   } }
 }
 
@@ -97,7 +113,7 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
     if (file.reasons.includes('repeated_selection')) { tally.duplicate++; continue }
     const d = diagnostics[file.source]
     const fileCounts = parsed.get(file.file)!
-    const { count, code, abstention, pairs, activity, distribution } = results.get(file.file)!
+    const { count, code, abstention, pairs, activity, gaps, distribution } = results.get(file.file)!
     const addCategory = (key:keyof Counters, rows = 1) => {
       d[key] += rows
       if (key === 'candidates') return
@@ -135,14 +151,15 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
     d.pairs += pairs
     if (distribution) addCategory(distribution)
     if (abstention) addCategory(abstention)
+    for (const key of gaps) addCategory(key)
     if (abstention === 'opaque') for (const key of activity) addCategory(key)
     if (count === 1) tally.single++
     tally.contributing++
     votes.push({ source:file.source, code })
   }
-  const changedFiles = batch.files.filter(f => f.reasons.includes('file_changed')).map(f => f.file)
+  const changedFiles = batch.files.filter(f => f.reasons.includes('file_changed') || f.verification === 'appended').map(f => f.file)
   return { status, blocked: !verified, sources, sessions:votes.length, ...aggregateStyle(votes),
     ...(verified && { diagnostics, impact }),
-    ...(changedFiles.length && { changed:true, changedFiles }) }
+    ...(changedFiles.length && { changed:true, changedCount:changedFiles.length, changedFiles }) }
 }
 export type StyleReport = ReturnType<typeof styleReport>

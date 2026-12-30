@@ -475,3 +475,67 @@ test('distribution abstentions partition only contributing histories and preserv
   const axis = result.axes[1]!
   assert.deepEqual([axis.left,axis.right,axis.pole,result.sessions],[1,1,'?',6])
 })
+
+test('detached Claude picker previews cannot inject dialogue, alter ancestry or hide scope conflicts', t => {
+  const preview = {type:'last-prompt',sessionId:thread,leafUuid:id(1)}
+  const report = (rows:object[]) => styleReport([fixture(t,'claude-project',lines([project(1,marker),...rows]))],run)
+  const safe = [preview,{...preview,lastPrompt:null},{...preview,lastPrompt:[block(marker)]},
+    {...preview,lastPrompt:{text:marker},version:1},{...preview,lastPromptHash:marker,truncated:true}]
+  assert.deepEqual(safe.map(row=>report([row]).sessions),[1,1,1,1,1])
+  const result = report(safe)
+  assert.equal(result.diagnostics!.claude.used,1)
+  assert.ok(!JSON.stringify(result).includes(marker))
+  for (const change of [{sessionId:id(2)},{forkedFrom:thread},{isSidechain:false},{agentId:id(3)},
+    {parentUuid:null},{message:{}},{[marker]:true},{version:{sessionId:id(2)}}])
+    assert.equal(report([{...preview,...change}]).sessions,0)
+})
+
+test('preview and unknown state counters are finite and do not disclose keys or values', t => {
+  const preview = {type:'last-prompt',sessionId:thread}
+  const state = {type:marker,sessionId:thread}
+  const rows = [project(1,marker),... [undefined,null,{},[],42].map(lastPrompt=>({...preview,lastPrompt})),
+    {...preview,display:marker},{...preview,leafUuid:{}},state,...[[],{},marker].map(value=>({...state,[marker]:value}))]
+  const report = styleReport([fixture(t,'claude-project',lines(rows))],run)
+  assert.equal(report.sessions,0)
+  const d = report.diagnostics!.claude
+  assert.deepEqual([d.promptAbsent,d.promptNull,d.promptObject,d.promptArray,d.promptOther,d.promptSafe,d.promptLeaf],
+    [3,1,1,1,1,1,1])
+  assert.deepEqual([d.stateOnly,d.stateList,d.stateObject,d.stateScalar,d.withSession],[1,1,1,1,4])
+  assert.ok(!JSON.stringify(report).includes(marker))
+})
+
+test('tool gap diagnostics distinguish missing mates and date boundaries without inventing pairs', t => {
+  const call = project(5,[{type:'tool_use',id:id(20),name:marker}],'assistant')
+  const result = project(6,[{type:'tool_result',tool_use_id:id(20)}])
+  const outside = '2025-01-01T00:00:00Z'
+  const report = (rows:object[]) => styleReport([fixture(t,'claude-project',lines([
+    ...[1,2,3,4].map(n=>project(n,marker)),...rows
+  ]))],run)
+  for (const [rows,key] of [
+    [[call],'missingResult'],[[{...result,parentUuid:id(4)}],'missingCall'],
+    [[{...call,timestamp:outside},result],'windowPair'],[[call,{...result,timestamp:outside}],'windowPair']
+  ] as const) {
+    const d = report([...rows]).diagnostics!.claude
+    assert.deepEqual([d.pairs,d.incomplete,d[key],d.windowPair+d.missingCall+d.missingResult+d.ambiguousPair],[0,1,1,1])
+  }
+  const paired = report([call,result]).diagnostics!.claude
+  assert.deepEqual([paired.pairs,paired.incomplete,paired.sparse],[1,0,1])
+})
+
+test('only recognized detached state with consistent scope can coexist with Claude dialogue', t => {
+  const records = [{type:'agent-setting',agentSetting:marker},{type:'ended-by-model',timestamp:at},
+    {type:'frame-link',frameId:marker},{type:'memory-mode',memoryMode:marker},
+    {type:'isolation-latch',isolation:true},{type:'denial-counts',counts:{}}]
+  const report = (rows:object[]) => styleReport([fixture(t,'claude-project',lines([
+    project(1,marker),...rows.map(row=>({sessionId:thread,...row}))
+  ]))],run)
+  const clean = report(records)
+  assert.equal(clean.diagnostics!.claude.used,1)
+  assert.equal(clean.diagnostics!.claude.unknownEvent,0)
+  assert.ok(!JSON.stringify(clean).includes(marker))
+  for (const row of records) for (const change of [{sessionId:id(9)},{agentId:id(1)},{parentUuid:null},{[marker]:true}])
+    assert.equal(report([{...row,...change}]).sessions,0)
+  const blocked = report(['relocated','fork-context-ref','observer-ref','dev-mods'].map(type=>({type})))
+  assert.equal(blocked.sessions,0)
+  assert.equal(blocked.diagnostics!.claude.unknownEvent,4)
+})
