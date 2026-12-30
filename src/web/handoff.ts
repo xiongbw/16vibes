@@ -1,0 +1,21 @@
+// SharedWorker memory only. A departing document can hand off once to its
+// replacement. Never retain the launch secret for the lifetime of a tab.
+const pending = new Map<string, { key: string, expires: number }>()
+self.addEventListener('connect', event => {
+  const port = (event as MessageEvent).ports[0]!
+  port.onmessage = ({ data }) => {
+    const { entry, key } = data
+    if (typeof entry !== 'string' || !entry) return
+    if (typeof key === 'string' && /^[a-f0-9]{64}$/.test(key)) {
+      const item = { key, expires: Date.now() + 8000 }
+      pending.set(entry, item)
+      setTimeout(() => {
+        if (pending.get(entry) === item) pending.delete(entry)
+      }, 8000)
+    } else {
+      const item = pending.get(entry)
+      pending.delete(entry)
+      port.postMessage(item && Date.now() < item.expires ? item.key : '')
+    }
+  }
+})

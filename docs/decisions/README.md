@@ -461,3 +461,7 @@ Offer one [Roast card](../algorithm/record-style.md#character-card) for a resolv
 ## 0114 · Accepted · Show both possibilities for a single split vote
 
 Apply the distinction in decision 0076 to the [record style report](../algorithm/record-style.md). Show two equally prominent candidates only when three dimensions resolve and the fourth has enough directional votes but no two-thirds majority or client conflict. Keep the original code and votes. Neither candidate unlocks a share card.
+
+## 0115 · Accepted · Allow a brief in-memory handoff on reload
+
+For the [local browser](../algorithm/report-validation.md#browser-workflow), allow one handoff within eight seconds to a reload of the same history entry when the browser keeps a shared worker alive. Keep authentication unchanged. Never write the key to storage or hand off file selections, analysis grants or reports. Query existing session status only. When recovery fails, show restart guidance with optional terminal instructions.

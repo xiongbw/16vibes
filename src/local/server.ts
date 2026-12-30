@@ -21,7 +21,7 @@ export async function serve(session = new Session(), lifetime = { disconnect: 90
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
-    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
     const reject = () => { res.writeHead(403).end() }
     if (ended || req.socket.remoteAddress !== '127.0.0.1' || 'http://' + headers.host !== origin ||
         headers.origin !== undefined && headers.origin !== origin) return reject()

@@ -22,8 +22,35 @@ const style = document.createElement('style')
 style.textContent = css
 document.head.append(style)
 let key = /^#[a-f0-9]{64}$/.test(location.hash) ? location.hash.slice(1) : ''
-const missingKey = !key
-history.replaceState(null, '', '/')
+let missingKey = !key
+if (key) history.replaceState(null, '', '/')
+
+// Scope the in-memory handoff to a reload of this exact history entry.
+// A bare address, new tab or history traversal cannot request recovery.
+async function prepareConnection() {
+  const entry = (window as Window & { navigation?: { currentEntry?: { key: string } } }).navigation?.currentEntry?.key
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+  if (!entry || (!key && (nav?.type !== 'reload' || location.hash))) return
+  const worker = new SharedWorker(new URL('./handoff.ts', import.meta.url), {
+    extendedLifetime: true
+  } as WorkerOptions)
+  const port = worker.port
+  if (!key) {
+    key = await new Promise<string>(resolve => {
+      const timeout = setTimeout(() => resolve(''), 800)
+      port.onmessage = ({ data }) => {
+        clearTimeout(timeout)
+        resolve(typeof data === 'string' && /^[a-f0-9]{64}$/.test(data) ? data : '')
+      }
+      port.postMessage({ entry })
+    })
+  }
+  if (!key) { port.close(); return }
+  missingKey = false
+  window.addEventListener('pagehide', event => {
+    if (key && !event.persisted) port.postMessage({ entry, key })
+  })
+}
 // Reopening the launch link in the same tab can be a fragment-only navigation.
 window.addEventListener('hashchange', () => {
   if (!/^#[a-f0-9]{64}$/.test(location.hash)) return
@@ -43,7 +70,7 @@ async function reportPortraits(data: Parameters<typeof styleCandidates>[0] | und
 
 function App() {
   const [lang, language] = useState<Language>(initialLang)
-  const [view, show] = useState<View>(missingKey ? 'lost' : 'home')
+  const [view, show] = useState<View>(key ? 'home' : 'lost')
   const [mode, setMode] = useState<'style'|'highlights'|'coverage'>('coverage')
   const highlights = mode === 'highlights'
   const [reply, set] = useState<Reply>({})
@@ -167,8 +194,8 @@ function App() {
   if (view === 'lost') return <main className="scope"><section>
     <div className="eyebrow">16Vibes</div>
     <h2>{missingKey ? t.missingKey : t.lost}</h2>
-    {missingKey && <p>{t.volatile}</p>}
-    <p>{t.reconnect}</p><p>{t.restart}</p>
+    <p>{t.restart}</p>
+    <details><summary>{t.recoveryHelp}</summary><p>{t.reconnect}</p></details>
     <button onClick={changeLanguage}>{lang === 'en' ? '简体中文' : 'English'}</button>
   </section></main>
   const p = reply.progress
@@ -208,4 +235,6 @@ function App() {
       <div className="toolbar"><button onClick={() => edit()}>{t.adjust}</button></div></>)}
   </>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+void prepareConnection().catch(() => undefined).then(() => {
+  createRoot(document.getElementById('root')!).render(<App/>)
+})
