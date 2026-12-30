@@ -25,6 +25,8 @@ With the preview running, use a second terminal for `node site/tools/check.mjs h
 
 Serve only `site/dist` at a dedicated origin root. The English page lives at `/` and `/en/`, Simplified Chinese at `/zh/`. All resources are same-origin. The GitHub link is an ordinary outbound link. The gallery and sample viewers use native dialogs with buttons and keyboard navigation. No session or storage API is needed. Keep generated samples and output out of Git.
 
+Language links point to standalone localized routes. A normal click swaps the page in place, clears stale fragments and preserves reading position and expanded questions. Modified clicks use native navigation.
+
 Two independent build inputs control release details.
 
 - Leave `SITE_RELEASE` unset until the exact npm command is available. Visitors can copy the command in both states. Only `published` removes the availability notice and switches the steps and phone FAQ to release wording.

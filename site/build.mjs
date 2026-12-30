@@ -59,7 +59,7 @@ function page(lang, t) {
   }
   const steps = t.steps.map(([title,body],i)=>[title, released && i===0 ? t.run : body])
   const command = `<div class="terminal"><span aria-hidden="true">$</span><code>npx 16vibes</code>
-    <button class="copy" type="button">${icon('copy')}${t.copy}</button></div>`
+    <button class="copy" type="button" aria-live="polite">${icon('copy')}<span>${t.copy}</span><span>${t.copied}</span></button></div>`
   const demo = `<a href="#demo" class="cta">${t.try} ${icon('arrow')}</a>`
   const hero = `<p class="kicker">${t.eyebrow}</p>
     <h1>${t.titleStart} <em>${t.emphasis}<svg aria-hidden="true" viewBox="0 0 240 26" preserveAspectRatio="none"><path d="M4 21Q81 -1 183 6Q155 10 116 20Q171 9 236 16"/></svg></em></h1>`
@@ -173,7 +173,7 @@ ${codes.map(code=>`<template id="${code}"><img alt="" src="/art/${code.toLowerCa
   <div><h2 id="preview-title"></h2><button class="x" aria-label="${t.close}">${icon('close')}</button></div>
   <img alt=""><a download href="/samples/${lang}-card.png">${t.save}</a>
 </dialog>
-<div role="status" data-success="${t.copied}" data-failure="${t.failed}"></div>
+<div role="status" data-failure="${t.failed}"></div>
 </body>
 </html>`
 }

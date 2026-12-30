@@ -54,12 +54,14 @@ em svg { position:absolute; width:97%; left:2%; height:.24em; bottom:-.075em; st
 .actions { justify-content:center; margin:clamp(18px,2.7vh,34px) auto 0; gap:18px }
 .terminal, .cta { min-height:60px; padding:0 24px; border-radius:15px; justify-content:center }
 .terminal { background:#241e30; color:#fff; font-size:clamp(20px,1.65vw,27px); box-shadow:0 3px 0 #100a18; gap:14px }
-.terminal span { font:700 1em monospace; color:#cc94ff }
+.terminal > span { font:700 1em monospace; color:#cc94ff }
 code { font:700 1em ui-monospace, Menlo, monospace; user-select:all; white-space:nowrap }
 .terminal .copy {
-  min-height:44px; display:flex; align-items:center; gap:7px; width:auto; border-radius:8px;
+  min-height:44px; display:grid; grid-template-columns:auto auto; align-items:center; gap:7px; width:auto; border-radius:8px;
   padding:0 9px; font:700 16px/1.3 system-ui; color:#f2e8ff; position:relative;
 }
+.copy span { grid-area:1 / 2; text-align:center }
+.copy.copied span:first-of-type, .copy:not(.copied) span:last-of-type { visibility:hidden }
 .copy:before { content:""; position:absolute; left:-6px; height:1.4em; border-left:1px solid #ffffff4d }
 .copy:hover, .copy:focus-visible { background:#493458 }
 .copy:focus-visible { outline-color:#d7acff }
@@ -257,7 +259,7 @@ body:has(dialog[open]) { overflow:hidden }
   .actions { gap:8px }
   .hero .terminal { padding-right:5px; gap:5px }
   .hero .copy svg { display:none }
-  .hero .copy { min-width:44px; justify-content:center; padding:0 4px }
+  .hero .copy { grid-template-columns:0 auto; gap:0; min-width:44px; justify-content:center; padding:0 4px }
   .role strong { max-width:100% }
   .language svg { display:none }
 }

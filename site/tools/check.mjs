@@ -40,7 +40,11 @@ try {
       if (width===390 || width===1440) {
         for (const copy of await page.locator('.copy').all()) {
           await page.evaluate(()=>{ window.copiedCommand = null })
+          const before = await copy.boundingBox()
           await copy.click()
+          assert.equal(await copy.locator('span:visible').innerText(),lang==='en' ? 'Copied' : '已复制')
+          assert.equal((await copy.boundingBox()).width,before.width)
+          assert.equal(await page.locator('[role=status]').innerText(),'')
           assert.equal(await page.evaluate(()=>window.copiedCommand),'npx 16vibes')
         }
         const top = page.locator('.to-top')
@@ -85,8 +89,31 @@ try {
         assert.equal(await page.locator('nav .git[target="_blank"]:visible').count(),1)
       }
       await page.locator('nav a').first().click()
-      await page.locator('.language').click()
-      assert.ok(page.url().endsWith('/#characters'))
+      await page.waitForURL('**/#characters')
+      await page.evaluate(() => {
+        window.samePage = true
+        scrollTo(0, 8)
+      })
+      const originalTitle = await page.title()
+      for (const locale of [lang==='en' ? 'zh-CN' : 'en', lang]) {
+        await page.locator('.language').click()
+        await page.waitForFunction(value => document.documentElement.lang === value, locale)
+        assert.ok(await page.evaluate(() => window.samePage && scrollY === 8 && !location.hash))
+        assert.equal(await page.locator('details[open]').count(),1)
+        assert.equal((await page.title()) === originalTitle,locale === lang)
+        assert.ok((await page.locator('[data-preview]').first().getAttribute('href')).includes('/'+locale+'-'))
+      }
+      await page.locator('.hero .role').first().click()
+      await page.keyboard.press('Escape')
+      await page.locator('.copy').first().click()
+      await page.locator('.copy.copied').waitFor({state:'hidden'})
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = async () => { throw Error('Clipboard blocked') }
+      })
+      await page.locator('.copy').first().click()
+      assert.equal(await page.locator('.copied').count(),0)
+      assert.equal(await page.evaluate(() => getSelection().toString()),'npx 16vibes')
+      assert.ok(await page.locator('[role=status]').innerText())
     }
     console.log(lang,'passed')
   }
