@@ -35,6 +35,8 @@ Tool gap counts describe contributing sessions and may overlap. Separate a missi
 
 ## Character card
 
+Print the fixed public address `16vibes.com` next to the brand on every card. Draw it as text offline. Never append identifiers, report parameters or tracking links.
+
 Only complete, unblocked results in the live browser offer **Preview share card**. Opening it draws one 1080 × 1350 image locally using the report character, a fixed two-line joke for that style, and a label limiting the result to selected sessions. The joke illustrates the style and makes no additional measurement. Test fixtures carry a sample label. **Save PNG** downloads exactly the previewed image. No transcript reread, server upload, social integration or change to scoring is involved.
 
 ### Input distribution diagnostics

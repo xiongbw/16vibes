@@ -3,6 +3,8 @@ import { captions, type StyleCode, jokes, shareText } from './shareCopy.js'
 import { styleNames } from './styleCopy.js'
 import { artwork } from './artwork.js'
 
+export const cardDomain = '16vibes.com'
+
 export async function drawComic(c: CanvasRenderingContext2D, code: StyleCode, lang: Language, sample: boolean) {
   const image = new Image()
   image.src = (await artwork[code].scene()).default
@@ -47,6 +49,7 @@ export async function drawComic(c: CanvasRenderingContext2D, code: StyleCode, la
     c.restore()
   }
   label('16Vibes',119,81,66,306,ink,2)
+  label(cardDomain,451,79,35,233,ink,1)
   c.textAlign = 'right'
   label(sample ? t.sample+' / ROAST' : 'ROAST',1040,75,41,500,ink,1)
   c.textAlign = 'center'
