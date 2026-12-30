@@ -28,7 +28,7 @@ async function switchLanguage(event) {
     visibility?.disconnect()
     document.documentElement.lang = next.documentElement.lang
     document.title = next.title
-    const metadata = 'meta[property], meta[name=description], link[rel=canonical]'
+    const metadata = 'meta[property], meta[name^="twitter:"], meta[name=description], link[rel=canonical]'
     document.head.querySelectorAll(metadata).forEach(tag => tag.remove())
     document.head.append(...next.head.querySelectorAll(metadata))
     document.body.replaceChildren(...next.body.childNodes)

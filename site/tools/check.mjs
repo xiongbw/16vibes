@@ -107,6 +107,10 @@ try {
         assert.ok(await page.evaluate(() => window.samePage && scrollY === 8 && !location.hash))
         assert.equal(await page.locator('details[open]').count(),1)
         assert.equal((await page.title()) === originalTitle,locale === lang)
+        const prefix = 'https://16vibes.com'
+        assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),prefix+new URL(page.url()).pathname)
+        assert.equal(await page.locator('meta[name="twitter:image"]').getAttribute('content'),
+          prefix+'/samples/'+locale+'-social.png')
         assert.ok((await page.locator('[data-preview]').first().getAttribute('href')).includes('/'+locale+'-'))
       }
       await page.locator('.hero .role').first().click()

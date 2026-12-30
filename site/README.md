@@ -4,32 +4,50 @@ The [design guide](../docs/design/design-system.md) sets the palette, character 
 
 ## Local build
 
-Use Node 22.20 or newer. Until the local report is part of the base branch, supply a second, trusted product checkout containing the M4 report and artwork. The build reads the type names, descriptions, dimension definitions, card lines, favicon and 16 portraits from that checkout. It needs the source files even on subsequent builds.
-
-The optional rendering and browser tools use a separately installed Playwright Core (tested with 1.56.1) and local Chrome. Supply the path to its index.mjs as the last argument if it is outside the module search path. The site has no runtime packages.
-
-1. Install the product checkout's locked dependencies and run `pnpm build` there. Use a fresh synthetic-only checkout for rendering.
-2. From the website repository root, run the following commands with the path to the product checkout in place of `../product`. Run the renderer on first use and after artwork, sample, product UI or hero changes. It also creates a preview build.
-3. Inspect the report, sample labels, jokes and 1200 × 630 previews in both languages. The renderer imports the local fixture generator and renders the five-session conductor sample with the product's own UI. Browser requests resolve to local assets only. It never starts the product launcher.
+From the repository root with Node 22.20 or newer, run:
 
 ```sh
-node site/tools/render.mjs ../product
-node site/build.mjs ../product
-node site/tools/build-check.mjs ../product
+node site/build.mjs
+node site/tools/build-check.mjs
 python3 -m http.server 4238 -b 127.0.0.1 -d site/dist
 ```
 
-With the preview running, use a second terminal for `node site/tools/check.mjs http://127.0.0.1:4238`. This check expects the default preview state. Check keyboard navigation, speech output, zoom, reduced motion and actual touch devices before release.
+The build runs offline with Node built-ins. It uses only files under `site/`. The check copies the required inputs to an isolated directory, builds all four indexing/package combinations, checks the exact output list and verifies localized metadata, image dimensions and links.
+
+With the preview running, use a second terminal for `node site/tools/check.mjs http://127.0.0.1:4238`. This optional test uses local Chrome and Playwright Core (tested with 1.56.1). Pass the path to its index.mjs as the last argument if needed. Use the default preview state.
 
 ## Static output
 
-Serve only `site/dist` at a dedicated origin root. The English page lives at `/` and `/en/`, Simplified Chinese at `/zh/`. All resources are same-origin. The GitHub link is an ordinary outbound link. The gallery and sample viewers use native dialogs with buttons and keyboard navigation. No session or storage API is needed. Keep generated samples and output out of Git.
+Serve only `site/dist` at the origin root. The build recreates this directory and copies explicit filenames. It ships static HTML, CSS, browser JavaScript, the favicon, 16 portraits, six public PNGs and routing/indexing files. The application server, analysis code, renderer, fixture data, tests and source catalog stay outside the output. There are no runtime dependencies, Functions, analytics or session APIs.
 
-Language links point to standalone localized routes. A normal click swaps the page in place, clears stale fragments and preserves reading position and expanded questions. Modified clicks use native navigation.
+The canonical pages are `https://16vibes.com/en/` and `https://16vibes.com/zh/`. The root serves English with the same canonical as `/en/`. The two pages link to each other via hreflang with English as x-default. Each has localized Open Graph and Twitter metadata and a 1200 × 630 image. A normal language switch updates content and metadata in place and preserves the reading position. A top-level 404 page handles unknown paths.
 
-Two independent build inputs control release details.
+## Cloudflare Pages with GitHub
 
-- Leave `SITE_RELEASE` unset until the exact npm command is available. Visitors can copy the command in both states. Only `published` removes the availability notice and switches the steps and phone FAQ to release wording.
-- Leave `SITE_ORIGIN` unset until an HTTPS origin has been verified. The preview requests no indexing. A verified origin without a trailing slash enables absolute canonical, alternate and social URLs. Recheck the localized cards on the final host.
+Settings for a future [Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/) after review:
 
-A build performs no publication. Confirm distribution rights for character art and previews before making the files public.
+| Setting | Value |
+| --- | --- |
+| Production branch | `main` after the reviewed website changes land |
+| Root directory | `site` |
+| Build command | `node build.mjs` |
+| Output directory relative to root | `dist` |
+| [Build environment](https://developers.cloudflare.com/pages/configuration/build-image/) | `NODE_VERSION=22.20.0`, `SKIP_DEPENDENCY_INSTALL=1` |
+| [Build watch paths](https://developers.cloudflare.com/pages/configuration/build-watch-paths/) | Include `site/*` relative to the repository root |
+
+Keep the [build settings](https://developers.cloudflare.com/pages/configuration/build-configuration/) separate for production and previews.
+
+- Default builds ask crawlers to stay out through robots.txt, HTML noindex and a Pages response header. Canonical and social URLs always use the public origin. Leave `SITE_PRODUCTION` unset for local and branch previews.
+- Set `SITE_PRODUCTION=1` only for the approved public build. It enables crawling and generates `/sitemap.xml` with the two canonical URLs. Verify HTTPS for the apex, redirects from www and the production pages.dev hostname, the 404 status, both cards and search directives on the final host.
+- Leave `SITE_RELEASE` unset until the npm command is available. Only `SITE_RELEASE=published` removes the package notice and switches the steps and phone FAQ to release wording.
+
+## Refresh public artwork
+
+The tracked `media/` files are curated site inputs. Update them only when the artwork, product copy, synthetic demo or social composition changes. Use a trusted product checkout with the matching report UI, fixed card address and installed locked dependencies. Run `pnpm build` in that checkout first. From the website repository root run:
+
+```sh
+node site/tools/render.mjs ../product
+node site/tools/build-check.mjs
+```
+
+The offline renderer uses the product's five-session synthetic conductor fixture, its actual UI and local Chrome. It refreshes the catalog, selected portraits, favicon, labeled sample reports and cards, and localized social images. Check both languages, sample labels and the printed address before committing media. Keep `dist/` and incidental exports out of Git. Confirm artwork rights, keyboard and screen reader behavior, zoom and real touch layouts before public release.

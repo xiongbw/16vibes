@@ -1,35 +1,28 @@
-import { readFileSync, cpSync, mkdirSync, writeFileSync } from 'node:fs'
-import { resolve, join, dirname } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { readFileSync, cpSync, rmSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { en, zh } from './copy.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
-const app = resolve(process.argv[2] || '.', 'src/web')
+const media = join(root, 'media')
 const out = join(root, 'dist')
-const { styleNames, styleLines, styleAxes } = await import(pathToFileURL(join(app, 'styleCopy.ts')))
-const { jokes } = await import(pathToFileURL(join(app, 'shareCopy.ts')))
-const { dimensions } = await import(pathToFileURL(join(app, '../scoring/style.ts')))
+const { styleNames, styleLines, styleAxes, dimensions, conductor } =
+  JSON.parse(readFileSync(join(media,'catalog.json'),'utf8'))
 const codes = Object.keys(styleNames)
 const lineup = ['SFED', 'SFET', 'LFET', 'LFVD']
 const released = process.env.SITE_RELEASE === 'published'
-const origin = process.env.SITE_ORIGIN
-if (origin && (new URL(origin).origin !== origin || !origin.startsWith('https://'))) {
-  throw Error('Use a verified HTTPS origin without a path or trailing slash')
-}
+const origin = 'https://16vibes.com'
+const production = process.env.SITE_PRODUCTION === '1'
 
-mkdirSync(join(out, 'art'), { recursive: true })
-for (const file of ['style.css', 'site.js']) cpSync(join(root,file), join(out,file), {recursive:true})
-mkdirSync(join(out,'samples'), {recursive:true})
-for (const locale of ['en','zh-CN']) {
-  for (const kind of ['report','card']) {
-    const file = locale + '-' + kind + '.png'
-    cpSync(join(root,'samples',file),join(out,'samples',file))
-  }
-}
-cpSync(join(app,'favicon.svg'), join(out,'favicon.svg'))
+// Start clean so a previous build or an unrelated file cannot enter the upload.
+rmSync(out, {recursive:true, force:true})
+mkdirSync(join(out,'art'), {recursive:true})
+mkdirSync(join(out,'samples'))
+for (const file of ['style.css','site.js']) cpSync(join(root,file),join(out,file))
+cpSync(join(media,'favicon.svg'),join(out,'favicon.svg'))
 for (const code of codes) {
   const file = code.toLowerCase() + '.webp'
-  cpSync(join(app,code === 'LFET' ? file : 'art/' + file), join(out,'art',file))
+  cpSync(join(media,'art',file),join(out,'art',file))
 }
 
 const paths = {
@@ -41,7 +34,7 @@ const paths = {
   github:'M9 22v-4c-4 1-4-2-6-2m12 6v-4a3 3 0 0 0-1-2c3-.4 6-1.5 6-6a5 5 0 0 0-1.5-3.5 5 5 0 0 0-.1-3.5 8 8 0 0 0-4 1 12 12 0 0 0-5 0 8 8 0 0 0-4-1 5 5 0 0 0-.1 3.5A5 5 0 0 0 4 10c0 4.5 3 5.6 6 6a3 3 0 0 0-1 2'
 }
 const icon = key => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`
-const mark = readFileSync(join(app,'favicon.svg'),'utf8').replace('<svg ', '<svg aria-hidden="true" ')
+const mark = readFileSync(join(media,'favicon.svg'),'utf8').replace('<svg ', '<svg aria-hidden="true" ')
 const brand = `<a class="brand" href="#top">${mark}16Vibes</a>`
 const repo = `<a class="git" target="_blank" rel="noopener noreferrer" href="https://github.com/xiongbw/16vibes">${icon('github')}GitHub ${icon('external')}</a>`
 const routes = { en:'/en/', 'zh-CN':'/zh/' }
@@ -67,10 +60,9 @@ function page(lang, t) {
     const axis = styleAxes[lang][i]
     return `<span class="pole">${letter} · ${axis[dimensions[i][0] === letter ? 1 : 2]}</span>`
   }).join('')
-  const meta = origin ? `<link rel="canonical" href="${origin}${routes[lang]}">
-    ${Object.entries(routes).map(([key,path])=>`<link rel="alternate" hreflang="${key}" href="${origin}${path}">`).join('')}
-    <meta property="og:url" content="${origin}${routes[lang]}">
-    <meta property="og:image" content="${origin}/samples/${lang}-social.png">` : '<meta name="robots" content="noindex">'
+  const url = origin + routes[lang]
+  const image = origin + '/samples/' + lang + '-social.png'
+  const alt = lineup.map(name).join(' · ')
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -86,9 +78,20 @@ function page(lang, t) {
 <meta property="og:description" content="${t.description}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${lineup.map(name).join(' · ')}">
+<meta property="og:image:alt" content="${alt}">
 <meta name="twitter:card" content="summary_large_image">
-${meta}
+<meta name="twitter:title" content="${t.title}">
+<meta name="twitter:description" content="${t.description}">
+<meta name="twitter:image" content="${image}">
+<meta name="twitter:image:alt" content="${alt}">
+<meta property="og:locale:alternate" content="${english ? 'zh_CN':'en_US'}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:type" content="image/png">
+<link rel="canonical" href="${url}">
+${Object.entries(routes).map(([key,path])=>`<link rel="alternate" hreflang="${key}" href="${origin}${path}">`).join('\n')}
+<link rel="alternate" hreflang="x-default" href="${origin}/en/">
+${production ? '' : '<meta name="robots" content="noindex, nofollow">'}
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/style.css">
 <script defer src="/site.js"></script>
@@ -147,7 +150,7 @@ ${meta}
       </div>
       <div class="prints">
         <a data-preview href="/samples/${lang}-report.png"><img loading="lazy" width="1080" height="${english ? 2204 : 2072}" src="/samples/${lang}-report.png" alt="${t.reportAlt}"></a>
-        <a data-preview href="/samples/${lang}-card.png"><img loading="lazy" width="1080" height="1350" src="/samples/${lang}-card.png" alt="${jokes.LFET[index].join(' ')}"></a>
+        <a data-preview href="/samples/${lang}-card.png"><img loading="lazy" width="1080" height="1350" src="/samples/${lang}-card.png" alt="${conductor[index].join(' ')} 16vibes.com"></a>
       </div>
     </div>
   </section>
@@ -179,10 +182,31 @@ ${codes.map(code=>`<template id="${code}"><img alt="" src="/art/${code.toLowerCa
 }
 
 for (const [lang,copy] of [['en',en],['zh-CN',zh]]) {
-  if (origin) cpSync(join(root,'samples',lang+'-social.png'), join(out,'samples',lang+'-social.png'))
+  for (const kind of ['report','card','social']) {
+    const file = lang + '-' + kind + '.png'
+    cpSync(join(media,'samples',file),join(out,'samples',file))
+  }
   const folder = join(out,routes[lang])
   mkdirSync(folder,{recursive:true})
   const html = page(lang,copy)
   writeFileSync(join(folder,'index.html'),html)
   if (lang === 'en') writeFileSync(join(out,'index.html'),html)
+}
+
+writeFileSync(join(out,'404.html'), `<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>404 · 16Vibes</title><h1>404</h1>
+<a href="/en/">16Vibes · English</a> · <a href="/zh/" lang="zh-CN">简体中文</a></html>`)
+
+if (production) {
+  const locations = Object.values(routes).map(path => `  <url><loc>${origin}${path}</loc></url>`)
+  writeFileSync(join(out,'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${locations.join('\n')}
+</urlset>
+`)
+  writeFileSync(join(out,'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`)
+} else {
+  writeFileSync(join(out,'robots.txt'), 'User-agent: *\nDisallow: /\n')
+  writeFileSync(join(out,'_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n')
 }

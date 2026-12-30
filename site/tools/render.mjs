@@ -1,5 +1,5 @@
 // Run after building the local product. Never start a session service.
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
@@ -14,8 +14,23 @@ const { styleSamples } = await import(pathToFileURL(join(source, 'dist/tests/fix
 const sample = styleSamples().find(s => s.code === 'LFET')
 if (!sample || sample.sessions !== 5) throw Error('Review the conductor sample before updating the site')
 
-const samples = join(site,'samples')
+// Refresh only reviewed public artwork and bilingual display text.
+const media = join(site,'media')
+const samples = join(media,'samples')
 mkdirSync(samples, { recursive:true })
+mkdirSync(join(media,'art'), { recursive:true })
+const web = join(source,'src/web')
+const { styleNames, styleLines, styleAxes } = await import(pathToFileURL(join(web,'styleCopy.ts')))
+const { jokes } = await import(pathToFileURL(join(web,'shareCopy.ts')))
+const { dimensions } = await import(pathToFileURL(join(source,'src/scoring/style.ts')))
+const catalog = { styleNames, styleLines, styleAxes, dimensions, conductor:jokes.LFET }
+writeFileSync(join(media,'catalog.json'), JSON.stringify(catalog,null,2)+'\n')
+cpSync(join(web,'favicon.svg'), join(media,'favicon.svg'))
+for (const code of Object.keys(styleNames)) {
+  const file = code.toLowerCase() + '.webp'
+  cpSync(join(web,code === 'LFET' ? file : 'art/' + file), join(media,'art',file))
+}
+
 const browser = await chromium.launch({channel:'chrome',chromiumSandbox:true})
 const temp = mkdtempSync(join(source,'.local-site-'))
 try {
@@ -55,6 +70,7 @@ try {
     const image = page.locator('.share-preview img')
     await image.evaluate(img=>img.decode())
     const alt = await image.getAttribute('alt')
+    if (!alt.includes('16vibes.com')) throw Error('Missing public address')
     if (!alt.includes(lang === 'en' ? 'SAMPLE' : '示例')) throw Error('Unlabeled card')
     const card = await image.getAttribute('src')
     writeFileSync(out+'-card.png', Buffer.from(card.split(',')[1],'base64'))
@@ -63,7 +79,7 @@ try {
   }
 
   // Generate localized social previews from the same heading and lineup.
-  delete process.env.SITE_ORIGIN
+  delete process.env.SITE_PRODUCTION
   delete process.env.SITE_RELEASE
   await import('../build.mjs')
   await page.setViewportSize({width:1200,height:630})
