@@ -38,7 +38,7 @@ The terminal version remains available via `node dist/src/cli.js demo complete -
 
 ## Reading the report
 
-The [style report](docs/algorithm/record-style.md) compares input counts, opening and follow-up lengths, variation between neighboring follow-ups and tool activity across sessions. Four resolved dimensions unlock a character. A question mark means the dimension is unresolved. Expand **Votes and rule** to inspect the evidence.
+The [style report](docs/algorithm/record-style.md) compares input counts, opening and follow-up lengths, variation between neighboring follow-ups and tool activity across sessions. Four resolved dimensions unlock a character and share card. If only one dimension has a split vote with enough evidence and no client conflict, the report shows two possible characters side by side. A question mark means the dimension is unresolved. Expand **Votes and rule** to inspect the evidence.
 
 These results are for fun and describe only the selected records. Automation, pasted text and client settings can affect the result. The records cannot establish who authored an input.
 

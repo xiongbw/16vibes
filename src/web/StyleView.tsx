@@ -21,6 +21,15 @@ type StyleProps = {
   portraits?: Partial<Record<keyof typeof styleNames,string>>
 }
 
+export function styleCandidates(data: StyleReport) {
+  const i = data.code.indexOf('?')
+  if (data.blocked || i < 0 || i !== data.code.lastIndexOf('?')) return []
+  const axis = data.axes[i]!
+  // An unresolved vote with sufficient coverage and no veto is a split.
+  if (axis.conflict || axis.left + axis.right < data.minimumClear) return []
+  return dimensions[i]!.map(pole => data.code.replace('?',pole) as keyof typeof styleNames)
+}
+
 export function StyleView({ data, lang, edit, rescan, live = false, portraits }: StyleProps) {
   const t = styleText[lang], copy = reading[lang]
   const ui = words(lang)
@@ -46,9 +55,11 @@ export function StyleView({ data, lang, edit, rescan, live = false, portraits }:
       label:pole === x ? a : pole === y ? b : t.unknown }
   })
   const known = cards.filter(c => c.tag)
-  const headline = name ?? (sessions ? known[0]?.tag ?? (low ? t.insufficient : t.unresolved)
+  const candidates = styleCandidates(data)
+  const split = candidates.length ? cards[code.indexOf('?')] : undefined
+  const headline = split ? t.two : name ?? (sessions ? known[0]?.tag ?? (low ? t.insufficient : t.unresolved)
     : failed ? t.failed : t.empty)
-  const tags = name ? known : known.slice(1)
+  const tags = name || split ? known : known.slice(1)
   const tips = (['T','B','F','L','S','D','E','V'] as const)
     .filter(pole => code.includes(pole)).slice(0,2)
   return <main id="report" className="style-report">
@@ -62,15 +73,30 @@ export function StyleView({ data, lang, edit, rescan, live = false, portraits }:
         </> : <>
           <h1>{!!known.length && <span>{code}<br/></span>}{headline}</h1>
           {!sessions && <p>{failed ? t.check : t.noInput}</p>}
-          {!!sessions && <p className="style-line">{name ? styleLines[key][language] :
+          {!!sessions && <p className="style-line">{split ? t.between.replace('{axis}',split.title) :
+            name ? styleLines[key][language] :
             single ? copy.one : known[0]?.detail ?? copy.noTrend}</p>}
-          {!!sessions && !name && <p>{t.sessions} · {sessions}　{t.unlock}
+          {!!sessions && !name && !split && <p>{t.sessions} · {sessions}　{t.unlock}
             {cards.some(c => c.left+c.right < data.minimumClear) && <small>{t.expand}</small>}
           </p>}
           {!!tags.length && <div className="tags">{tags.map(c =>
             <span className={'color'+c.i} key={c.pole}>{c.tag}</span>)}</div>}
         </>}
       </div>
+      {split && <div className="style-pair">
+        {candidates.map((role,index) => {
+          const image = portraits?.[role]
+          return <article key={role}>
+            <div className="portrait">
+              {image ? <img className="character" data-role={role.toLowerCase()} src={image} alt=""/>
+                : <Character code={stylePortrait(role)!}/>}
+            </div>
+            <div className="eyebrow">{role} · {index === 0 ? split.a : split.b}</div>
+            <h2>{styleNames[role][language]}</h2>
+            <p>{styleLines[role][language]}</p>
+          </article>
+        })}
+      </div>}
       {portrait && <div className="portrait">
         {illustration
           ? <img className="character" data-role={code.toLowerCase()} src={illustration} alt=""/>

@@ -6,7 +6,7 @@ import type { Language } from '../report/copy.js'
 import type { StyleReport } from '../analysis/style.js'
 import type { Action, Reply } from '../local/session.js'
 import { Coverage } from './Report.js'
-import { StyleView } from './StyleView.js'
+import { StyleView, styleCandidates } from './StyleView.js'
 import { styleAxes } from './styleCopy.js'
 import { words } from './words.js'
 import { Character } from './Character.js'
@@ -33,6 +33,13 @@ window.addEventListener('hashchange', () => {
 const initialLang = navigator.language.startsWith('zh') ? 'zh-CN' : 'en'
 clipboard()
 type View = 'home' | 'demo' | 'scope' | 'job' | 'result' | 'lost' | 'done'
+
+async function reportPortraits(data: Parameters<typeof styleCandidates>[0] | undefined) {
+  if (!data) return {}
+  const pair = styleCandidates(data)
+  if (!pair.length) return loadPortrait(data.code)
+  return Object.assign({}, ...await Promise.all(pair.map(loadPortrait)))
+}
 
 function App() {
   const [lang, language] = useState<Language>(initialLang)
@@ -121,14 +128,14 @@ function App() {
     for (const e of ['keydown','pointerdown','scroll']) window.addEventListener(e,touch)
     return () => { for (const e of ['keydown','pointerdown','scroll']) window.removeEventListener(e,touch) }
   }, [lang,view])
-  const code = sample?.code ?? (reply.report?.status === 'style' ? reply.report.code : undefined)
+  const style = sample ?? (reply.report?.status === 'style' ? reply.report : undefined)
   const [portraits,setPortraits] = useState({})
   useEffect(() => {
     let active = true
     // The vector fallback remains available if a local asset fails to load.
-    void loadPortrait(code).then(images => { if (active) setPortraits(images) }).catch(() => {})
+    void reportPortraits(style).then(images => { if (active) setPortraits(images) }).catch(() => {})
     return () => { active = false }
-  },[code])
+  },[style])
   const report = sample ? <StyleView portraits={portraits} live data={sample} lang={lang}/> :
     reply.report?.status === 'style' ? <StyleView portraits={portraits} live data={reply.report} lang={lang} edit={edit} rescan={() => edit(false,true)}/> :
     reply.report?.status === 'highlights' ? <Highlights data={reply.report} lang={lang} edit={edit}/> :
@@ -146,7 +153,7 @@ function App() {
     const container = document.createElement('div')
     const root = createRoot(container)
     try {
-      const images = await loadPortrait(sample.code)
+      const images = await reportPortraits(sample)
       flushSync(() => root.render(<StyleView portraits={images} data={sample} lang={lang}/>))
       const html = await standalone(container.innerHTML,css,lang)
       const link = document.createElement('a')

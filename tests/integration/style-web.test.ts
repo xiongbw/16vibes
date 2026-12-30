@@ -297,3 +297,37 @@ test('preview and state risk counters render anonymously in both languages', asy
     assert.ok(!html.includes(marker) && !html.includes(thread) && !html.includes(id(1)))
   }
 })
+
+test('one split axis shows equal alternatives without unlocking sharing', () => {
+  const votes = ['LFET','LFET','LFET','LFET','LFVT','LFVT','LFVT','LFVT','LFVT','LF?T','LF?T']
+    .map(code => ({source:'codex',code}))
+  const data = {status:'style' as const,blocked:false,sources:sources(11),sessions:11,...aggregateStyle(votes)}
+  const portraits = {LFET:'even.webp',LFVT:'varied.webp'}
+  for (const lang of ['en','zh-CN'] as const) {
+    const html = renderToStaticMarkup(createElement(StyleView,{data,lang,live:true,edit:()=>{},portraits}))
+    assert.match(html,/LF\?T/)
+    assert.match(html,/class="style-pair"/)
+    for (const role of ['LFET','LFVT'] as const) {
+      assert.ok(html.includes(styleNames[role][lang === 'en' ? 0 : 1]))
+      assert.ok(html.includes(portraits[role]))
+    }
+    assert.doesNotMatch(html,/预览分享卡|Preview share card/)
+  }
+})
+
+test('candidate pairs require coverage, one split and no source conflict', () => {
+  const render = (codes:string[],mixed=false,blocked=false) => {
+    const votes = codes.map((code,i)=>({source:mixed && i >= 2 ? 'claude' : 'codex',code}))
+    const data = {status:'style' as const,blocked,sources:sources(codes.length),sessions:codes.length,...aggregateStyle(votes)}
+    return renderToStaticMarkup(createElement(StyleView,{data,lang:'en',live:true,edit:()=>{}}))
+  }
+  for (const other of ['SFET','LBET','LFVT','LFED']) {
+    const split = ['LFET','LFET',other,other]
+    assert.match(render(split),/class="style-pair"/)
+    assert.doesNotMatch(render(split,true),/style-pair/)
+    assert.doesNotMatch(render(split,false,true),/style-pair/)
+    assert.doesNotMatch(render(['LFET','LFET',other]),/style-pair/)
+  }
+  assert.doesNotMatch(render(['LFET','LFVT','LF?T','LF?T']),/style-pair/)
+  assert.doesNotMatch(render(['LFET','LFET','LBVT','LBVT']),/style-pair/)
+})

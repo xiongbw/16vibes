@@ -457,3 +457,7 @@ Target a GitHub source release and an npm launcher for users with Node.js. The f
 ## 0113 · Accepted · Save a local character PNG
 
 Offer one [Roast card](../algorithm/record-style.md#character-card) for a resolved collaboration style. Reuse the report character and keep the preview collapsed below the report. Restrict rendering to a known code, language and sample flag. Keep full local reports private and omit sharing from partial results and saved HTML.
+
+## 0114 · Accepted · Show both possibilities for a single split vote
+
+Apply the distinction in decision 0076 to the [record style report](../algorithm/record-style.md). Show two equally prominent candidates only when three dimensions resolve and the fourth has enough directional votes but no two-thirds majority or client conflict. Keep the original code and votes. Neither candidate unlocks a share card.

@@ -262,3 +262,10 @@ input[type=checkbox]{margin-right:10px;width:18px;height:18px;accent-color:var(-
 @media(max-width:860px){
   .pitch:lang(zh-CN) h1,.style-report:lang(zh-CN) .reveal.full h1{font-size:min(15cqi,3.3rem)}
 }
+
+.style-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,20px)}
+.style-pair article{padding:clamp(10px,2vw,24px);text-wrap:pretty}
+.style-pair .portrait{max-width:210px;margin:0 auto 14px;aspect-ratio:1}
+.style-pair .character{height:100%;object-fit:contain}
+.style-pair h2{font-size:clamp(1.12rem,3vw,1.7rem);margin:8px 0}
+.style-report .style-pair p{margin:0;font-size:clamp(.85rem,2vw,1rem)}
