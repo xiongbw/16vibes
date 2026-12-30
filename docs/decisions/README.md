@@ -223,3 +223,7 @@ Count complete user turns for confirmed rollback, including steers within the sa
 ## 0055 · Accepted · Validate plain transcripts first
 
 Keep the compression gate in decision 0039 closed for this implementation. Explicitly report missing compressed coverage. Maintain plain sibling precedence with no fallback until decoder memory, cumulative output and late failure behavior are independently verified.
+
+## 0056 · Accepted · Build the public homepage as static files
+
+Apply decision 0004 to the [Classic homepage](../design/design-system.md#classic-website). Generate two languages and sample previews at build time from the product's portrait assets, localized character definitions and synthetic fixtures. The [static output](../../site/README.md#static-output) must work without local service access, transcripts, telemetry or credentials. Keep domain and package release state independent. Give visitors a sample to explore before the package becomes available.

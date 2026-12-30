@@ -9,6 +9,7 @@ The first transcript adapters have [offline synthetic tests](architecture/adapte
 - [Profile key](algorithm/profiles.md) maps all 16 codes to English and Simplified Chinese names.
 - [Synthetic cases](algorithm/cases.md) provide reproducible examples and evaluation criteria.
 - [Privacy requirements](architecture/privacy.md) describe data boundaries and verification.
+- [Classic website](../site/README.md) explains the standalone homepage build and synthetic previews.
 - [Design guide](design/design-system.md) links the visual references and explains how to interpret them.
 - [Decision records](decisions/README.md) explain the rationale behind the design.
 

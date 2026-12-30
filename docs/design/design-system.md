@@ -7,3 +7,7 @@
 For the [profile key](../algorithm/profiles.md), the four lineup characters are PCDS, PTBA, VCBS and VTBA in that order. Keep character identity stable across styles. The Chinese CEO name can shift from 掌柜 in Classic to 甩手掌柜 in Roast.
 
 The mockups contain illustrative data and an unverified domain. Render real text and numbers dynamically. Use stable lowercase type IDs for production assets. Keep design experiments in ignored local storage. Check rights before distributing fonts or images.
+
+## Classic website
+
+Use the [homepage concept](homepage-en.png) for composition. The website uses the current collaboration report's characters, names and codes. The four leads share a baseline on desktop and form two rows on phones. Label each with its localized name and four letters. Use the purple, blue, orange and green letters with text to explain the dimensions. Keep the question, local privacy statement and demo link ahead of the gallery. Use the product's synthetic report and matching comic with visible sample labels. Only the public package state enables copying the command. See the [site guide](../../site/README.md).
