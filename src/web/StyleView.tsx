@@ -34,6 +34,7 @@ export function StyleView({ data, lang, edit, rescan, live = false, portraits }:
   const t = styleText[lang], copy = reading[lang]
   const ui = words(lang)
   const { code, sessions, sources, blocked } = data
+  const recheck = blocked && data.changed ? rescan : undefined
   const clients = (['claude','codex'] as const).filter(key => sources[key].selected)
   const labels = { claude:'Claude Code', codex:'Codex' }
   const withheld = sources.claude.withheld + sources.codex.withheld
@@ -69,7 +70,7 @@ export function StyleView({ data, lang, edit, rescan, live = false, portraits }:
         <div className="eyebrow">{t.title}</div>
         {blocked ? <>
           <p role="alert">{data.changed ? t.changed.replace('{n}',String(data.changedCount)) : t.blocked}</p>
-          {data.changed && rescan && <button className="primary" onClick={rescan}>{t.rescan}</button>}
+          {recheck && <button className="primary" onClick={recheck}>{t.rescan}</button>}
         </> : <>
           <h1>{!!known.length && <span>{code}<br/></span>}{headline}</h1>
           {!sessions && <p>{failed ? t.check : t.noInput}</p>}
@@ -186,7 +187,7 @@ export function StyleView({ data, lang, edit, rescan, live = false, portraits }:
         {!!withheld && <small>{t.note}</small>}
         <small>{t.caveat}</small>
       </details>}
-      {edit && <button onClick={() => edit()}>{ui.adjust}</button>}
+      {edit && !recheck && <button onClick={() => edit()}>{ui.adjust}</button>}
     </div>
   </main>
 }

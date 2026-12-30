@@ -295,8 +295,9 @@ test('changed files offer a localized review without exposing identities or shar
     sources:sources(0),...aggregateStyle([])}
   for (const lang of ['en','zh-CN'] as const) {
     const html = renderToStaticMarkup(createElement(StyleView,{data,lang,edit:()=>{},rescan:()=>{},live:true}))
-    assert.ok(html.includes(lang === 'en' ? 'Files changed since selection · 2' : '选择后有 2 个文件发生变化'))
-    assert.ok(html.includes(lang === 'en' ? 'Rescan selected files and review' : '重新扫描已选文件并确认范围'))
+    assert.ok(html.includes(lang === 'en' ? 'Files changed since selection · 2' : '有 2 个会话文件在选择后发生了变化'))
+    assert.equal(html.match(/<button\b/g)?.length, 1)
+    assert.ok(html.includes(lang === 'en' ? 'Recheck files' : '重新检查文件'))
     assert.ok(!html.includes('share-preview'))
   }
 })
