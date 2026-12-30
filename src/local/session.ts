@@ -132,7 +132,7 @@ export class Session {
     if (a.action === 'cancel') { this.current?.abort(); this.scope = undefined; return {} }
     if (a.action === 'touch' || a.action === 'ping') return {}
     if (a.action === 'status') {
-      if (this.progress) return { progress: this.progress }
+      if (this.progress) return { progress: this.progress, ...(this.mode && { mode:this.mode }) }
       return this.result ?? (this.current ? { error: 'busy' } : { ...this.list(), ...(this.mode && { mode:this.mode }) })
     }
     if (this.current) return { error: 'busy' }

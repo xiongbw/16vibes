@@ -1,5 +1,6 @@
 import { rolloutName, versionCounts } from '../adapters/codex/filename.js'
-import { useRef, useState } from 'react'
+import type { Draft } from './reload.js'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { Source } from '../contracts/index.js'
 import type { Language } from '../report/copy.js'
 import type { Candidate } from '../local/discovery.js'
@@ -10,7 +11,7 @@ import { DateRange } from './DateRange.js'
 import { SourceLogo } from './SourceLogo.js'
 import { words } from './words.js'
 
-type Props = { styleMode?: boolean; highlights?: boolean; lang: Language; initial: Reply; request: (a: Action) => Promise<Reply>; advance: (r: Reply) => void }
+type Props = { restoredSources?: Source[] | undefined; remember?: (draft: Draft) => void; styleMode?: boolean; highlights?: boolean; lang: Language; initial: Reply; request: (a: Action) => Promise<Reply>; advance: (r: Reply) => void }
 type Find = Extract<Action, { action: 'find' }>
 const tool = (s: Source) => s === 'claude' ? 'Claude Code' : 'Codex'
 function span(d: Dates) {
@@ -59,7 +60,7 @@ function FileGroup({ rows, lang, size, toggle, versions }: {
   </div>
 }
 
-export function Scope({ styleMode, highlights, lang, initial, request, advance }: Props) {
+export function Scope({ restoredSources, remember, styleMode, highlights, lang, initial, request, advance }: Props) {
   const base = words(lang)
   const t = styleMode ? { ...base, diagnostics:base.styleTitle, consent:base.styleConsent,
     experiment:base.styleNote, run:base.makeStyle, periodTitle:base.highlightDates } : highlights ? { ...base, diagnostics:base.highlights, consent:base.highlightConsent,
@@ -71,7 +72,7 @@ export function Scope({ styleMode, highlights, lang, initial, request, advance }
   // An empty standard location still needs a place for manual selection.
   type Discovery = { warning?: keyof typeof t; skipped?: number }
   const [sources,setSources] = useState<Partial<Record<Source, Discovery>>>(() =>
-    Object.fromEntries(files.map(f => [f.source, {}])))
+    Object.fromEntries([...(restoredSources ?? []), ...files.map(f => f.source)].map(source => [source, {}])))
   const active = tools.filter(s => sources[s])
   const [manual, showManual] = useState<Source>()
   const [recursive, include] = useState(false)
@@ -81,6 +82,14 @@ export function Scope({ styleMode, highlights, lang, initial, request, advance }
   const [dates, update] = useState<Dates>(() => ({
     period: '90', from: '', through: '', ...initial.dates, zone: Intl.DateTimeFormat().resolvedOptions().timeZone
   }))
+  useLayoutEffect(() => {
+    remember?.({
+      mode: styleMode ? 'style' : highlights ? 'highlights' : 'coverage',
+      sources: tools.filter(source => sources[source]),
+      checks: files.map(file => [file.id, file.checked]),
+      dates
+    })
+  }, [remember, styleMode, highlights, sources, files, dates])
   const [starting, lock] = useState(false)
   const limitAlert = useRef<HTMLDivElement>(null)
   const range = span(dates)

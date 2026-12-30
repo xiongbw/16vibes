@@ -1,3 +1,4 @@
+import { restoreSelection, type Draft, type Preferences } from './reload.js'
 import { Highlights } from './Highlights.js'
 import { flushSync } from 'react-dom'
 import { useEffect, useState } from 'react'
@@ -23,6 +24,8 @@ style.textContent = css
 document.head.append(style)
 let key = /^#[a-f0-9]{64}$/.test(location.hash) ? location.hash.slice(1) : ''
 let missingKey = !key
+let preferences: Preferences = {}
+function remember(draft: Draft) { preferences.draft = draft }
 if (key) history.replaceState(null, '', '/')
 
 // Scope the in-memory handoff to a reload of this exact history entry.
@@ -37,17 +40,23 @@ async function prepareConnection() {
   const port = worker.port
   if (!key) {
     key = await new Promise<string>(resolve => {
-      const timeout = setTimeout(() => resolve(''), 800)
+      const timeout = setTimeout(() => resolve(''), 8000)
+      worker.onerror = () => {
+        clearTimeout(timeout)
+        resolve('')
+      }
       port.onmessage = ({ data }) => {
         clearTimeout(timeout)
-        resolve(typeof data === 'string' && /^[a-f0-9]{64}$/.test(data) ? data : '')
+        if (typeof data?.key !== 'string' || !/^[a-f0-9]{64}$/.test(data.key)) return resolve('')
+        preferences = data.preferences ?? {}
+        resolve(data.key)
       }
       port.postMessage({ entry })
     })
   }
   if (!key) { port.close(); return }
   window.addEventListener('pagehide', event => {
-    if (key && !event.persisted) port.postMessage({ entry, key })
+    if (key && !event.persisted) port.postMessage({ entry, key, preferences })
   })
   if (missingKey) port.postMessage({ entry, received: true })
   missingKey = false
@@ -60,7 +69,7 @@ window.addEventListener('hashchange', () => {
 })
 const initialLang = navigator.language.startsWith('zh') ? 'zh-CN' : 'en'
 clipboard()
-type View = 'home' | 'demo' | 'scope' | 'job' | 'result' | 'lost' | 'done'
+type View = 'restoring' | 'home' | 'demo' | 'scope' | 'job' | 'result' | 'lost' | 'done'
 
 async function reportPortraits(data: Parameters<typeof styleCandidates>[0] | undefined) {
   if (!data) return {}
@@ -70,8 +79,8 @@ async function reportPortraits(data: Parameters<typeof styleCandidates>[0] | und
 }
 
 function App() {
-  const [lang, language] = useState<Language>(initialLang)
-  const [view, show] = useState<View>(key ? 'home' : 'lost')
+  const [lang, language] = useState<Language>(preferences.language ?? initialLang)
+  const [view, show] = useState<View>(key ? 'restoring' : 'lost')
   const [mode, setMode] = useState<'style'|'highlights'|'coverage'>('coverage')
   const highlights = mode === 'highlights'
   const [reply, set] = useState<Reply>({})
@@ -100,6 +109,7 @@ function App() {
   }
   function move(next: View, result: Reply = {}) {
     if (!key && next !== 'lost' && next !== 'done') return
+    if (next !== 'scope') delete preferences.draft
     if (next === 'home') setMode('coverage')
     if (result.mode) setMode(result.mode)
     if (result.report) setMode(result.report.status === 'style' || result.report.status === 'highlights' ? result.report.status : 'coverage')
@@ -130,18 +140,22 @@ function App() {
     if (!key) { show('lost'); return }
     let stopped = false, timer: number
     async function poll() {
-      const r = await request({action:view === 'job' || view === 'home' ? 'status' : 'ping'})
+      const r = await request({action:view === 'job' || view === 'restoring' || view === 'home' ? 'status' : 'ping'})
       if (stopped) return
       if (view === 'job') {
         if (r.progress) set(r)
         else if (r.report || r.error === 'failed') { move('result',r); return }
         else if (!r.error) { move('scope',r); return }
-      } else if (view === 'home') {
-        if (r.report) { move('result',r); return }
+      } else if (view === 'home' || view === 'restoring') {
+        if (r.report || r.error === 'failed') { move('result',r); return }
         if (r.progress) { move('job',r); return }
-        if (r.files?.length) { move('scope',r); return }
+        if (!r.error && preferences.draft) {
+          move('scope',restoreSelection(r, preferences.draft)); return
+        }
+        if (r.files?.length || r.mode) { move('scope',r); return }
+        if (view === 'restoring' && r.error !== 'busy') { move('home'); return }
       }
-      timer = window.setTimeout(poll, view === 'job' ? 160 : 12000)
+      timer = window.setTimeout(poll, view === 'job' || view === 'restoring' ? 160 : 12000)
     }
     void poll()
     return () => { stopped = true; clearTimeout(timer) }
@@ -172,7 +186,9 @@ function App() {
     const anchor = [...document.querySelectorAll('#report section, #report article, #report .audit')].reverse()
       .find(el => el.getBoundingClientRect().top < 90)
     const offset = anchor?.getBoundingClientRect().top
-    flushSync(() => language(lang === 'en' ? 'zh-CN' : 'en'))
+    const next = lang === 'en' ? 'zh-CN' : 'en'
+    preferences.language = next
+    flushSync(() => language(next))
     if (anchor && offset !== undefined) window.scrollBy(0,anchor.getBoundingClientRect().top - offset)
   }
   async function save() {
@@ -191,6 +207,7 @@ function App() {
       setTimeout(() => URL.revokeObjectURL(link.href),30000)
     } catch { window.alert(t.failed) } finally { root.unmount() }
   }
+  if (view === 'restoring') return <main className="check-progress" aria-busy="true"><i className="brand-mark" aria-hidden="true"/></main>
   if (view === 'done') return <main><section><h2>16Vibes</h2><p>{t.done}</p></section></main>
   if (view === 'lost') return <main className="scope"><section>
     <div className="eyebrow">16Vibes</div>
@@ -223,7 +240,7 @@ function App() {
         <button onClick={() => move('scope')}>{t.diagnostics}</button>
       </details>
     </footer></main>}
-    {view === 'scope' && <Scope styleMode={mode === 'style'} highlights={highlights} lang={lang} initial={reply} request={request} advance={r => move('job',r)}/>}
+    {view === 'scope' && <Scope remember={remember} restoredSources={preferences.draft?.sources} styleMode={mode === 'style'} highlights={highlights} lang={lang} initial={reply} request={request} advance={r => move('job',r)}/>}
     {view === 'job' && p && <CheckProgress highlights={highlights} progress={p} lang={lang} cancel={() => request({action:'cancel'})}/>}
     {sample && <><div className="toolbar">
       <label>{t.sample} <select value={index} onChange={e => analyzeSample(Number(e.target.value))}>

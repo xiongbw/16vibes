@@ -465,3 +465,7 @@ Apply the distinction in decision 0076 to the [record style report](../algorithm
 ## 0115 · Accepted · Allow a brief in-memory handoff on reload
 
 For the [local browser](../algorithm/report-validation.md#browser-workflow), allow one handoff within eight seconds to a reload of the same history entry when the browser keeps a shared worker alive. Consume the handoff only after the latest recipient has installed its own page-hide listener and acknowledged receipt. Interrupted reloads may retry within the original deadline. Keep authentication unchanged. Never write the key to storage or hand off file selections, analysis grants or reports. Query existing session status only. When recovery fails, show restart guidance with optional terminal instructions.
+
+## 0116 · Accepted · Preserve unsubmitted choices across a same-tab reload
+
+Amend 0115 to include temporary UI choices in the same in-memory handoff. Limit the draft to language, mode, source categories, random run-local file IDs with check states and date controls. No names, paths, contents, grants or reports. Restore the service's current job or report before considering a draft. Match choices by ID only and require fresh confirmation. See [browser validation](../algorithm/report-validation.md#browser-workflow).
