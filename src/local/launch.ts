@@ -5,7 +5,7 @@ try {
   const { url, close } = await serve()
   process.once('SIGINT', close)
   process.once('SIGTERM', close)
-  if (process.stdout.isTTY) console.log('16Vibes · Private launch link / 本机专用，请勿分享\n' + url + '\nCtrl+C · End session / 结束体验')
+  if (process.stdout.isTTY) console.log('16Vibes · Private launch link / 本机专用，请勿分享\n' + url + '\nCtrl+C · Stop local service / 停止本地服务')
   const command = process.platform === 'darwin' ? '/usr/bin/open' : process.platform === 'win32' ? 'rundll32.exe' : 'xdg-open'
   const args = process.platform === 'win32' ? ['url.dll,FileProtocolHandler', url] : [url]
   execFile(command, args, { timeout: 10000 }, err => {

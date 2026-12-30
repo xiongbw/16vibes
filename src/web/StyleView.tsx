@@ -105,7 +105,7 @@ export function StyleView({ data, lang, edit, rescan, live = false, portraits }:
     </section>
     {!!sessions && <section><h2>{copy.basis}</h2>
       <div className="grid">{cards.map(({title,a,b,rule,pole,label,detail,left,right,reason},i) =>
-        <article key={title} className={'color'+i}>
+        <article key={i} className={'color'+i}>
           <div className="eyebrow">{title}</div>
           <h3>{detail ? pole+' · '+label : label}</h3>
           <div className="split"><b>{a}{!detail && ' · '+left}</b><b>{b}{!detail && ' · '+right}</b></div>
@@ -143,9 +143,9 @@ export function StyleView({ data, lang, edit, rescan, live = false, portraits }:
     </section>}
     <div className="style-meta">
       {live && !blocked && sessions > 0 && name && portrait &&
-        <ShareCard key={lang+code+String(!edit)} code={key} lang={lang} sample={!edit}/>}
+        <ShareCard key={code+String(!edit)} code={key} lang={lang} sample={!edit}/>}
       {!!sessions && <details><summary>{copy.rules}</summary><p>{t.rules}</p></details>}
-      {!blocked && <details key={sessions ? 'result' : 'empty'} open={!sessions}>
+      {!blocked && <details key={sessions ? 'result' : 'empty'}>
         <summary>{t.details}{!!withheld && <> · {t.withheld} {withheld}</>}</summary>
         <small>{t.sessions} · {sessions}
           {clients.map(k => <span key={k}>　{labels[k]} · {sources[k].contributing}</span>)}

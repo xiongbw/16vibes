@@ -11,7 +11,7 @@ The following pipeline describes the existing personal scoring design. Its seman
 
 ## Planned local browser experience
 
-After a build, `pnpm start` opens a local page in the user's browser. The primary action opens record-style selection. The labeled gallery uses the same record-style reader, scoring and report view. Only fictional transcripts are processed at build time. The home page footer has a collapsed developer tools section for local file checks. Launching the page grants no access to personal history. The page and core analysis must work offline after installation. Keep the public demo limited to synthetic data.
+After a build, `pnpm start` opens the local browser. Its only analysis path is the [record style report](../algorithm/record-style.md). Opening the page grants no history access. Bundle the assets for offline use. Keep galleries and developer views in tests.
 
 The [current CLI prototype](../algorithm/report-validation.md#local-command) supports explicit commands with terminal or JSON output. Preserve that path for scripts and advanced use without opening a browser. The CLI retains the earlier personal scoring prototype for synthetic facts.
 
@@ -21,7 +21,7 @@ The target launcher starts a temporary Node.js service on an ephemeral port on `
 
 - **Service.** Own the active session, discovery scope, selection, one-use consent and job lifecycle. Resolve reviewed file references to paths inside the service. Send only the metadata required for selection to the selection view. Refuse overlapping runs.
 - **Analysis worker.** Use the existing reader, adapters and attribution rules. Report the current input number during checks and verification, then the applicable history, evaluation and reporting stages. File position is not a count of verified files. Keep results provisional until a clean worker exit. On cancellation ignore queued messages, stop the worker and wait for exit before accepting another job.
-- **Report.** Use one privacy-filtered presentation model and the same rendering rules for live and [saved reports](#standalone-html-report). Reuse the existing scoring engine for eligible evidence. Transcript runs can produce developer diagnostics or [collaboration highlights](#collaboration-highlights). Keep demo facts separate. Never serialize the service state into a report.
+- **Report.** Render a privacy-filtered record style. Keep developer diagnostics and [collaboration highlights](#collaboration-highlights) in separate test flows. Never serialize the service state into a report.
 
 The [browser workflow and verification notes](../algorithm/report-validation.md#browser-workflow) describe current implementation limits. The [analysis worker and coverage projection](../algorithm/report-validation.md#local-analysis-worker) have separate tests. Use loopback only for service checks and reopen exports offline after shutdown.
 
@@ -29,7 +29,7 @@ The [browser workflow and verification notes](../algorithm/report-validation.md#
 
 Build the browser application with React and TypeScript. Use Vite at build time and serve the built assets locally. Follow the [Classic design guide](../design/design-system.md) with native CSS, custom properties and SVG. Keep English and Simplified Chinese resources separate from scoring and presentation logic.
 
-Render the live report and [standalone HTML](#standalone-html-report) from shared React report components and the same filtered model. Keep service controls outside the exportable report. Prefer native HTML for expandable details and navigation, embedding only the assets and offline interactions the saved file needs. Verify equivalent content, labels and limitations in both modes and languages.
+Test the live report and synthetic [standalone HTML](#standalone-html-report) from shared React report components and the same filtered model. Keep service controls outside the exportable report. Prefer native HTML for expandable details and navigation, embedding only the assets and offline interactions the saved file needs. Verify equivalent content, labels and limitations in both modes and languages.
 
 Keep the initial dependency set small and the repository in one package. Use React state for the interface. Defer external state management, database and monorepo tooling.
 
@@ -57,15 +57,15 @@ Show the selection for review before analysis. Never open unchecked files to ide
 
 On one page, choose sources, review the files to read, then set the dates for records and authorize the check. Keep the selected count, source breakdown and total size visible. Start every group collapsed. Its row toggles disclosure independently of the selection checkbox. Groups above eight files also support sorting by size. A group checkbox reflects all, some or none selected. Discovery uses metadata only. A conversation may span multiple dates. Changing dates filters report records and never silently alters the selection. File names and modification times cannot establish the covered interval. Report actual coverage after verification.
 
-Offer the last 7, 30 or 90 days, the past year, all available history in the checked files and a custom date range. Default to 90 local calendar dates, including today up to the analysis instant. Show preset dates next to the selector when space permits. Omit the extra label for all dates. Custom ranges require two picks on one calendar from January 1, 2022 through today. Include both endpoints and allow a single day. The lower bound applies only to custom browser checks. Use the browser’s local time zone for all dates. Record the effective zone in the report. Apply the same [date rules](../algorithm/scoring.md#inputs-and-boundaries) across tools. If the displayed dates change before confirmation, refresh the review before proceeding.
+Offer the last 7, 30 or 90 days, the past year, all available history in the checked files and a custom date range. Default to 90 local calendar dates, including today up to the analysis instant. Show preset dates next to the selector when space permits. Omit the extra label for all dates. Custom ranges require two picks on one calendar from January 1, 2022 through today. Include both endpoints and allow a single day. The lower bound applies only to custom browser checks. Use the browser’s local time zone for all dates. Apply the same [date rules](../algorithm/scoring.md#inputs-and-boundaries) across tools. If the displayed dates change before confirmation, refresh the review before proceeding.
 
 Keep one-run permission for checked files, local processing, no upload and no modification visible. Show file and byte limits up front. Explain runtime failures when they occur. Put metadata-only discovery, scan details and the account, model and telemetry policy in an adjacent privacy disclosure. Leave originals unchanged and do not save transcript text. Verification can scan the checked files in full. Resolving [rollback](#conversation-rollback) can require structural metadata outside the chosen dates. Skip message bodies outside the interval under the [privacy requirements](privacy.md).
 
-**Start check** (**开始检查**) or **Generate highlights** (**生成花絮**) authorizes only the corresponding purpose for the displayed selection and interval for one run. No additional checkbox or dialog is required. Never add files discovered after confirmation. Require fresh confirmation for each subsequent run, including retries.
+**Generate style report** (**生成风格报告**) authorizes one run for the displayed selection and interval. Never add files discovered after confirmation. Require fresh confirmation for each subsequent run, including retries.
 
 ### Experimental analysis and progress
 
-Label local file checks as experimental developer tools. Before asking for content access, explain that the [current transcript profiles](../algorithm/report-validation.md#resolution) can show coverage but cannot verify who made the choices. These inputs cannot yield a personal profile in this version. Selecting more files cannot resolve this limitation. Offer a separate, explicitly labeled synthetic demo that requires no personal history. Never substitute it for an analysis result or mix personal data into it.
+Describe only the selected records. The [current transcript profiles](../algorithm/report-validation.md#resolution) cannot verify who made the choices. Keep synthetic input separate from local results.
 
 Show actual work as it happens, from file checks and format verification through history resolution, evidence evaluation and report generation. Show the current file number and total only during stages that supply both. A file scanned may still need verification. Skip inapplicable stages. Local checks use the four-color 16Vibes mark to avoid suggesting a personality result. Its gentle animation respects reduced motion and never delays cancellation or completion. Keep transcript text, project names and full paths out of progress and error messages.
 
@@ -183,19 +183,18 @@ Keep the selection and current result in memory for the active local session. Re
 
 | Action | Effect |
 | --- | --- |
-| Adjust date range · 调整时间范围 | Focus the date selector with the same files checked. Changing dates does not trigger a read. |
 | Adjust files or dates · 调整文件或日期 | Return to the existing selection to edit tools, files or dates. Require [fresh confirmation](#analysis-scope-and-consent) before any content read, even when nothing changed. |
-| Save offline report · 保存离线报告 | Explain what the file contains and offer to save or cancel. |
+| Save PNG · 保存 PNG | Download the previewed card for a confirmed character. |
 | Return home · 返回首页 | Discard selection, access grants, analysis state and report. Leave the local interface available for a new session. |
-| End session · 结束体验 | Stop work, release temporary state and stop the local service. Leave explicitly saved files alone. |
+| Terminal Ctrl+C | Stop work, release temporary state and stop the local service. Leave saved files alone. |
 
-Open the first synthetic record-style report with one explicit action. Allow navigation by input number and export of the current result. Do not ask the user to select a classification. Keep developer tools separate. Future personal reports should incorporate relevant coverage and limitations in reliability.
+Keep secondary details collapsed. Show the reason for a blocked or empty result and offer a way to review the selection.
 
 Handle terminal interruption as an exit. After a lost connection allow a brief reconnection window for refresh, then shut down if the browser stays disconnected. Warn connected users before an idle timeout. Do not depend solely on the browser reporting tab closure.
 
 ### Standalone HTML report
 
-Offer an explicit save action on complete, partial and exploratory profiles, currently available as labeled demos only. Exclude developer diagnostics. Warn that dates, activity counts and collaboration preferences can be sensitive. Canceling must leave no report file. Keep the live result available after canceling or a failed save.
+Standalone HTML is a test-only capability. Exercise it with labeled synthetic profiles only. Exclude developer diagnostics.
 
 Produce a single self-contained HTML file with the report's visuals, local assets, explanations, limitations and expandable details. Preserve the synthetic label throughout demo exports. Follow the [export restrictions](privacy.md). The file must work offline after the service exits, without source access, a local installation or a server. Omit live controls for source selection, analysis and session management. Keep [character cards](../algorithm/record-style.md#character-card) in the live browser only. Defer historical comparisons and PDF export.
 
@@ -287,7 +286,7 @@ Within one input the extractor may read consecutive text fragments together only
 
 ## Collaboration highlights
 
-The local browser offers an experimental **Collaboration highlights** path. Reuse file and date selection with a distinct **Generate highlights** action. Bind a one-use grant to the reviewed scope and purpose. Reject mismatches and replay. Leave developer coverage, CLI analysis and fictional profiles separate. Do not export highlights.
+The experimental highlights workflow remains available for synthetic tests only. Keep the separate one-run grant and bounded outputs. The user interface has no highlights entry.
 
 The [detector](../../src/highlights/detect.ts) operates in file order after grouped history resolution and date filtering. Require continuous row and ordinal positions and confirmed Claude parent links. Break at unresolved links, known automation and excluded records. Mixed fragments interrupt adjacency. A projected rhythm may skip clean Codex turn metadata. For tool totals only, count matched pairs between adjacent eligible inputs with a trailing AI text record. A Claude assistant row with text and exactly one ordinary call can supply the call. Multiple calls on one row remain ambiguous because the return points to a row. Consecutive Codex assistant records at the end of the interval do not advance the input count. Require consistent explicit turn references and never assume equal text or join an unlinked input view.
 

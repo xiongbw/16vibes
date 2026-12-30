@@ -3,12 +3,12 @@ import type { styleNames } from './styleCopy.js'
 export const shareText = {
   en: {
     preview:'Preview share card', save:'Save PNG', sample:'SAMPLE',
-    scope:'Selected sessions · Experimental style',
+    scope:'Collaboration style · Selected sessions',
     failed:'Could not draw the card. Close the preview and try again.'
   },
   'zh-CN': {
     preview:'预览分享卡', save:'保存 PNG', sample:'示例',
-    scope:'所选会话的协作风格 · 实验版',
+    scope:'所选会话的协作风格',
     failed:'卡片生成失败，请收起预览后重试。'
   }
 }

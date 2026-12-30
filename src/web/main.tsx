@@ -1,25 +1,20 @@
 import relayURL from './handoff.ts?worker&url'
 import { restoreSelection, type Draft, type Preferences } from './reload.js'
-import { Highlights } from './Highlights.js'
 import { flushSync } from 'react-dom'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Language } from '../report/copy.js'
-import type { StyleReport } from '../analysis/style.js'
 import type { Action, Reply } from '../local/session.js'
-import { Coverage } from './Report.js'
 import { StyleView, styleCandidates } from './StyleView.js'
 import { styleAxes } from './styleCopy.js'
 import { words } from './words.js'
 import { Character } from './Character.js'
 import { CheckProgress } from './CheckProgress.js'
 import { Scope } from './Scope.js'
-import { clipboard, standalone } from './export.js'
+import { clipboard } from './export.js'
 import { loadPortrait } from './artwork.js'
 import css from './style.css?inline'
 
-declare const __STYLE_SAMPLES__: StyleReport[]
-const samples = __STYLE_SAMPLES__
 const style = document.createElement('style')
 style.textContent = css
 document.head.append(style)
@@ -90,7 +85,7 @@ window.addEventListener('hashchange', () => {
 })
 const initialLang = navigator.language.startsWith('zh') ? 'zh-CN' : 'en'
 clipboard()
-type View = 'restoring' | 'home' | 'demo' | 'scope' | 'job' | 'result' | 'lost' | 'done'
+type View = 'resetting' | 'restoring' | 'home' | 'scope' | 'job' | 'result' | 'lost'
 
 async function reportPortraits(data: Parameters<typeof styleCandidates>[0] | undefined) {
   if (!data) return {}
@@ -102,17 +97,9 @@ async function reportPortraits(data: Parameters<typeof styleCandidates>[0] | und
 function App() {
   const [lang, language] = useState<Language>(preferences.language ?? initialLang)
   const [view, show] = useState<View>(key ? 'restoring' : 'lost')
-  const [mode, setMode] = useState<'style'|'highlights'|'coverage'>('coverage')
-  const highlights = mode === 'highlights'
   const [reply, set] = useState<Reply>({})
-  const [index, choose] = useState(0)
-  const sample = view === 'demo' ? samples[index] : undefined
   const [warn, warning] = useState(false)
   const t = words(lang)
-  function analyzeSample(id: number) {
-    choose(id)
-    move('demo')
-  }
   async function request(a: Action): Promise<Reply> {
     if (!key) return { error:'failed' }
     try {
@@ -124,41 +111,31 @@ function App() {
       warning(!!r.warn)
       return r
     } catch {
-      if (key) { key = ''; move('lost') }
+      if (key) {
+        key = ''
+        void relayRegistration?.unregister().catch(() => undefined)
+        move('lost')
+      }
       return { error:'failed' }
     }
   }
   function move(next: View, result: Reply = {}) {
-    if (!key && next !== 'lost' && next !== 'done') return
+    if (!key && next !== 'lost') return
     if (next !== 'scope') delete preferences.draft
-    if (next === 'home') setMode('coverage')
-    if (result.mode) setMode(result.mode)
-    if (result.report) setMode(result.report.status === 'style' || result.report.status === 'highlights' ? result.report.status : 'coverage')
     set(result); show(next); window.scrollTo(0,0)
   }
-  async function exit() {
-    const reply = await request({ action:'exit' })
-    if (reply.error) return
-    key = ''
-    void relayRegistration?.unregister().catch(() => undefined)
-    move('done')
+  async function home() {
+    move('resetting')
+    const r = await request({ action:'home' })
+    move(r.error ? 'restoring' : 'home')
   }
-  async function reset(next: View) {
-    const r = await request({action:'home'})
-    if (!r.error) move(next)
-  }
-  async function edit(focusDates = false, rescan = false) {
+  async function edit(rescan = false) {
     const r = await request({action:rescan ? 'rescan' : 'edit'})
-    if (r.error) return
-    flushSync(() => move('scope',r))
-    if (focusDates) {
-      const period = document.getElementById('record-period')
-      period?.focus({ preventScroll: true })
-      period?.scrollIntoView({ block: 'center' })
-    }
+    if (r.error) { move('restoring'); return }
+    move('scope',r)
   }
   useEffect(() => {
-    if (view === 'done' || view === 'lost') return
+    if (view === 'lost' || view === 'resetting') return
     if (!key) { show('lost'); return }
     let stopped = false, timer: number
     async function poll() {
@@ -169,6 +146,7 @@ function App() {
         else if (r.report || r.error === 'failed') { move('result',r); return }
         else if (!r.error) { move('scope',r); return }
       } else if (view === 'home' || view === 'restoring') {
+        if (r.error === 'busy' && view === 'restoring') set(r)
         if (r.report || r.error === 'failed') { move('result',r); return }
         if (r.progress) { move('job',r); return }
         if (!r.error && preferences.draft) {
@@ -184,7 +162,7 @@ function App() {
   },[view])
   useEffect(() => {
     document.documentElement.lang = lang
-    if (view === 'done' || view === 'lost') return
+    if (view === 'lost') return
     let last = 0
     const touch = () => {
       if (key && Date.now() - last > 30000) { last = Date.now(); void request({action:'touch'}) }
@@ -192,7 +170,7 @@ function App() {
     for (const e of ['keydown','pointerdown','scroll']) window.addEventListener(e,touch)
     return () => { for (const e of ['keydown','pointerdown','scroll']) window.removeEventListener(e,touch) }
   }, [lang,view])
-  const style = sample ?? (reply.report?.status === 'style' ? reply.report : undefined)
+  const style = reply.report?.status === 'style' ? reply.report : undefined
   const [portraits,setPortraits] = useState({})
   useEffect(() => {
     let active = true
@@ -200,10 +178,7 @@ function App() {
     void reportPortraits(style).then(images => { if (active) setPortraits(images) }).catch(() => {})
     return () => { active = false }
   },[style])
-  const report = sample ? <StyleView portraits={portraits} live data={sample} lang={lang}/> :
-    reply.report?.status === 'style' ? <StyleView portraits={portraits} live data={reply.report} lang={lang} edit={edit} rescan={() => edit(false,true)}/> :
-    reply.report?.status === 'highlights' ? <Highlights data={reply.report} lang={lang} edit={edit}/> :
-    reply.report ? <Coverage data={reply.report} lang={lang} edit={edit}/> : null
+  const report = style && <StyleView portraits={portraits} live data={style} lang={lang} edit={edit} rescan={() => edit(true)}/>
   function changeLanguage() {
     const anchor = [...document.querySelectorAll('#report section, #report article, #report .audit')].reverse()
       .find(el => el.getBoundingClientRect().top < 90)
@@ -213,24 +188,12 @@ function App() {
     flushSync(() => language(next))
     if (anchor && offset !== undefined) window.scrollBy(0,anchor.getBoundingClientRect().top - offset)
   }
-  async function save() {
-    if (!sample || !report || !window.confirm(t.confirm)) return
-    // Render a clean snapshot, excluding page mutations and transient clipboard state.
-    const container = document.createElement('div')
-    const root = createRoot(container)
-    try {
-      const images = await reportPortraits(sample)
-      flushSync(() => root.render(<StyleView portraits={images} data={sample} lang={lang}/>))
-      const html = await standalone(container.innerHTML,css,lang)
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(new Blob([html],{type:'text/html'}))
-      link.download = '16Vibes-' + lang + '.html'
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href),30000)
-    } catch { window.alert(t.failed) } finally { root.unmount() }
-  }
-  if (view === 'restoring') return <main className="check-progress" aria-busy="true"><i className="brand-mark" aria-hidden="true"/></main>
-  if (view === 'done') return <main><section><h2>16Vibes</h2><p>{t.done}</p></section></main>
+  if (view === 'restoring' || view === 'resetting') return <main className="check-progress" aria-busy="true">
+    <i className="brand-mark" aria-hidden="true"/>
+    {reply.error === 'busy' && <><p role="status">{t.loading}</p>
+      <button onClick={() => request({action:'cancel'})}>{t.cancel}</button></>}
+  </main>
+
   if (view === 'lost') return <main className="scope"><section>
     <div className="eyebrow">16Vibes</div>
     <h2>{missingKey ? t.missingKey : t.lost}</h2>
@@ -240,37 +203,21 @@ function App() {
   </section></main>
   const p = reply.progress
   return <>
-    <header><button className="brand" onClick={() => reset('home')}><i className="brand-mark" aria-hidden="true"/>16Vibes</button>
-      <nav>{view !== 'home' && <button onClick={() => reset('home')}>{t.home}</button>}
-        <button onClick={changeLanguage}>{lang === 'en' ? '简体中文' : 'English'}</button>
-        <button onClick={exit}>{t.exit} ↗</button></nav>
+    <header><button className="brand" onClick={home}><i className="brand-mark" aria-hidden="true"/>16Vibes</button>
+      <nav>{view !== 'home' && <button onClick={home}>{t.home}</button>}
+        <button onClick={changeLanguage}>{lang === 'en' ? '简体中文' : 'English'}</button></nav>
     </header>
     {warn && <button className="warn" onClick={() => request({action:'touch'})}>{t.idle}</button>}
     {view === 'home' && <main><div className="hero">
       <div className="pitch"><div className="eyebrow"><i className="dot"/>{t.local}</div>
         <h1>{t.title}<br/><em>{t.subtitle}</em></h1><p>{t.intro}</p>
-        <div className="actions"><button className="primary" onClick={() => { setMode('style'); move('scope') }}>{t.styleTitle} →</button>
-          <button onClick={() => analyzeSample(0)}>{t.demo} →</button>
-          <button onClick={() => { setMode('highlights'); move('scope') }}>{t.highlights}</button>
-        </div>
-        <small>{t.preview}</small>
+        <div className="actions"><button className="primary" onClick={() => move('scope')}>{t.styleTitle} →</button></div>
       </div><div className="cast"><Character code="PCDS"/><Character code="VTBA"/><Character code="PTDS"/></div>
     </div>
     <div className="steps">{styleAxes[lang].map((a,i) => <div className={'color'+i} key={i}><b>0{i+1}</b><h3>{a[1]} / {a[2]}</h3><small>{a[0]}</small></div>)}</div>
-    <footer>{t.safe}
-      <details><summary>{t.developer}</summary><p>{t.experiment}</p>
-        <button onClick={() => move('scope')}>{t.diagnostics}</button>
-      </details>
-    </footer></main>}
-    {view === 'scope' && <Scope remember={remember} restoredSources={preferences.draft?.sources} styleMode={mode === 'style'} highlights={highlights} lang={lang} initial={reply} request={request} advance={r => move('job',r)}/>}
-    {view === 'job' && p && <CheckProgress highlights={highlights} progress={p} lang={lang} cancel={() => request({action:'cancel'})}/>}
-    {sample && <><div className="toolbar">
-      <label>{t.sample} <select value={index} onChange={e => analyzeSample(Number(e.target.value))}>
-        {samples.map((_,i) => <option value={i} key={i}>{i+1} / {samples.length}</option>)}</select></label>
-      <button onClick={() => analyzeSample((index+1) % samples.length)}>{t.another} →</button>
-      <button className="primary" onClick={() => { setMode('style'); move('scope') }}>{t.styleTitle} →</button>
-      <button onClick={save}>{t.save} ↓</button>
-    </div>{report}</>}
+    <footer>{t.safe}</footer></main>}
+    {view === 'scope' && <Scope remember={remember} restoredSources={preferences.draft?.sources} styleMode lang={lang} initial={reply} request={request} advance={r => move('job',r)}/>}
+    {view === 'job' && p && <CheckProgress progress={p} lang={lang} cancel={() => request({action:'cancel'})}/>}
     {view === 'result' && (report ?? <><p role="alert">{t.failed}</p>
       <div className="toolbar"><button onClick={() => edit()}>{t.adjust}</button></div></>)}
   </>

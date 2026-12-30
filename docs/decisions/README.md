@@ -473,3 +473,9 @@ Amend 0115 to include temporary UI choices in the same in-memory handoff. Limit 
 ## 0117 · Accepted · Bridge reloads when shared workers terminate between documents
 
 Amend 0115 and 0116 for browsers that ignore the extended lifetime option. Use a same-origin service worker with a scope outside the application page and no fetch handler. Extend the deposit event for eight seconds and apply the same entry, expiry and recipient acknowledgement checks to both transports. Only the static script and registration may outlive the worker. Keep credentials and drafts in memory and request unregistration on explicit exit. Preserve the original [reconnection path](../algorithm/report-validation.md#browser-workflow) when handoff fails.
+
+## 0118 · Accepted · Offer one local collaboration style workflow
+
+The [browser](../algorithm/report-validation.md#browser-workflow) opens only record selection and style analysis. Keep synthetic galleries, HTML snapshots, developer checks and highlights for tests. Keep the four-direction requirement for sharing and all verification rules. Preserve the character layout and label cards with the scope of the result. Collapse secondary details while keeping consent, failures and recovery visible.
+
+Home clears the current analysis. Remove the exit screen and browser shutdown control. Keep terminal interruption, authenticated service shutdown, disconnect and idle expiry. The message-only relay may leave a static registration after tab closure. Never store session state there.

@@ -35,7 +35,7 @@ Tool gap counts describe contributing sessions and may overlap. Separate a missi
 
 ## Character card
 
-Only complete, unblocked results in the live browser offer **Preview share card**. Opening it draws one 1080 × 1350 image locally using the report character, a fixed two-line joke for that style, and an experimental label. The joke illustrates the style and makes no additional measurement. Fictional examples carry a sample label. **Save PNG** downloads exactly the previewed image. No transcript reread, server upload, social integration or change to scoring is involved.
+Only complete, unblocked results in the live browser offer **Preview share card**. Opening it draws one 1080 × 1350 image locally using the report character, a fixed two-line joke for that style, and a label limiting the result to selected sessions. The joke illustrates the style and makes no additional measurement. Test fixtures carry a sample label. **Save PNG** downloads exactly the previewed image. No transcript reread, server upload, social integration or change to scoring is involved.
 
 ### Input distribution diagnostics
 

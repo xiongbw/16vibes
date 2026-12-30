@@ -40,6 +40,6 @@ export function ShareCard(props: Card) {
   const [open,setOpen] = useState(false)
   return <details onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>{shareText[props.lang].preview}</summary>
-    {open && <Preview {...props}/>}
+    {open && <Preview key={props.lang} {...props}/>}
   </details>
 }

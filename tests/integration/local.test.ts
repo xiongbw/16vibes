@@ -153,6 +153,7 @@ test('loopback launch rejects foreign and stale requests, keeps coverage separat
   const script = html.match(/src="(\/assets\/[\w-]+\.js)"/)?.[1]
   assert.ok(script)
   const bundle = await (await fetch(origin + script)).text()
+  assert.doesNotMatch(bundle, /View a sample|Next sample|End session|Session ended|查看示例报告|结束体验|体验已结束/)
   assert.ok(bundle.includes(readFileSync(new URL('../../../THIRD_PARTY_NOTICES.md', import.meta.url), 'utf8')))
   for (const patch of [{ origin: 'null' }, { origin: 'http://localhost' }, { authorization: '' }, { authorization: 'Bearer test' }]) {
     assert.equal((await post(find, patch)).status, 403)
@@ -189,6 +190,21 @@ test('disconnected service expires without an unload notification', async t => {
   t.after(app.close)
   await pause(150)
   await assert.rejects(fetch(app.url))
+})
+
+test('idle service warns and expires even when the browser polls', async t => {
+  const app = await serve(new Session(tree(t).roots), { disconnect: 5000, idle: 300 })
+  t.after(app.close)
+  const { origin, hash } = new URL(app.url)
+  const headers = { origin, authorization: 'Bearer ' + hash.slice(1), 'content-type': 'application/json' }
+  const poll = (action: string) => fetch(origin + '/api', { method:'POST', headers, body:JSON.stringify({ action }) })
+  await pause(170)
+  for (const action of ['ping','status']) {
+    const reply = await (await poll(action)).json() as { warn?: boolean }
+    assert.equal(reply.warn,true)
+  }
+  await pause(220)
+  await assert.rejects(fetch(origin))
 })
 
 test('direct pick opts into one listed backup, repeated discovery never rebinds the tool', async t => {

@@ -18,6 +18,10 @@ function span(d: Dates) {
   try { return resolveDates(d, Date.now()) } catch { return null }
 }
 
+function localDates(dates?: Dates): Dates {
+  return { period: '90', from: '', through: '', ...dates, zone: Intl.DateTimeFormat().resolvedOptions().timeZone }
+}
+
 const tools = ['claude','codex'] as const
 const compactLimit = 8
 
@@ -79,9 +83,8 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
   const [finding, wait] = useState<Source>()
   const [fallback, offer] = useState<Find>()
   const [warning, notify] = useState<keyof typeof t>()
-  const [dates, update] = useState<Dates>(() => ({
-    period: '90', from: '', through: '', ...initial.dates, zone: Intl.DateTimeFormat().resolvedOptions().timeZone
-  }))
+  const [rescanned, setRescanned] = useState(initial.rescanned)
+  const [dates, update] = useState(() => localDates(initial.dates))
   useLayoutEffect(() => {
     remember?.({
       mode: styleMode ? 'style' : highlights ? 'highlights' : 'coverage',
@@ -118,6 +121,7 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
   ].filter(Boolean).join(' · ')
   function toggle(rows: Candidate[], checked: boolean) {
     const selected = new Set(rows)
+    notify(undefined)
     setFiles(files.map(f => selected.has(f) ? { ...f, checked } : f))
   }
   function resetPicker(target?: Source) {
@@ -160,6 +164,7 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
   }
   async function run() {
     if (blocked || !range || starting) return
+    notify(undefined)
     lock(true)
     const review = await request({ action: styleMode ? 'reviewStyle' : highlights ? 'reviewHighlights' : 'review', ids: checked.map(f => f.id), dates: { ...dates, from: range.from, through: range.through } })
     const reply = review.grant ? await request({ action: styleMode ? 'startStyle' : highlights ? 'startHighlights' : 'start', grant: review.grant }) : review
@@ -168,9 +173,10 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
     else notify(reply.error === 'oversize' ? 'reduce' : reply.error === 'changed' ? 'changed' : 'invalid')
   }
   return <main className="scope"><section><div className="eyebrow">01 · {t.diagnostics}</div>
-    {initial.rescanned && <p role="status">{t.rescanned.replace('{grown}',String(initial.rescanned.grown))
-      .replace('{skipped}',String(initial.rescanned.skipped))}</p>}
+    {rescanned && <p role="status">{t.rescanned.replace('{grown}',String(rescanned.grown))
+      .replace('{skipped}',String(rescanned.skipped))}</p>}
     <h2 id="sources-title">{t.source}</h2>
+    {styleMode && <small>{t.sourceHint}</small>}
     <fieldset className="source-cards" aria-labelledby="sources-title" disabled={starting}>
       {tools.map(s => <button key={s} aria-pressed={!!sources[s]} aria-disabled={!!finding}
         onClick={() => !finding && (sources[s] ? remove(s) : find(s,'standard'))}>
@@ -231,20 +237,23 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
         </div>
       })}
     </fieldset>}
-    {!files.length && <p className="notice">{t.experiment}</p>}
+    {!styleMode && !files.length && <p className="notice">{t.experiment}</p>}
     {files.length > 0 && <fieldset disabled={starting || !!finding}>
       <div className="eyebrow" id="period-title">03 · {t.periodTitle}</div>
       <div className="actions">
         <label>{t.dateLabel}<select id="record-period" aria-describedby="period-title" value={dates.period}
-          onChange={e => update({ ...dates, period:e.target.value as Dates['period'], from:'', through:'' })}>
+          onChange={e => {
+            notify(undefined)
+            update({ ...dates, period:e.target.value as Dates['period'], from:'', through:'' })
+          }}>
           {periods.map(k => <option key={k} value={k}>{t[k]}</option>)}</select></label>
         {dates.period === 'custom' && today
           ? <DateRange lang={lang} today={today} dates={dates} update={update}/>
           : dates.period !== 'all' && <strong aria-live="polite">{range ? range.from + ' — ' + range.through : t.invalidRange}</strong>}
       </div>
       <p>{t.consent}</p>
-      <details className="read-details"><summary>{t.readDetails}</summary><p>{t.metadata} {t.safe} {t.scopeNote}</p></details>
-      <p className="notice">{t.experiment}</p>
+      <details className="read-details"><summary>{t.readDetails}</summary><p>{t.metadata} {t.safe} {t.scopeNote}</p>{styleMode && <p>{t.styleNote}</p>}</details>
+      {!styleMode && <p className="notice">{t.experiment}</p>}
       {warning && <p role="alert">{t[warning]}</p>}
       {overLimit && <div className="scope-blocked">
         <strong id="scope-limit-reason">{t.cannotStart} · {excess}</strong>
@@ -255,7 +264,15 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
       </div>}
       <div className="actions"><button disabled={blocked} className="primary"
         aria-describedby={overLimit ? 'scope-limit-reason' : undefined} onClick={run}>{t.run}</button>
-        <button onClick={async () => { await request({action:'home'}); setFiles([]); setSources({}); notify(undefined); resetPicker() }}>{t.reset}</button></div>
+        <button onClick={async () => {
+          lock(true)
+          const reply = await request({action:'home'})
+          lock(false)
+          if (reply.error) return notify('failed')
+          setFiles([]); setSources({}); notify(undefined); resetPicker(); update(localDates())
+          setRescanned(undefined)
+          window.scrollTo(0,0)
+        }}>{t.reset}</button></div>
     </fieldset>}
   </section></main>
 }

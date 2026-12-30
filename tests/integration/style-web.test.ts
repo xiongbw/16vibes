@@ -7,6 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Session } from '../../src/local/session.js'
 import { aggregateStyle } from '../../src/scoring/style.js'
 import { standalone } from '../../src/web/export.js'
+import { Scope } from '../../src/web/Scope.js'
+import { words } from '../../src/web/words.js'
 import { StyleView } from '../../src/web/StyleView.js'
 import { styleLines, styleNames } from '../../src/web/styleCopy.js'
 import { fixture, header, legacy, lines, marker, run } from '../fixtures/sessions.js'
@@ -95,7 +97,23 @@ test('a split vote with adequate coverage explains the agreement threshold', () 
   assert.ok(html.includes('两个方向都未达到明确票数的三分之二'))
 })
 
-test('the browser gallery comes from both adapters and covers full and partial styles', async () => {
+test('style selection keeps one-run consent visible and secondary information collapsed', () => {
+  for (const lang of ['en','zh-CN'] as const) {
+    const t = words(lang)
+    const html = renderToStaticMarkup(createElement(Scope, {
+      lang, styleMode:true, request:async () => ({}), advance:() => {},
+      initial:{files:[{id:'one',name:'one.jsonl',source:'codex',standard:true,checked:true,bytes:10}]}
+    }))
+    assert.ok(html.includes(t.sourceHint))
+    assert.ok(html.includes(t.makeStyle))
+    assert.ok(html.split('<details')[0]!.includes(t.styleConsent))
+    assert.ok(html.split('<details')[1]!.includes(t.styleNote))
+    assert.ok(!html.includes('<details open'))
+    for (const label of [t.developer,t.diagnostics,t.highlights,t.sample,t.save]) assert.ok(!html.includes(label))
+  }
+})
+
+test('the synthetic test gallery comes from both adapters and covers full and partial styles', async () => {
   const { styleSamples } = await import('../fixtures/style-samples.js')
   const reports = styleSamples()
   assert.deepEqual(reports,styleSamples())
@@ -124,14 +142,14 @@ test('partial reports show markers only on resolved axes and collapse vote count
   }
 })
 
-test('file subsets are grouped under empty files and expanded when no sessions contribute', () => {
+test('file subsets are grouped under empty files and stay collapsed even when no sessions contribute', () => {
   for (const n of [0,1]) {
     const counts = sources(n)
     Object.assign(counts.claude,{selected:3,empty:3,outside:1,subagent:2})
     const votes = n ? [{source:'codex',code:'S???'}] : []
     const data = {status:'style' as const,blocked:false,sources:counts,sessions:n,...aggregateStyle(votes)}
     const html = renderToStaticMarkup(createElement(StyleView,{data,lang:'zh-CN',edit:()=>{}}))
-    assert.equal(html.includes('<details open'),!n)
+    assert.ok(!html.includes('<details open'))
     assert.match(html,/时段内无合格输入 3<small>其中，时段外有候选输入的文件 · 1<\/small><small>其中，仅包含子代理记录的文件 · 2/)
     assert.ok(!html.includes('重复选择 0'))
   }

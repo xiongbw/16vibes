@@ -20,21 +20,18 @@ pnpm start
 
 **To reopen**, run `pnpm start` in the project directory. Keep the terminal open. If the browser does not open automatically, open the private link shown in the terminal on this computer. Do not share it. Run `pnpm build` again after updating the source.
 
-- **View a sample** previews the report without searching for local files. **Next sample** cycles through 16 complete and two partial reports. Fictional transcripts use the same readers and scoring rules. Only samples can be saved as offline HTML.
-- **Explore collaboration style** lets you choose Claude Code, Codex or both. Review the files and dates, then press **Generate style report** to authorize one local analysis. The default window is the last 90 days. The full report stays in memory.
-- For a named style, expand **Preview share card** near the bottom of the report and choose **Save PNG**. The image shows the character, code and a preset joke. It omits session details. Sample cards are labeled.
+1. Choose **Explore collaboration style**. Select Codex, Claude Code (experimental) or both. Only names and metadata are checked at this point. If nothing appears, use **Add local files** under the tool.
+2. Expand a group to review individual files. Check the selection and dates (last 90 days by default). For **Custom**, pick both dates on the calendar. **All dates** removes the lower bound.
+3. Choose **Generate style report** to authorize one local run. The app scans checked files in full and counts eligible records within the selected dates. It leaves files unchanged and keeps results in memory.
+4. For a confirmed character, expand **Preview share card** and choose **Save PNG**. The image contains the character, code and a preset joke. It omits session details.
 
-## Other features and limits
+**Home** clears your selection and report. Press **Ctrl+C** in the terminal to stop the service immediately. It also stops after 90 seconds without a browser heartbeat or 30 minutes of inactivity.
 
-For **Collaboration highlights · Experimental**, choose Claude Code or Codex, review the selected files and dates, then press **Generate highlights**. This grants one run of local analysis of interaction patterns, daily pair counts across sessions and message lengths. Expand **See the evidence** on a card to check the pattern. Inputs may be automated. No profile or export is available. Some selections yield no highlights.
+## Common questions
 
-Personal profiles from local files are unavailable. For diagnostics only, expand **Developer tools** in the home page footer and select **Check local files**. Diagnostics cannot be exported as reports. Select Claude Code, Codex or both to find files in their standard locations. Use **Add local files** under the corresponding tool to choose other files or folders. Deselecting a tool drops its files from this check. Review the selected count above the file list. In diagnostics, only **Start check** reads checked files. Confirm each run separately. Develop and test with synthetic data only. Keep the terminal launch link and personal reports private. Choose **End session** or press Ctrl+C to exit.
-
-Choose files first, then select the dates to count. The check reads each selected file in full and counts only records within the chosen period. If all records fall outside that period, **Adjust date range** keeps your selection. Press **Start check** again to authorize another read. Click a group row to show its files. Use the checkbox to change selection. For **Custom**, pick the first and last day on one calendar, from January 1, 2022 through today in local time. **All dates** has no lower bound.
-
-Browser and CLI coverage analysis support up to 256 files and 1 GiB of input experimentally. Two full scans share a 2 GiB read budget. Extra checks or a dense history can still interrupt analysis. See the [synthetic capacity checks](docs/algorithm/report-validation.md#coverage-capacity).
-
-The terminal version remains available via `node dist/src/cli.js demo complete --lang en`. See the [browser workflow and checks](docs/algorithm/report-validation.md#browser-workflow).
+- **No result?** Expand **File breakdown**. Unsupported records or uncertain versions can exclude an entire history. If records are outside the period, choose **Adjust files or dates**. Each retry needs confirmation.
+- **Too many files?** Select up to 256 files totaling at most 1 GiB. Shortening the period does not reduce the scan size. Additional checks may still exceed [resource limits](docs/algorithm/report-validation.md#coverage-capacity).
+- **Lost the page?** A same-tab reload can restore the view without starting another analysis. If needed, reopen the full private terminal link while the service is still running. Otherwise restart with `pnpm start`. Review your choices before continuing.
 
 ## Reading the report
 
@@ -44,6 +41,6 @@ These results are for fun and describe only the selected records. Automation, pa
 
 ## Contributing safely
 
-Use invented examples for tests and bug reports. Keep private histories, credentials and personal reports out of the repository and issue tracker.
+Use invented examples. Do not send session files, screenshots, transcript text, paths, launch links, credentials or personal reports with feedback.
 
 [简体中文](README.zh-CN.md) · [Documentation](docs/README.md)
