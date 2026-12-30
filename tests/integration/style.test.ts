@@ -590,3 +590,60 @@ test('object diagnostics count rows once, preserve overlap, and never approve un
   assert.equal(styleReport([file],{...run,limits:{readBytes:1}}).diagnostics,undefined)
   assert.ok(!JSON.stringify(result).includes(marker))
 })
+
+test('blank text cannot supply votes or turn short sessions into long ones', t => {
+  for (const format of profiles) {
+    const source = format === 'claude-project' ? 'claude' : 'codex'
+    const analyze = (texts:string[]) => {
+      const rows: unknown[] = texts.map((text,i) => source === 'claude' ? project(i+1,text) :
+        format === 'legacy' ? legacy(text,i+1) : page([block(text)],i+1))
+      if (source === 'codex') rows.unshift(header(format))
+      return styleReport([201,202,203].map(n =>
+        fixture(t,format,lines(rows).replaceAll(thread,id(n)),id(n)+'.jsonl')),run)
+    }
+    const blanks = ['', '   ', '\n\t', '\u3000']
+    const empty = analyze([...blanks,...blanks])
+    assert.equal(empty.code,'????',format)
+    assert.equal(empty.sessions,0)
+    assert.equal(empty.sources[source].empty,3)
+    const mixed = analyze([...blanks,'abcd','x','x','x'])
+    assert.equal(mixed.code,'SFED')
+    const d = mixed.diagnostics![source]
+    assert.deepEqual([d.candidates,d.eligible,d.used],[24,12,12])
+    const long = analyze(['x'.repeat(4097),'x','x','x'])
+    assert.equal(long.code,'S?ED')
+    assert.equal(long.diagnostics![source].used,12)
+  }
+})
+
+test('all two-client vote splits through ten sessions respect coverage, agreement and client veto', () => {
+  const groups = (source:string) => {
+    const cases = []
+    for (let n=0; n<=10; n++) for (let a=0; a<=n; a++) for (let b=0; b<=n-a; b++) {
+      const votes = Array.from({length:n},(_,i) => ({source,code:i<a ? 'SFED' : i<a+b ? 'LBVT' : '????'}))
+      cases.push({votes,n,a,b})
+    }
+    return cases
+  }
+  const codex = groups('codex')
+  for (const x of groups('claude')) for (const y of codex) {
+    const total = x.n+y.n
+    if (total > 10) continue
+    const a = x.a+y.a, b = x.b+y.b, clear = a+b
+    const conflict = (x.a-x.b)*(y.a-y.b) < 0
+    const open = conflict || clear < 3 || clear*2 < total || Math.max(a,b) < 2*Math.min(a,b)
+    const result = aggregateStyle([...x.votes,...y.votes])
+    assert.equal(result.code,open ? '????' : a>b ? 'SFED' : 'LBVT')
+    assert.ok(result.axes.every(axis => axis.conflict === conflict && axis.left === a && axis.right === b))
+  }
+})
+
+test('length ratios use the median, exclude the opening from rhythm and require a strict majority', () => {
+  assert.equal(sessionStyle([9,2,8],0),'S???')
+  assert.equal(sessionStyle([10,2,8],0),'SF??')
+  assert.equal(sessionStyle([2,1,7],0),'SB??')
+  assert.equal(sessionStyle([1,4,6,18],4),'SB?T')
+  assert.equal(sessionStyle([100,4,6,4],3),'SFE?')
+  assert.equal(sessionStyle([1,3,9,3],0),'SBVD')
+  assert.equal(sessionStyle([10,5,5,5,5,5,5],7),'?FET')
+})

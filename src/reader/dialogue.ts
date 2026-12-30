@@ -52,5 +52,6 @@ export function measure(r: Row, bytes: Buffer) {
   const raw = bytes.subarray(token.start + 1, token.end - 1)
   if (raw.length > limit && isAscii(raw) && !raw.includes(92)) return
   const body = token.decode(bytes)
-  if (body.length <= limit) return Array.from(body.trim()).length || undefined
+  // Zero is confirmed blank. Undefined means the length could not be measured.
+  if (body.length <= limit) return Array.from(body.trim()).length
 }

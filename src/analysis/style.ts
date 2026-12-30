@@ -86,7 +86,10 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
       return d
     },
     record(o,length,opaqueTool) {
-      if (o.disposition === 'candidate' && role(o) === 'U') diagnostics[o.source].eligible++
+      if (o.disposition === 'candidate' && role(o) === 'U') {
+        if (length === 0) return
+        diagnostics[o.source].eligible++
+      }
       if (o.reasons.includes('outside_window') && o.reasons.includes('unknown_origin') &&
           o.fragments.some(f => f.kind === 'text' && f.origin === 'native')) outside.add(o.file)
       if (opaqueTool && o.clock.day && (o.disposition === 'context' || o.disposition === 'candidate'))

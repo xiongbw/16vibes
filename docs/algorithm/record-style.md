@@ -2,7 +2,7 @@
 
 This experimental report describes the verified portion of a selection. It cannot identify authors, personal traits or task boundaries. Client defaults, automatic inputs, pasted material, truncation and splitting messages can change the result. Never feed these observations into [personal scoring](scoring.md).
 
-Use the selected window and recorded dates. Count eligible native single-text inputs in retained order. The first such input may be mid-session. Measure trimmed Unicode code points transiently using the bounded decoder (at most 4096 UTF-16 units). Missing lengths cannot support a comparison. Exclude disputed histories, groups with multiple files and groups affected by invalid or unsupported rows. A failed verification or interrupted run yields no score.
+Use the selected window and recorded dates. Count eligible native single-text inputs in retained order. The first such input may be mid-session. Measure trimmed Unicode code points transiently using the bounded decoder (at most 4096 UTF-16 units). Confirmed blank inputs remain parsed candidates but do not count toward any vote or eligible input total. Inputs beyond the measurement limit still count toward span and tool thresholds. Missing lengths cannot support a comparison. Exclude disputed histories, groups with multiple files and groups affected by invalid or unsupported rows. A failed verification or interrupted run yields no score.
 
 | Dimension | First pole | Second pole |
 | --- | --- | --- |
