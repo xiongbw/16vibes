@@ -98,7 +98,8 @@ function inventory(p: Pending, input: Input, budget: Budget, probe: Budget) {
 
 function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: number, dispute?: (thread: string) => void, diagnostics?: Counters) {
   const { result, rows } = p
-  const adapter = input.source === 'claude' ? new Claude() : new Codex()
+  const adapter = input.source === 'claude' ?
+    new Claude(diagnostics && (key => { diagnostics[key]++ })) : new Codex()
   result.profile = adapter.profile
   const indexed = !!p.extent
   const expected = p.thread

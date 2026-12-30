@@ -4,9 +4,17 @@ import { add, exclude, invalid, unsupported, type Row } from '../row.js'
 // Only known, detached envelopes. Request blobs can contain an entire message
 // copy. Never descend into it, bind a parent or project a second input.
 const detached = new Map<string,string[]>([
-  ['api-request',['params','shapeHash','cacheControl','requestDigest','querySource','base','keep','tail','id']],
+  ['api-request',['params','shapeHash','cacheControl','requestDigest','querySource','base','keep','tail','id',
+    'version','echoWireToolInputs','account','thread']],
   ['api-request-blob',['hash','message']],
-  ['api-request-shape',['shape','shapeHash']],
+  ['api-request-shape',['shape','shapeHash','version']],
+  ['api-request-route',['credential','provider']],
+  ['session-owner',['accountUuid','organizationUuid','via']],
+  ['tools-used',['tools']],
+  ['data-flow-records',['v','records','snapshot']],
+  ['data-flow-incomplete',['v','codes']],
+  ['artifact-comment-monitor',['artifacts','v']],
+  ['artifact-autoreact-ledger',['artifacts','v','accountUuid']],
   ['mode',['mode']], ['permission-mode',['permissionMode']], ['atis-latch',['atis']],
   ['file-history-delta',['messageId','snapshotMessageId','backup','trackingPath']],
   ['cost-state',['totalCostUSD','totalAPIDuration','totalAPIDurationWithoutRetries','totalToolDuration',
@@ -14,7 +22,42 @@ const detached = new Map<string,string[]>([
   ['file-history-snapshot',['messageId','snapshot','isSnapshotUpdate']], ['ai-title',['aiTitle']]
 ])
 
+const optionalSession = new Set(['api-request','api-request-shape','api-request-blob',
+  'file-history-snapshot','file-history-delta','ai-title'])
+
+// Check auxiliary values only after the envelope and scope have passed.
+// An unreadable value can never turn a copy into a dialogue record.
+function validAuxiliary(type:string, data:Fields, bytes:Buffer) {
+  switch (type) {
+    case 'api-request-route': return data.provider instanceof Token
+    case 'session-owner': return data.accountUuid instanceof Token
+    case 'tools-used': return Array.isArray(data.tools)
+    case 'data-flow-records': return Array.isArray(data.records)
+    case 'data-flow-incomplete': return Array.isArray(data.codes)
+    case 'artifact-comment-monitor':
+    case 'artifact-autoreact-ledger': return data.artifacts != null
+    case 'api-request': return !!fields(data.params) && (data.requestDigest instanceof Token || data.shapeHash instanceof Token)
+    case 'api-request-blob': return data.hash instanceof Token && !!fields(data.message)
+    case 'api-request-shape': return data.shapeHash instanceof Token && !!fields(data.shape)
+    case 'cost-state': return typeof data.totalCostUSD === 'number'
+    case 'file-history-delta': return !!label(bytes,data.messageId) && data.backup != null
+    case 'file-history-snapshot': return !!fields(data.snapshot) && !!label(bytes,data.messageId) &&
+      typeof data.isSnapshotUpdate === 'boolean'
+    case 'permission-mode': return data.permissionMode instanceof Token
+    case 'mode': return data.mode instanceof Token
+    case 'atis-latch': return data.atis instanceof Token
+    case 'ai-title': return data.aiTitle instanceof Token
+    default: return false
+  }
+}
+
+type Issue = 'promptMissing' | 'promptInvalid' | 'promptExtra' | 'promptConflict' | 'promptContent' |
+  'promptLinked' | 'requestScope' | 'requestExtra' | 'ownerConflict'
+
 export class Claude {
+  constructor(private readonly note?: (issue:Issue) => void) {}
+  private pendingPrompt = false
+  private readonly owners = new Map<string,string>()
   thread?: string
   private metadataThread?: string
   profile: 'unknown' | 'claude-project' = 'unknown'
@@ -26,41 +69,74 @@ export class Claude {
     if (type === 'custom-title' || type === 'tag' || type === 'agent_metadata') return exclude(o, 'metadata')
     const keys = detached.get(type)
     if (keys) {
-      if (Object.keys(data).some(k => !['type','sessionId','timestamp'].includes(k) && !keys.includes(k))) return unsupported(o)
-      if (!type.startsWith('api-request') && type !== 'file-history-snapshot' && type !== 'ai-title' &&
-          data.sessionId === undefined) return invalid(o)
+      const request = type === 'api-request' || type === 'api-request-shape'
+      const unexpected = Object.keys(data).filter(k => !['type','sessionId','timestamp'].includes(k) && !keys.includes(k))
+      if (unexpected.length) {
+        if (request) this.note?.(unexpected.some(k => ['agentId','isSidechain','teamName','forkedFrom','uuid',
+          'parentUuid','logicalParentUuid','message','threadId'].includes(k)) ? 'requestScope' : 'requestExtra')
+        return unsupported(o)
+      }
+      // A request's thread descriptor is not the transcript session. Never
+      // accept nested identity or ancestry information as a harmless extension.
+      if (type === 'api-request' && data.thread != null) {
+        const scope = fields(data.thread)
+        if (!scope || !(scope.type instanceof Token) || Object.keys(scope).some(k => k !== 'type')) {
+          this.note?.('requestScope')
+          return unsupported(o)
+        }
+      }
+      if (!optionalSession.has(type) && data.sessionId === undefined) return invalid(o)
       if (data.sessionId !== undefined) {
         const session = label(bytes,data.sessionId)
         if (!session || (this.thread && this.thread !== session) ||
             (this.metadataThread && this.metadataThread !== session)) return invalid(o)
         this.metadataThread = session
       }
-      const valid = type === 'api-request' ? fields(data.params) && (data.requestDigest || data.shapeHash) :
-        type === 'api-request-blob' ? data.hash instanceof Token && fields(data.message) :
-        type === 'api-request-shape' ? data.shapeHash instanceof Token && fields(data.shape) :
-        type === 'cost-state' ? typeof data.totalCostUSD === 'number' :
-        type === 'file-history-delta' ? label(bytes,data.messageId) && data.backup :
-        type === 'file-history-snapshot' ? fields(data.snapshot) && label(bytes,data.messageId) &&
-          typeof data.isSnapshotUpdate === 'boolean' : data[keys[0]!] instanceof Token
-      if (!valid) add(o,'isolated_metadata')
+      if (type === 'session-owner' || type === 'artifact-autoreact-ledger') {
+        for (const key of ['accountUuid','organizationUuid']) {
+          if (data[key] == null) continue
+          const owner = label(bytes,data[key])
+          if (!owner || (this.owners.has(key) && this.owners.get(key) !== owner)) {
+            this.note?.('ownerConflict')
+            return invalid(o)
+          }
+          this.owners.set(key,owner)
+        }
+      }
+      if (!validAuxiliary(type,data,bytes)) add(o,'isolated_metadata')
       return exclude(o,'metadata')
     }
-    if (type === 'queue-operation' || type === 'last-prompt') {
-      // These can repeat prompt text. Never decode it or establish a conversation from it.
+    if (type === 'last-prompt') {
+      const session = label(bytes,data.sessionId)
+      const extra = Object.keys(data).filter(k => !['type','sessionId','timestamp','lastPrompt','leafUuid'].includes(k))
+      const conflict = session && ((this.thread && session !== this.thread) ||
+        (this.metadataThread && session !== this.metadataThread))
+      if (!session) this.note?.(data.sessionId === undefined ? 'promptMissing' : 'promptInvalid')
+      if (conflict) this.note?.('promptConflict')
+      if (extra.length) this.note?.(extra.some(k => ['uuid','parentUuid','logicalParentUuid','message','forkedFrom',
+        'agentId','isSidechain'].includes(k)) ? 'promptLinked' : 'promptExtra')
+      if (!(data.lastPrompt instanceof Token)) this.note?.('promptContent')
+      if (!session || conflict || extra.length) return invalid(o)
+      // A detached null or block preview carries no evidence. Do not decode it.
+      if (!(data.lastPrompt instanceof Token)) {
+        if (data.lastPrompt !== null && !Array.isArray(data.lastPrompt)) return invalid(o)
+        add(o,'isolated_metadata')
+      }
+      this.pendingPrompt = !this.thread
+      this.metadataThread = session
+      return exclude(o,'metadata')
+    }
+    if (type === 'queue-operation') {
       const session = label(bytes, data.sessionId)
       if (!session || Object.keys(data).some(k => !['type','sessionId','timestamp','operation','content',
           'commandUuid','deliveryId','reason','lastPrompt','leafUuid'].includes(k)) ||
           (this.thread && session !== this.thread) || (this.metadataThread && session !== this.metadataThread)) {
         return invalid(o)
       }
-      if (type === 'last-prompt') {
-        if (!(data.lastPrompt instanceof Token)) return invalid(o)
-      } else {
-        const operation = label(bytes, data.operation)
-        if (!operation || !['enqueue','dequeue','remove','popAll'].includes(operation)) return unsupported(o)
-        if (data.content !== undefined && !(data.content instanceof Token) &&
-            !(Array.isArray(data.content) && data.content.length && data.content.every(v => fields(v)))) return invalid(o)
-      }
+      const operation = label(bytes, data.operation)
+      if (!operation || !['enqueue','dequeue','remove','popAll'].includes(operation)) return unsupported(o)
+      if (data.content !== undefined && !(data.content instanceof Token) &&
+          !(Array.isArray(data.content) && data.content.length && data.content.every(v => fields(v)))) return invalid(o)
       this.metadataThread = session
       return exclude(o, 'metadata')
     }
@@ -68,7 +144,12 @@ export class Claude {
     const key = label(bytes, data.uuid)
     const thread = label(bytes, data.sessionId)
     if (!key || !thread || (this.thread && this.thread !== thread)) return invalid(o)
-    if (this.metadataThread && this.metadataThread !== thread) return invalid(o)
+    if (this.metadataThread && this.metadataThread !== thread) {
+      if (this.pendingPrompt) this.note?.('promptConflict')
+      this.pendingPrompt = false
+      return invalid(o)
+    }
+    this.pendingPrompt = false
     this.thread = thread
     o.profile = this.profile = 'claude-project'
     r.key = key

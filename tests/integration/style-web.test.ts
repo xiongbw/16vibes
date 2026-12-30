@@ -39,8 +39,8 @@ test('style consent is one-use, isolated and returns no message, path or individ
     result = await session.handle({action:'status'})
   }
   assert.deepEqual(result,{report:{status:'style',blocked:false,sessions:1,
-    impact:{claude:{},codex:{short:{files:1,inputs:1}}},
-    diagnostics:{claude:counters(),codex:{...counters(),candidates:1,eligible:1,participating:1,used:1,short:1}},
+    impact:{claude:{},codex:{short:{files:1,inputs:1},distributionShort:{files:1,inputs:1}}},
+    diagnostics:{claude:counters(),codex:{...counters(),candidates:1,eligible:1,participating:1,used:1,short:1,distributionShort:1}},
     sources:{...sources(1),codex:{...sources(1).codex,single:1}},
     ...aggregateStyle([{source:'codex',code:'S???'}])}})
   await session.handle({action:'edit'})
@@ -253,5 +253,21 @@ test('diagnostics are collapsed, localized and contain only fixed categories', a
     assert.ok(html.includes(lang === 'en' ? 'Event payload issues · 1' : '事件载荷异常 · 1'))
     assert.ok(html.includes(lang === 'en' ? 'Files · 1　Eligible inputs · 1' : '文件 · 1　合格输入 · 1'))
     assert.ok(!html.includes(marker))
+  }
+})
+
+test('Claude metadata and open input distribution explanations are bilingual and anonymous', async t => {
+  const { styleReport } = await import('../../src/analysis/style.js')
+  const { project, thread } = await import('../fixtures/sessions.js')
+  const file = fixture(t,'claude-project',lines([
+    {type:'api-request-route',sessionId:thread,provider:marker,credential:marker},
+    ...[1,2,3].map(n=>project(n,marker))
+  ]))
+  const data = styleReport([file],run)
+  for (const lang of ['en','zh-CN'] as const) {
+    const html = renderToStaticMarkup(createElement(StyleView,{data,lang}))
+    assert.ok(html.includes(lang === 'en' ? 'Request routing metadata · 1' : '请求路由元数据 · 1'))
+    assert.ok(html.includes(lang === 'en' ? 'below 2× in either direction · 1' : '双向长度比均不足两倍 · 1'))
+    assert.ok(!html.includes(marker) && !html.includes(thread))
   }
 })

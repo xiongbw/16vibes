@@ -394,3 +394,84 @@ test('six selection windows keep request copies out of counts and preserve nine 
     assert.ok(!JSON.stringify(mixed).includes(marker))
   }
 })
+
+test('Claude detached client envelopes coexist without creating or excluding inputs', t => {
+  const rows = [
+    {type:'api-request',sessionId:thread,version:1,echoWireToolInputs:true,account:marker,
+      thread:{type:'main'},params:{},requestDigest:marker},
+    {type:'api-request-shape',version:1,shapeHash:marker,shape:{}},
+    {type:'file-history-delta',messageId:id(1),snapshotMessageId:id(2),backup:{},trackingPath:marker,timestamp:at},
+    {type:'last-prompt',sessionId:thread,lastPrompt:null,leafUuid:id(1)},
+    {type:'api-request-route',sessionId:thread,provider:marker,credential:marker},
+    {type:'data-flow-records',sessionId:thread,v:1,records:[{message:marker}]},
+    {type:'session-owner',sessionId:thread,accountUuid:id(2),organizationUuid:id(3)},
+    {type:'tools-used',sessionId:thread,tools:[marker]}
+  ]
+  const report = (extra:object[]) => styleReport([fixture(t,'claude-project',lines([...extra,project(1,marker)]))],run)
+  assert.deepEqual(rows.map(row => report([row]).sessions),rows.map(()=>1))
+  const all = report(rows)
+  assert.equal(all.sessions,1)
+  assert.equal(all.diagnostics!.claude.used,1)
+  assert.ok(!JSON.stringify(all).includes(marker))
+  for (const row of rows) for (const extra of [{sessionId:id(7)},{uuid:id(9)},{parentUuid:null},{agentId:id(10)},
+    {forkedFrom:thread},{message:{}},{[marker]:marker}]) assert.equal(report([{...row,...extra}]).sessions,0)
+  for (const type of ['derived-from','history-suppression',marker])
+    assert.equal(report([{type,sessionId:thread}]).sessions,0)
+  assert.equal(report([{...rows[0],thread:{type:'main',sessionId:id(7)}}]).sessions,0)
+})
+
+test('Claude preview diagnostics separate missing scope, extra fields, content and history conflicts', t => {
+  const preview = {type:'last-prompt',sessionId:thread,lastPrompt:marker}
+  const cases = [
+    [{sessionId:undefined},'promptMissing'], [{sessionId:null},'promptInvalid'],
+    [{sessionId:id(3)},'promptConflict'], [{[marker]:true},'promptExtra'],
+    [{parentUuid:null},'promptLinked'], [{lastPrompt:42},'promptContent']
+  ] as const
+  const report = (rows:object[]) => styleReport([fixture(t,'claude-project',lines(rows))],run)
+  for (const [change,key] of cases) {
+    const result = report([project(1,marker),{...preview,...change}])
+    assert.equal(result.sessions,0)
+    assert.equal(result.diagnostics!.claude[key],1)
+    assert.deepEqual(result.impact!.claude[key],{files:1,inputs:1})
+    assert.ok(!JSON.stringify(result).includes(marker))
+  }
+  const earlier = report([{...preview,sessionId:id(3)},project(1,marker)])
+  assert.equal(earlier.sessions,0)
+  assert.equal(earlier.diagnostics!.claude.promptConflict,1)
+  const owner = {type:'session-owner',sessionId:thread,accountUuid:id(1)}
+  const clash = report([owner,project(1,marker),{...owner,accountUuid:id(2)}])
+  assert.equal(clash.sessions,0)
+  assert.equal(clash.diagnostics!.claude.ownerConflict,1)
+})
+
+test('Claude category impact overlaps without duplicating dialogue or linking unscoped deltas', t => {
+  const delta = {type:'file-history-delta',messageId:id(1),backup:{},trackingPath:marker}
+  const files = [1,2,3,4,5].map(n => fixture(t,'claude-project',lines([
+    {type:'api-request-shape',shapeHash:marker,version:1,shape:{}},
+    {type:'api-request',version:1,params:{},shapeHash:marker},
+    {type:'data-flow-records',sessionId:thread,v:1,records:[]},
+    ...(n < 5 ? [delta,delta] : []),
+    ...Array.from({length:n},(_,i)=>project(i+1,marker)),
+    ...(n < 3 ? [{type:'last-prompt',sessionId:thread,lastPrompt:[block(marker)]}] : [])
+  ]).replaceAll(thread,id(100+n)),id(100+n)+'.jsonl'))
+  const result = styleReport(files,run)
+  const d = result.diagnostics!.claude
+  assert.deepEqual([result.sessions,d.requestVersion,d.deltaDetached,d.flowRecords,d.eligible,d.used],[5,10,8,5,15,15])
+  assert.deepEqual(result.impact!.claude.deltaDetached,{files:4,inputs:10})
+  assert.deepEqual(result.impact!.claude.promptContent,{files:2,inputs:3})
+  assert.deepEqual(styleReport(files.reverse(),run),result)
+  assert.equal(styleReport([fixture(t,'claude-project',lines([delta]))],run).sessions,0)
+})
+
+test('distribution abstentions partition only contributing histories and preserve exact ratio votes', t => {
+  const files = [[1,2],[5000,2,2],[2,5000,2],[3,2,2],[4,2,2],[1,2,2]].map((sizes,n) =>
+    fixture(t,'claude-project',lines(sizes.map((size,i)=>project(i+1,'x'.repeat(size))))
+      .replaceAll(thread,id(100+n)),id(100+n)+'.jsonl'))
+  const bad = fixture(t,'claude-project',lines([project(1,marker),{type:marker}]))
+  const result = styleReport([...files,bad],run)
+  const d = result.diagnostics!.claude
+  assert.deepEqual([d.distributionShort,d.distributionLength,d.distributionRatio,d.distributionOther],[1,2,1,0])
+  assert.deepEqual(result.impact!.claude.distributionLength,{files:2,inputs:6})
+  const axis = result.axes[1]!
+  assert.deepEqual([axis.left,axis.right,axis.pole,result.sessions],[1,1,'?',6])
+})

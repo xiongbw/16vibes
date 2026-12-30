@@ -34,3 +34,7 @@ If verification detects a changed file, discard the run. On return to selection,
 ## Character card
 
 Only complete, unblocked results in the live browser offer **Preview share card**. Opening it draws one 1080 × 1350 image locally using the report character, a fixed two-line joke for that style, and an experimental label. The joke illustrates the style and makes no additional measurement. Fictional examples carry a sample label. **Save PNG** downloads exactly the previewed image. No transcript reread, server upload, social integration or change to scoring is involved.
+
+### Input distribution diagnostics
+
+For each contributing session with an open distribution vote, report one reason in priority order. Check for fewer than three eligible inputs, then missing length measurements, then a measurable comparison below the twofold threshold in both directions. Reserve a separate count for unclassified cases. Count neither excluded histories nor sessions with a directional vote. A split between directional votes can leave the overall dimension open even when no session abstains. These diagnostics use the existing vote and transient length measurements. Reports include no individual lengths.

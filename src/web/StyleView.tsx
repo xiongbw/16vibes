@@ -6,7 +6,10 @@ import { diagnosticLabels, observations, prompts, reading, styleAxes, styleLines
 import { ShareCard } from './ShareCard.js'
 import { words } from './words.js'
 
-const coverageKeys = ['candidates','participating','eligible','used','pairs','short','opaque','incomplete','sparse','opaqueSearch','opaqueCompletion','opaqueBlock','opaqueUndated'] as const
+const totals = ['candidates','participating','eligible','used','pairs','short','opaque','incomplete','sparse'] as const
+const coverageKeys = [...totals,
+  'distributionShort','distributionLength','distributionRatio','distributionOther',
+  'opaqueSearch','opaqueCompletion','opaqueBlock','opaqueUndated'] as const
 
 type StyleProps = {
   data: StyleReport
@@ -132,7 +135,7 @@ export function StyleView({ data, lang, edit, live = false, portraits }: StylePr
           </p>
           {d && <details>
             <summary>{labels[k]} · {diagnosticLabels.details[language]}</summary>
-            {coverageKeys.filter(key => !key.startsWith('opaque') || key === 'opaque' || d[key])
+            {coverageKeys.filter(key => d[key] || totals.some(k => k === key))
               .map(key => <small key={key}>{diagnosticLabels[key][language]} · {d[key]}
                 {data.impact?.[k][key] && <>　{diagnosticLabels.inputs[language]} · {data.impact[k][key].inputs}</>}
               </small>)}

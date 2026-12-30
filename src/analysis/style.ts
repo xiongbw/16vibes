@@ -42,7 +42,11 @@ function history() {
     const abstention = count < 4 ? 'short' : unknown ? 'opaque' : incomplete ? 'incomplete' :
       opaque && blocked ? 'opaque' :
       code[3] === '?' ? 'sparse' : undefined
-    return { count, code, abstention, pairs, activity } as const
+    // Classify only open votes. The scorer remains the sole decision maker.
+    const distribution = code[1] !== '?' ? undefined : count < 3 ? 'distributionShort' :
+      lengths.some(n => !n) ? 'distributionLength' :
+      lengths.every(n => Number.isFinite(n)) ? 'distributionRatio' : 'distributionOther'
+    return { count, code, abstention, pairs, activity, distribution } as const
   } }
 }
 
@@ -93,7 +97,7 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
     if (file.reasons.includes('repeated_selection')) { tally.duplicate++; continue }
     const d = diagnostics[file.source]
     const fileCounts = parsed.get(file.file)!
-    const { count, code, abstention, pairs, activity } = results.get(file.file)!
+    const { count, code, abstention, pairs, activity, distribution } = results.get(file.file)!
     const addCategory = (key:keyof Counters, rows = 1) => {
       d[key] += rows
       if (key === 'candidates') return
@@ -129,6 +133,7 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
     d.participating += fileCounts.candidates
     d.used += count
     d.pairs += pairs
+    if (distribution) addCategory(distribution)
     if (abstention) addCategory(abstention)
     if (abstention === 'opaque') for (const key of activity) addCategory(key)
     if (count === 1) tally.single++

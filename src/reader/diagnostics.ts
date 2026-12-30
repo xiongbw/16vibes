@@ -5,6 +5,13 @@ import { fields, label, Token, type Fields } from './json.js'
 export function counters() {
   return {
     candidates:0, eligible:0, participating:0, used:0,
+    requestVersion:0, requestThread:0, requestScope:0, requestExtra:0,
+    requestRoute:0, owner:0, ownerConflict:0, toolInventory:0,
+    flowRecords:0, flowIncomplete:0, artifactMonitor:0, artifactLedger:0,
+    derived:0, suppression:0, deltaDetached:0, promptMissing:0,
+    promptInvalid:0, promptConflict:0, promptLinked:0, promptExtra:0,
+    promptContent:0, distributionShort:0, distributionLength:0, distributionRatio:0,
+    distributionOther:0,
     requestCopy:0, requestShape:0, requestBlob:0, permission:0,
     sessionMode:0, costState:0, flagState:0, historyDelta:0,
     queueRemoval:0, queueBody:0, metadataLink:0, metadataShape:0,
@@ -28,6 +35,9 @@ export function counters() {
 export type Counters = ReturnType<typeof counters>
 
 const auxiliary = new Map<string,keyof Counters>([
+  ['api-request-route','requestRoute'], ['session-owner','owner'], ['tools-used','toolInventory'],
+  ['data-flow-records','flowRecords'], ['data-flow-incomplete','flowIncomplete'],
+  ['artifact-comment-monitor','artifactMonitor'], ['artifact-autoreact-ledger','artifactLedger'],
   ['api-request','requestCopy'], ['api-request-shape','requestShape'], ['api-request-blob','requestBlob'],
   ['permission-mode','permission'], ['mode','sessionMode'], ['cost-state','costState'],
   ['atis-latch','flagState'], ['file-history-delta','historyDelta']
@@ -57,6 +67,11 @@ export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buf
     else c.otherBlock++
   }
   if (o.source === 'claude') {
+    if (type === 'api-request' || type === 'api-request-shape') {
+      if ('version' in data) c.requestVersion++
+      if ('thread' in data) c.requestThread++
+    }
+    if (type === 'file-history-delta' && data.sessionId === undefined) c.deltaDetached++
     const category = auxiliary.get(type ?? '')
     if (category) {
       c[category]++
@@ -101,6 +116,8 @@ export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buf
       else if (type === 'user') c.user++
       else if (type === 'assistant') c.assistant++
       else if (type === 'system' || type === 'progress' || type === 'attachment') c.system++
+      else if (type === 'derived-from') c.derived++
+      else if (type === 'history-suppression') c.suppression++
       else if (type === 'bridge-session') c.bridge++
       else if (type && ['continued-in','continued-from','content-replacement'].includes(type)) c.continuation++
       else if (!auxiliary.has(type ?? '')) {
