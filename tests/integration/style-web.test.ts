@@ -57,7 +57,7 @@ test('both languages show a character only for a fully supported style', () => {
         assert.equal(html.includes(preview),votes.length===3)
         assert.ok(!renderToStaticMarkup(createElement(StyleView,{data,lang})).includes(preview))
         assert.ok(!renderToStaticMarkup(createElement(StyleView,{data:{...data,blocked:true},lang,live:true})).includes(preview))
-        assert.ok(html.includes(data.code))
+        assert.equal(html.includes(data.code),votes.length===3)
         const line = styleLines[code as keyof typeof styleLines][lang==='en'?0:1]
         assert.equal(html.includes(line),votes.length===3)
         assert.equal(html.includes('style-tip'),votes.length===3)
@@ -184,4 +184,32 @@ test('every resolved style has two unique illustrations and bilingual comic copy
     }
   }
   assert.equal(assets.size,32)
+})
+
+test('file checks, dates and insufficient votes give distinct bilingual recovery paths', async t => {
+  const { styleReport } = await import('../../src/analysis/style.js')
+  const good = fixture(t,'legacy',lines([header('legacy'),legacy(marker)]))
+  const bad = fixture(t,'claude-project','{')
+  const unknown = fixture(t,'claude-project',lines([{type:'future'}]))
+  for (const lang of ['en','zh-CN'] as const) {
+    const en = lang === 'en'
+    const render = (data: ReturnType<typeof styleReport>) => {
+      const html = renderToStaticMarkup(createElement(StyleView,{data,lang,live:true,edit:()=>{}}))
+      assert.doesNotMatch(html,/\?\?\?\?|data-role=|预览分享卡|Preview share card|SYNTHETIC_PRIVATE_MARKER|\.jsonl/)
+      return html
+    }
+    const failed = render(styleReport([bad,unknown],run))
+    assert.ok(failed.includes(en ? 'No verified sessions' : '没有通过核验的会话'))
+    assert.ok(failed.includes(en ? 'Malformed records' : '记录格式异常'))
+    assert.ok(failed.includes(en ? 'Unsupported records' : '记录格式暂不支持'))
+    const outside = render(styleReport([good,bad],{...run,from:'2026-02-01'}))
+    assert.ok(outside.includes(en ? 'No eligible inputs in this window' : '所选时段没有合格输入'))
+    assert.match(outside,/Claude Code · 0.*Codex · 0/)
+    const low = render(styleReport([good,bad],run))
+    assert.ok(low.includes(en ? 'More sessions needed' : '有效会话还不够'))
+    assert.ok(low.includes(en ? 'character and share card' : '角色和分享卡'))
+    assert.equal(low.match(/class="vote-summary"/g)?.length,4)
+    assert.ok(low.includes(en ? 'Directional votes · 1' : '当前明确票数 · 1'))
+    assert.ok(low.includes(en ? 'Minimum votes excluding open sessions on this dimension · 3' : '该维度所需明确票数 · 3'))
+  }
 })

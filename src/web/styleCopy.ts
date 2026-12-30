@@ -26,6 +26,15 @@ export const styleNames = {
 
 export const styleText = {
   en: {
+    failed:'No verified sessions', insufficient:'More sessions needed', unresolved:'No clear pattern yet',
+    check:'Check the file breakdown below and select original session files from the matching client.',
+    expand:'Include more independent sessions with several follow-ups, or widen the date range.',
+    noInput:'Choose main sessions with user messages. Widen the dates if inputs fall outside the window.',
+    unlock:'All four dimensions must resolve to unlock a character and share card.',
+    clear:'Directional votes', agreement:'Votes needed on one side at this turnout',
+    damaged:'Malformed records · choose complete originals', unsupported:'Unsupported records · check the client and format',
+    unidentified:'Unknown session · choose original JSONL files', versions:'Multiple or unresolved versions · use independent sessions',
+    uncertain:'History or order in dispute · check for conflicting copies',
     title:'Collaboration style · Experimental', open:'Some dimensions are open', empty:'No eligible inputs in this window',
     changed:'Files changed after selection. No result was retained. Adjust the selection to review the remaining files or choose the changed files again.',
     blocked:'Verification stopped or exceeded a limit. No result was retained. Try a smaller selection.',
@@ -40,6 +49,15 @@ export const styleText = {
     note:'Only verified independent histories count. Damaged records and multiple versions can exclude files.'
   },
   'zh-CN': {
+    failed:'没有通过核验的会话', insufficient:'有效会话还不够', unresolved:'四个维度尚未确定',
+    check:'请查看下方文件去向，按来源选择对应工具的原始会话文件。',
+    expand:'可以增加有多轮跟进的独立会话，或扩大日期范围。',
+    noInput:'请选择有用户输入的主会话。如果输入在时段外，可以扩大日期范围。',
+    unlock:'四个维度都确定后，才能生成角色和分享卡。',
+    clear:'当前明确票数', agreement:'按当前明确票数，同一方向至少需要',
+    damaged:'记录格式异常，请选择完整原件', unsupported:'记录格式暂不支持，请核对来源和格式',
+    unidentified:'无法识别会话，请选择原始 JSONL 文件', versions:'多版本或版本关系未明，请选择独立会话',
+    uncertain:'会话关系或顺序存疑，请检查是否有冲突副本',
     title:'协作风格 · 实验版', open:'还有维度未定', empty:'所选时段没有合格输入',
     changed:'部分文件在选择后发生变化，本次未保留结果。请调整文件，核对剩余选择或重新添加变化的文件。',
     blocked:'核验中断或超出处理上限，本次未保留结果。可以减少文件后再试。',

@@ -21,6 +21,8 @@ export function StyleView({ data, lang, edit, live = false, portraits }: StylePr
   const clients = (['claude','codex'] as const).filter(key => sources[key].selected)
   const labels = { claude:'Claude Code', codex:'Codex' }
   const withheld = sources.claude.withheld + sources.codex.withheld
+  const failed = withheld > 0 && !sessions && !clients.some(k => sources[k].empty)
+  const low = sessions < data.minimumClear
   const key = code as keyof typeof styleNames
   const language = lang === 'en' ? 0 : 1
   const name = styleNames[key]?.[language]
@@ -31,13 +33,14 @@ export function StyleView({ data, lang, edit, live = false, portraits }: StylePr
     const [title,a,b,rule] = styleAxes[lang][i]!
     const [x,y] = dimensions[i]!
     const fact = observations[pole as keyof typeof observations]
-    const reason = conflict ? t.conflict : left+right < data.minimumClear
-      ? t.required+' · '+data.minimumClear : t.split
+    const reason = conflict ? t.conflict : left+right >= data.minimumClear ? t.split : undefined
     return { title,a,b,rule,pole,left,right,reason,i,
       tag:fact?.[2*language], detail:fact?.[2*language+1],
       label:pole === x ? a : pole === y ? b : t.unknown }
   })
   const known = cards.filter(c => c.tag)
+  const headline = name ?? (sessions ? known[0]?.tag ?? (low ? t.insufficient : t.unresolved)
+    : failed ? t.failed : t.empty)
   const tags = name ? known : known.slice(1)
   const tips = (['T','B','F','L','S','D','E','V'] as const)
     .filter(pole => code.includes(pole)).slice(0,2)
@@ -47,9 +50,13 @@ export function StyleView({ data, lang, edit, live = false, portraits }: StylePr
       <div>
         <div className="eyebrow">{t.title}</div>
         {blocked ? <p role="alert">{data.changed ? t.changed : t.blocked}</p> : <>
-          <h1>{!!sessions && <span>{code}<br/></span>}{name ?? (sessions ? known[0]?.tag ?? copy.partial : t.empty)}</h1>
+          <h1>{!!known.length && <span>{code}<br/></span>}{headline}</h1>
+          {!sessions && <p>{failed ? t.check : t.noInput}</p>}
           {!!sessions && <p className="style-line">{name ? styleLines[key][language] :
             single ? copy.one : known[0]?.detail ?? copy.noTrend}</p>}
+          {!!sessions && !name && <p>{t.sessions} · {sessions}　{t.unlock}
+            {cards.some(c => c.left+c.right < data.minimumClear) && <small>{t.expand}</small>}
+          </p>}
           {!!tags.length && <div className="tags">{tags.map(c =>
             <span className={'color'+c.i} key={c.pole}>{c.tag}</span>)}</div>}
         </>}
@@ -64,16 +71,21 @@ export function StyleView({ data, lang, edit, live = false, portraits }: StylePr
       <div className="grid">{cards.map(({title,a,b,rule,pole,label,detail,left,right,reason},i) =>
         <article key={title} className={'color'+i}>
           <div className="eyebrow">{title}</div>
-          <h3>{pole} · {label}</h3>
-          <div className="split"><b>{a}</b><b>{b}</b></div>
+          <h3>{detail ? pole+' · '+label : label}</h3>
+          <div className="split"><b>{a}{!detail && ' · '+left}</b><b>{b}{!detail && ' · '+right}</b></div>
           <div className={detail ? 'track' : 'track empty'} aria-hidden="true">
             {detail && <i style={{left:100*right/(left+right)+'%'}}/>}
           </div>
-          <p className={detail ? undefined : 'notice'}>{detail ?? reason}</p>
+          {!detail && <div className="vote-summary">
+            <strong>{t.clear} · {left+right}　{t.unknown} · {sessions-left-right}</strong>
+            <small>{t.required} · {data.minimumClear}</small>
+            {left+right >= data.minimumClear && <small>{t.agreement} · {Math.ceil(2*(left+right)/3)}</small>}
+          </div>}
+          {detail ? <p>{detail}</p> : reason && <p className="notice">{reason}</p>}
           <details>
             <summary>{copy.evidence}</summary>
-            <div className="split" aria-label={t.votes}><span>{a} · {left}</span><span>{b} · {right}</span>
-              <span>{t.unknown} · {sessions-left-right}</span></div>
+            {detail && <div className="split" aria-label={t.votes}><span>{a} · {left}</span><span>{b} · {right}</span>
+              <span>{t.unknown} · {sessions-left-right}</span></div>}
             <small>{rule}</small>
             {detail && <small>{copy.scale}</small>}
           </details>
@@ -108,6 +120,8 @@ export function StyleView({ data, lang, edit, live = false, portraits }: StylePr
             {t.sessions} {c.contributing}
             {!!c.single && <> · {t.single} {c.single}</>}
             {!!c.withheld && <><br/>{t.withheld} {c.withheld}</>}
+            {(['damaged','unsupported','versions','uncertain','unidentified'] as const).map(reason =>
+              c[reason] > 0 && <small key={reason}>{t[reason]} · {c[reason]}</small>)}
             {!!c.duplicate && <><br/>{t.duplicate} {c.duplicate}</>}
             {!!c.empty && <><br/>{t.emptyFile} {c.empty}</>}
             {!!c.outside && <small>{t.outside} · {c.outside}</small>}
