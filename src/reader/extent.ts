@@ -85,7 +85,7 @@ export class Extent {
       const chunk = Buffer.allocUnsafe(64 * 1024)
       const size = Number(this.initial.size)
       const max = this.budget.limits.lineBytes
-      const line = Buffer.allocUnsafe(accept ? Math.min(size, max) : 0)
+      let line = Buffer.allocUnsafe(accept ? Math.min(size, max, chunk.length) : 0)
       let used = 0, start = 0
       const emit = (tail: boolean) => {
         accept!(used > max ? null : line.subarray(0, used), start, tail)
@@ -102,7 +102,15 @@ export class Extent {
         while (i < n) {
           const newline = data.indexOf(10, i)
           const end = newline < 0 ? n : newline
-          if (used + end - i <= max) data.copy(line, used, i, end)
+          const needed = used + end - i
+          if (needed <= max) {
+            if (needed > line.length) {
+              const grown = Buffer.allocUnsafe(Math.min(size, max, Math.max(needed, line.length * 2)))
+              line.copy(grown, 0, 0, used)
+              line = grown
+            }
+            data.copy(line, used, i, end)
+          }
           used += end - i
           if (newline >= 0) emit(false)
           i = end + 1

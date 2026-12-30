@@ -213,6 +213,8 @@ const reasons = {
   depth_limit: ['Nesting limit','嵌套深度超限'], structure_limit: ['Value count limit','结构数量超限'],
   unknown_record: ['Unsupported record type','暂不支持的记录类型'], unknown_event: ['Unsupported event','暂不支持的事件'],
   unsupported_mode: ['Unsupported history mode','不支持的历史模式'], missing_header: ['Header unavailable','缺少可用文件头'],
+  unknown_block: ['Unknown content blocks','未知内容块'],
+  isolated_metadata: ['Ignored auxiliary fields','已隔离异常辅助字段'],
   metadata: ['Metadata','元数据'], generated: ['Generated context','自动生成的上下文'],
   subagent: ['Subagent','子代理'], automation: ['Automated input','自动化输入'],
   inherited: ['Inherited','继承记录'], withdrawn: ['Withdrawn','已撤回'],

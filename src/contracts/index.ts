@@ -26,7 +26,7 @@ export type Reason =
   | 'unlinked_view' | 'inherited' | 'missing_parent' | 'missing_call' | 'order_uncertain'
   | 'identity_conflict' | 'repeated_identity' | 'withdrawn' | 'ambiguous_history' | 'unresolved_version'
   | 'date_unresolved' | 'outside_window' | 'write_fallback' | 'invalid_span'
-  | 'unknown_block' | 'mixed_origin' | 'run_limit' | 'incomplete_verification'
+  | 'isolated_metadata' | 'unknown_block' | 'mixed_origin' | 'run_limit' | 'incomplete_verification'
 export type Ref = { file: number; row: number }
 export type Link = {
   kind: 'parent' | 'call' | 'turn' | 'duplicate' | 'withdrawal' | 'inheritance' | 'view' | 'answer'

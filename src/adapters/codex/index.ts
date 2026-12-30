@@ -221,6 +221,13 @@ export class Codex {
     }
     const turn = label(bytes, p.turn_id)
     if (turn) r.turn = turn
+    if (kind === 'agent_reasoning' || kind === 'agent_reasoning_raw_content') {
+      if (p.turn_id !== undefined && !turn || Object.keys(p).some(k =>
+        !['type','text','thread_id','turn_id'].includes(k))) return invalid(o)
+      if (!(p.text instanceof Token)) add(o,'isolated_metadata')
+      r.block('generated')
+      return
+    }
     if (kind === 'thread_settings_applied' || kind === 'raw_response_completed') {
       if (kind === 'thread_settings_applied'
         ? label(bytes, p.thread_id) !== this.thread || !fields(p.thread_settings)

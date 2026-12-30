@@ -11,6 +11,23 @@ export class Claude {
     const type = label(bytes, data.type)
     if (!type) return invalid(o)
     if (type === 'custom-title' || type === 'tag' || type === 'agent_metadata') return exclude(o, 'metadata')
+    if (type === 'file-history-snapshot' || type === 'ai-title') {
+      // Only detached metadata can be isolated. Never infer a session from it.
+      const keys = type === 'ai-title' ? ['type','sessionId','aiTitle','timestamp'] :
+        ['type','sessionId','messageId','snapshot','isSnapshotUpdate','timestamp']
+      if (Object.keys(data).some(k => !keys.includes(k))) return unsupported(o)
+      if (data.sessionId !== undefined) {
+        const session = label(bytes,data.sessionId)
+        if (!session || (this.thread && this.thread !== session) ||
+            (this.metadataThread && this.metadataThread !== session)) return invalid(o)
+        this.metadataThread = session
+      }
+      if (type === 'ai-title' ? !(data.aiTitle instanceof Token) :
+        !fields(data.snapshot) || !label(bytes,data.messageId) || typeof data.isSnapshotUpdate !== 'boolean') {
+        add(o,'isolated_metadata')
+      }
+      return exclude(o,'metadata')
+    }
     if (type === 'queue-operation' || type === 'last-prompt') {
       // These can repeat prompt text. Never decode it or establish a conversation from it.
       const session = label(bytes, data.sessionId)
@@ -84,6 +101,8 @@ export class Claude {
         }
         if (call) r.calls.set(f.position, call)
         else add(o, 'missing_call')
+      } else if (!user && (kind === 'thinking' || kind === 'redacted_thinking')) {
+        r.block('generated')
       } else if (kind === 'image' || kind === 'document') r.block('boundary')
       else {
         // Tool-specific blocks outside the paired protocol cannot prove silence or a return.

@@ -6,7 +6,7 @@ export const defaults: Readonly<Limits> = {
 }
 
 // The report reader can release unrelated histories between verification groups.
-export const coverageLimits: Readonly<Limits> = { ...defaults, readBytes: 2 * 1024 ** 3, units: 1_000_000 }
+export const coverageLimits: Readonly<Limits> = { ...defaults, lineBytes: 16 * 1024 ** 2, readBytes: 2 * 1024 ** 3, units: 1_000_000 }
 
 // Full verification scans each file twice. Optional span checks can consume more.
 export const maxSelectionBytes = Math.floor(coverageLimits.readBytes / 2)
