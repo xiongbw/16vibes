@@ -10,6 +10,12 @@ const browser = await chromium.launch({channel:'chrome', chromiumSandbox:true})
 const failures = []
 try {
   const page = await browser.newPage({reducedMotion:'reduce'})
+  // Test the write without touching the operator's clipboard.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {value:{
+      writeText: async text => { window.copiedCommand = text }
+    }})
+  })
   await page.route('**/*', route => {
     const url = route.request().url()
     if (url.startsWith(origin+'/')) return route.continue()
@@ -26,7 +32,21 @@ try {
       await page.setViewportSize({width,height:width===1440 ? 960 : 844})
       await page.goto(origin+'/'+path+'/')
       assert.equal(await page.locator('html').getAttribute('lang'),lang)
-      assert.equal(await page.locator('details[open],.copy').count(),0)
+      assert.equal(await page.locator('details[open],footer').count(),0)
+      assert.equal(await page.locator('.copy').count(),2)
+      assert.equal(await page.locator('.brand svg path').count(),4)
+      assert.equal(await page.locator('.git[target="_blank"][rel~="noopener"]:visible').count(),width <= 850 ? 0 : 1)
+      if (lang==='zh-CN') assert.ok((await page.locator('.hero .kicker').innerText()).startsWith('16个角色'))
+      if (width===390 || width===1440) {
+        for (const copy of await page.locator('.copy').all()) {
+          await page.evaluate(()=>{ window.copiedCommand = null })
+          await copy.click()
+          assert.equal(await page.evaluate(()=>window.copiedCommand),'npx 16vibes')
+        }
+        const top = page.locator('.to-top')
+        await top.click()
+        await page.waitForFunction(()=>scrollY===0)
+      }
       assert.equal(await page.locator('.gallery .role').count(),16)
       assert.equal(await page.locator('.lineup .role').count(),4)
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth))
@@ -60,7 +80,10 @@ try {
       }
       await page.locator('summary').first().click()
       assert.equal(await page.locator('details[open]').count(),1)
-      if (width===390) await page.locator('.menu').click()
+      if (width===390) {
+        await page.locator('.menu').click()
+        assert.equal(await page.locator('nav .git[target="_blank"]:visible').count(),1)
+      }
       await page.locator('nav a').first().click()
       await page.locator('.language').click()
       assert.ok(page.url().endsWith('/#characters'))

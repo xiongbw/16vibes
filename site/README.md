@@ -27,7 +27,7 @@ Serve only `site/dist` at a dedicated origin root. The English page lives at `/`
 
 Two independent build inputs control release details.
 
-- Leave `SITE_RELEASE` unset until the exact npm command is available. Only `published` enables command copying and switches the steps and phone FAQ to release wording.
+- Leave `SITE_RELEASE` unset until the exact npm command is available. Visitors can copy the command in both states. Only `published` removes the availability notice and switches the steps and phone FAQ to release wording.
 - Leave `SITE_ORIGIN` unset until an HTTPS origin has been verified. The preview requests no indexing. A verified origin without a trailing slash enables absolute canonical, alternate and social URLs. Recheck the localized cards on the final host.
 
 A build performs no publication. Confirm distribution rights for character art and previews before making the files public.

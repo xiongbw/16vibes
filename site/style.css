@@ -23,16 +23,16 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline:3px solid
 svg { width:1.18em; height:1.18em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
 .skip { position:absolute; top:-100px; left:15px; background:white; padding:12px; z-index:8 }
 .skip:focus { top:12px }
-header, footer, nav, .tools, .brand, .language, .git, .note, .next, .cta, .actions, .terminal, .launch, .controls {
+header, nav, .tools, .brand, .language, .git, .note, .next, .cta, .actions, .terminal, .launch, .controls {
   display:flex; align-items:center; gap:12px;
 }
-header, footer {
+header {
   width:min(91%,1440px); margin:auto; justify-content:space-between;
   font-weight:670; position:relative; z-index:2; min-height:82px;
 }
-header a, footer a, .cta, .next { text-decoration:none }
+header a, .cta, .next { text-decoration:none }
 .brand { font-size:clamp(26px,2.3vw,36px); font-weight:950; letter-spacing:-.032em; gap:7px }
-.brand img { width:1.3em; height:1.3em }
+.brand svg { width:1.3em; height:1.3em; stroke:none }
 nav { gap:clamp(20px,3vw,54px); font-size:1.02rem }
 nav a, .language { padding-block:11px }
 .tools { gap:clamp(12px,2vw,36px) }
@@ -56,7 +56,18 @@ em svg { position:absolute; width:97%; left:2%; height:.24em; bottom:-.075em; st
 .terminal { background:#241e30; color:#fff; font-size:clamp(20px,1.65vw,27px); box-shadow:0 3px 0 #100a18; gap:14px }
 .terminal span { font:700 1em monospace; color:#cc94ff }
 code { font:700 1em ui-monospace, Menlo, monospace; user-select:all; white-space:nowrap }
-.terminal small { padding-left:16px; border-left:1px solid #ffffff4d; color:#e3d7f0; font:600 14px/1.5 system-ui }
+.terminal .copy {
+  min-height:44px; display:flex; align-items:center; gap:7px; width:auto; border-radius:8px;
+  padding:0 9px; font:700 16px/1.3 system-ui; color:#f2e8ff; position:relative;
+}
+.copy:before { content:""; position:absolute; left:-6px; height:1.4em; border-left:1px solid #ffffff4d }
+.copy:hover, .copy:focus-visible { background:#493458 }
+.copy:focus-visible { outline-color:#d7acff }
+.terminal { padding-right:14px }
+.availability { font-size:.85rem; color:var(--muted); margin:4px auto 0 }
+.hero .note:has(+ .availability) { margin-top:14px }
+:lang(zh-CN) .kicker { font-family:inherit; letter-spacing:.025em }
+nav .git { display:none }
 .cta { color:#59229c; background:#ead5ff; font-size:1.18rem; font-weight:780; box-shadow:0 3px 0 #cfacf6; transition:transform .2s,background .2s }
 .cta svg { stroke-width:2.6 }
 .note { justify-content:center; font-size:1rem; color:var(--muted); margin:17px auto 0; gap:7px }
@@ -77,7 +88,7 @@ code { font:700 1em ui-monospace, Menlo, monospace; user-select:all; white-space
 .role strong { margin:16px 0 5px; font-size:clamp(18px,1.88vw,32px) }
 .code { color:var(--tone,var(--purple)); font-size:clamp(16px,1.43vw,23px); letter-spacing:.11em }
 .next { width:max-content; margin:37px auto 0; font-weight:700; color:#613099; gap:8px; min-height:44px }
-.wrap, footer { width:min(89%,1140px); margin:auto }
+.wrap { width:min(89%,1140px); margin:auto }
 .wrap { padding-block:clamp(66px,8vw,126px) }
 .band { background:#f5ebff }
 #characters, #how, #axes { text-align:center }
@@ -97,7 +108,7 @@ ol { display:grid; grid-template-columns:repeat(3,1fr); gap:5%; padding:0; margi
 li b { color:var(--tone,var(--purple)); font-size:1.6rem }
 .launch { justify-content:center; gap:24px; color:var(--muted); flex-wrap:wrap }
 .mobile { display:none }
-#axes, #faq, footer { border-top:1px solid var(--line) }
+#axes, #faq { border-top:1px solid var(--line) }
 .axis, details { border-bottom:1px solid var(--line); text-align:left; padding:28px 0 }
 .axis { display:grid; align-items:center; grid-template-columns:1.15fr 1fr; gap:6%; --tone:var(--purple) }
 .axis h3 { color:var(--tone) }
@@ -123,14 +134,30 @@ summary::-webkit-details-marker { display:none }
 summary:after { content:"+"; font:500 1.6rem/1 monospace; color:var(--purple) }
 details[open] summary:after { content:"−" }
 details p { margin-top:15px; max-width:72ch }
-footer { min-height:126px }
+.to-top {
+  display:flex; justify-content:center; align-items:center; gap:8px;
+  width:max-content; margin:0 auto 44px; text-decoration:none;
+  color:var(--purple); font-weight:700; min-height:44px;
+}
+.to-top svg { transform:rotate(-90deg); stroke-width:2.5 }
+@media (min-width:1001px) {
+  .to-top {
+    position:fixed; right:24px; bottom:28px; margin:0; z-index:2;
+    width:48px; height:48px; border-radius:50%; background:var(--ink);
+    color:white; box-shadow:0 4px 14px #241e3026;
+  }
+  .to-top span { display:none }
+  .to-top:hover { background:var(--purple) }
+  .to-top[hidden] { display:none }
+  #faq { padding-bottom:68px }
+}
 dialog { border:0; background:var(--cream); color:inherit; border-radius:24px; text-align:center; width:min(92%,510px); padding:24px; max-height:92dvh }
 dialog::backdrop { background:#1c102ea8 }
 body:has(dialog[open]) { overflow:hidden }
 #character img { width:100%; height:min(31vh,290px); object-fit:contain }
 #character h2 { font-size:2rem; margin:8px 0 12px }
-.x, .controls button, .menu, .copy { width:44px; height:44px; place-items:center; border-radius:50% }
-.x, .controls button, .copy { display:grid }
+.x, .controls button, .menu { width:44px; height:44px; place-items:center; border-radius:50% }
+.x, .controls button { display:grid }
 .x, .controls button { background:#edddff; color:#542090 }
 .x { position:absolute; right:14px; top:14px; z-index:2 }
 .controls, #preview>div { justify-content:space-between; margin-top:18px }
@@ -167,6 +194,7 @@ body:has(dialog[open]) { overflow:hidden }
 @media (max-width:850px) {
   .menu { display:grid }
   .tools .git, nav { display:none }
+  nav .git { display:flex; border:0; padding:11px 0 }
   nav.open { position:absolute; top:100%; left:0; right:0; display:grid; padding:14px 22px; gap:0; background:var(--cream); border:1px solid var(--line); border-radius:16px; box-shadow:0 14px 20px #25143b18 }
   .gallery { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .axis, .showcase, .privacy { grid-template-columns:1fr; gap:24px }
@@ -191,12 +219,13 @@ body:has(dialog[open]) { overflow:hidden }
   .intro { max-width:24em; width:92%; font-size:clamp(16px,4.4vw,20px) }
   .actions { gap:10px; margin-top:21px }
   .terminal, .cta { min-height:50px; padding:0 14px; font-size:16px; border-radius:12px; gap:7px }
-  :lang(zh-CN) .intro { text-wrap:balance; max-width:21em }
+  :lang(zh-CN) .intro { word-break:keep-all; text-wrap:balance; max-width:21em }
   .role strong { min-height:2.2em; display:flex; align-items:center }
   :lang(zh-CN) .role strong { min-height:0 }
-  .hero small { padding:0; border:0; font-size:11px; line-height:1.2; color:#e3d7f0 }
-  .hero .terminal:has(small) { display:grid; grid-template-columns:auto auto; column-gap:6px; row-gap:2px; padding-block:5px }
-  .hero small { grid-column:1/-1 }
+  .terminal { padding-right:6px; gap:7px }
+  .terminal .copy { height:44px; font-size:14px; gap:4px; padding:0 6px }
+  .copy:before { left:-3px }
+  .availability { font-size:12px }
   .note { font-size:13px; gap:5px; margin-top:15px }
   .lineup { grid-template-columns:repeat(2,1fr); row-gap:24px; margin-top:25px; width:94% }
   .lineup .art { height:min(42vw,230px) }
@@ -219,15 +248,16 @@ body:has(dialog[open]) { overflow:hidden }
   .ends span { gap:6px }
   .ends b { font-size:1.05rem; padding:6px 10px }
   .prints { width:96% }
-  footer { flex-wrap:wrap; padding:24px 0; font-size:14px }
-  footer .brand { font-size:21px }
-  footer .git { border:0; padding:6px 0 }
+  #faq { padding-bottom:26px }
   dialog { padding:16px }
   #character h2 { font-size:1.65rem }
 }
 @media (max-width:385px) {
   .terminal, .cta { padding:0 10px; font-size:14px }
   .actions { gap:8px }
+  .hero .terminal { padding-right:5px; gap:5px }
+  .hero .copy svg { display:none }
+  .hero .copy { min-width:44px; justify-content:center; padding:0 4px }
   .role strong { max-width:100% }
   .language svg { display:none }
 }

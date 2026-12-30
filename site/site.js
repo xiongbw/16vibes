@@ -78,6 +78,14 @@ for (const modal of [dialog, preview]) {
   }
 }
 
+const topLink = document.querySelector('.to-top')
+if ('IntersectionObserver' in window) {
+  const visibility = new IntersectionObserver(([entry]) => {
+    topLink.hidden = entry.isIntersecting
+  })
+  visibility.observe(document.querySelector('.hero'))
+}
+
 const status = document.querySelector('[role=status]')
 let timer
 for (const button of document.querySelectorAll('.copy')) {

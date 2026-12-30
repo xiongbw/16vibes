@@ -6,7 +6,7 @@ export const en = {
   eyebrow: '16 characters. No quiz.',
   titleStart: 'What’s your coding', emphasis: 'vibe?',
   intro: 'Discover your AI coding style from your Claude Code and Codex chats.',
-  soon: 'Not yet released', try: 'View demo', copy: 'Copy command', copied: 'Copied!', failed: 'Select the command to copy it.',
+  soon: 'The npm package is not available yet.', try: 'View demo', copy: 'Copy', copied: 'Copied!', failed: 'Select the command to copy it.',
   private: 'Runs locally. Your chats stay on your device.',
   next: 'Meet all 16 characters', cast: 'Meet the cast', gallery: 'Who do you recognize?',
   galleryIntro: 'Pick a character to see how they work with AI.',
@@ -15,11 +15,11 @@ export const en = {
   steps: [
     ['Start on your computer', 'Once the package is available, run the command in a terminal. A local page opens in your browser.'],
     ['Choose your sessions', 'Pick Codex or Claude Code, check the files and dates, then confirm to start.'],
-    ['Meet your match', 'Explore your report. When all four directions are clear, you can save a character card to share.']
+    ['Meet your match', 'Once all four dimensions are clear, expand “Preview share card” near the bottom of your report and choose “Save PNG”.']
   ],
   run: 'Run the command in a terminal. A local page opens in your browser.',
   phone: 'Explore all 16 characters and the sample here. To analyze sessions, use the computer where you code.',
-  ready: 'Coming to npm', live: 'Run in your terminal',
+  ready: 'Not yet released', live: 'Run in your terminal',
   dimensions: 'Four dimensions', axesTitle: 'What’s in those four letters?',
   axes: [
     ['Session length', 'How many messages do you send in a session?', 'Short', 'Long'],
@@ -29,7 +29,7 @@ export const en = {
   ],
   sample: 'Synthetic example', result: 'One report, one punchline',
   story: 'A long opening, steady follow-ups and tools on cue. See how five fictional sessions turned into the Orchestra Conductor.',
-  report: 'Read the report', card: 'See the share card', save: 'Download sample PNG',
+  report: 'Read the report', card: 'See sample card', save: 'Download sample PNG',
   reportAlt: 'LFET Orchestra Conductor. Long sessions, more detail up front, even follow-ups and frequent tool calls. Synthetic report with suggested prompts.',
   joke: 'The card’s joke is written for the character. It never quotes your chats.',
   privacy: 'Your chats stay with you',
@@ -48,22 +48,22 @@ export const en = {
 
 export const zh = {
   title: '16Vibes — 和 AI 写代码，你是哪一派？',
-  description: '从你选择的 Claude Code 和 Codex 会话中，看看你和 AI 写代码的协作风格。认识 16 个角色，翻翻示例报告，了解本地分析如何保护隐私。',
+  description: '从你选择的 Claude Code 和 Codex 会话中，看看你和 AI 写代码的协作风格。认识 16个角色，翻翻示例报告，了解本地分析如何保护隐私。',
   skip: '跳到正文', nav: '主导航', language: 'English',
   characters: '角色图鉴', how: '怎么玩', demo: '示例报告', faq: '常见问题',
-  eyebrow: '16 个角色，不用答题。',
+  eyebrow: '16个角色，不用答题。',
   titleStart: '和 AI 写代码，', emphasis: '你是哪一派？',
   intro: '从 Claude Code 和 Codex 会话里，发现你的 AI 协作风格。',
-  soon: '尚未发布', try: '查看示例', copy: '复制命令', copied: '已复制！', failed: '请选中命令手动复制。',
+  soon: 'npm 包尚未发布，这条命令暂时无法运行。', try: '查看示例', copy: '复制', copied: '已复制！', failed: '请选中命令手动复制。',
   private: '在本机运行，对话留在你的设备上。',
-  next: '认识全部 16 个角色', cast: '角色图鉴', gallery: '哪个角色像你？',
+  next: '认识全部 16个角色', cast: '角色图鉴', gallery: '哪个角色像你？',
   galleryIntro: '点开一个角色，看看他们怎么和 AI 搭档。',
   close: '关闭', prev: '上一个角色', more: '下一个角色',
   start: '上手三步', stepsTitle: '从几段对话，到你的角色',
   steps: [
     ['在电脑上启动', '发布后，在终端运行这行命令，浏览器会打开本地页面。'],
     ['选一段时间', '选择 Codex 或 Claude Code，核对会话文件和日期，确认后开始分析。'],
-    ['看看你像谁', '翻开报告。四个维度都有明确方向后，就能把角色卡保存下来，发给朋友。']
+    ['看看你像谁', '四个维度都确定后，在报告底部展开「预览分享卡」，点击「保存 PNG」。']
   ],
   run: '在终端运行这行命令，浏览器会打开本地页面。',
   phone: '可以逛图鉴、看报告和分享卡。分析会话需要回到你写代码的电脑上。',
@@ -77,7 +77,7 @@ export const zh = {
   ],
   sample: '合成数据示例', result: '报告讲依据，分享卡讲段子',
   story: '开场一大段，跟进稳稳打拍，工具也踩点进场。看看这五段虚构会话，怎么选出了乐团指挥。',
-  report: '查看完整示例报告', card: '查看分享卡', save: '下载示例 PNG',
+  report: '查看完整示例报告', card: '查看示例分享卡', save: '下载示例 PNG',
   reportAlt: 'LFET 乐团指挥。会话篇幅长、信息前置、表达匀拍、工具参与多。合成报告附有协作建议。',
   joke: '卡上的玩笑是为角色写的，没摘录你的原话。',
   privacy: '对话留在你的电脑上',

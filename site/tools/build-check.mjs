@@ -24,7 +24,9 @@ try {
       assert.equal(html.match(/<details>/g).length,5)
       assert.equal(new Set([...html.matchAll(/data-code="([A-Z]{4})"/g)].map(m=>m[1])).size,16)
       assert.equal(html.includes('noindex'),!published)
-      assert.equal(html.includes('class="copy"'),published)
+      assert.equal(html.match(/class="copy"/g).length,2)
+      assert.equal(html.includes('class="availability"'),!published)
+      assert.ok(!html.includes('<footer>'))
       assert.equal(html.includes(origin+'/samples/'+lang+'-social.png'),published)
       assert.equal(/not yet released|尚未发布/i.test(html),!published)
       for (const [,path] of html.matchAll(/(?:href|src)="(\/[^"]+)"/g)) {

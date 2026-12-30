@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, cpSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve, join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { en, zh } from './copy.mjs'
@@ -41,8 +41,9 @@ const paths = {
   github:'M9 22v-4c-4 1-4-2-6-2m12 6v-4a3 3 0 0 0-1-2c3-.4 6-1.5 6-6a5 5 0 0 0-1.5-3.5 5 5 0 0 0-.1-3.5 8 8 0 0 0-4 1 12 12 0 0 0-5 0 8 8 0 0 0-4-1 5 5 0 0 0-.1 3.5A5 5 0 0 0 4 10c0 4.5 3 5.6 6 6a3 3 0 0 0-1 2'
 }
 const icon = key => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`
-const brand = '<a class="brand" href="#top"><img width="42" height="42" alt="" src="/favicon.svg">16Vibes</a>'
-const repo = `<a class="git" href="https://github.com/xiongbw/16vibes">${icon('github')}GitHub ${icon('external')}</a>`
+const mark = readFileSync(join(app,'favicon.svg'),'utf8').replace('<svg ', '<svg aria-hidden="true" ')
+const brand = `<a class="brand" href="#top">${mark}16Vibes</a>`
+const repo = `<a class="git" target="_blank" rel="noopener noreferrer" href="https://github.com/xiongbw/16vibes">${icon('github')}GitHub ${icon('external')}</a>`
 const routes = { en:'/en/', 'zh-CN':'/zh/' }
 
 function page(lang, t) {
@@ -58,7 +59,7 @@ function page(lang, t) {
   }
   const steps = t.steps.map(([title,body],i)=>[title, released && i===0 ? t.run : body])
   const command = `<div class="terminal"><span aria-hidden="true">$</span><code>npx 16vibes</code>
-    ${released ? `<button class="copy" aria-label="${t.copy}">${icon('copy')}</button>` : `<small>${t.soon}</small>`}</div>`
+    <button class="copy" type="button">${icon('copy')}${t.copy}</button></div>`
   const demo = `<a href="#demo" class="cta">${t.try} ${icon('arrow')}</a>`
   const hero = `<p class="kicker">${t.eyebrow}</p>
     <h1>${t.titleStart} <em>${t.emphasis}<svg aria-hidden="true" viewBox="0 0 240 26" preserveAspectRatio="none"><path d="M4 21Q81 -1 183 6Q155 10 116 20Q171 9 236 16"/></svg></em></h1>`
@@ -92,13 +93,14 @@ ${meta}
 <link rel="stylesheet" href="/style.css">
 <script defer src="/site.js"></script>
 </head>
-<body id="top">
+<body id="top" tabindex="-1">
 <a class="skip" href="#content">${t.skip}</a>
 <header>
   ${brand}
   <nav id="nav" aria-label="${t.nav}">
     <a href="#characters">${t.characters}</a><a href="#how">${t.how}</a>
     <a href="#demo">${t.demo}</a><a href="#faq">${t.faq}</a>
+    ${repo}
   </nav>
   <div class="tools">
     <a class="language" lang="${other}" hreflang="${other}" href="${routes[other]}">${icon('globe')}${t.language}</a>
@@ -112,6 +114,7 @@ ${meta}
     <p class="intro">${t.intro}</p>
     <div class="actions">${command}${demo}</div>
     <p class="note">${icon('lock')}${t.private}</p>
+    ${released ? '' : `<p class="availability">${t.soon}</p>`}
     <div class="lineup">${lineup.map(code=>figure(code,true)).join('')}</div>
     <a class="next" href="#characters">${t.next} ${icon('down')}</a>
   </section>
@@ -156,7 +159,7 @@ ${meta}
     ${t.questions.map(([q,a],i)=>`<details><summary>${q}</summary><p>${released && i===0 ? t.phone : a}</p></details>`).join('')}
   </section>
 </main>
-<footer>${brand}<a href="#top">${t.back} ↑</a>${repo}</footer>
+<a class="to-top" href="#top" aria-label="${t.back}" title="${t.back}">${icon('arrow')}<span>${t.back}</span></a>
 <dialog id="character" aria-labelledby="role-name">
   <button class="x" aria-label="${t.close}">${icon('close')}</button>
   <div aria-live="polite"></div>
