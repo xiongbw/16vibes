@@ -1,5 +1,5 @@
 import relayURL from './handoff.ts?worker&url'
-import { restoreSelection, type Draft, type Preferences } from './reload.js'
+import { watchDeparture, restoreSelection, type Draft, type Preferences } from './reload.js'
 import { flushSync } from 'react-dom'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -19,6 +19,7 @@ const style = document.createElement('style')
 style.textContent = css
 document.head.append(style)
 let key = /^#[a-f0-9]{64}$/.test(location.hash) ? location.hash.slice(1) : ''
+const confirmDisconnect = watchDeparture(window)
 let missingKey = !key
 let preferences: Preferences = {}
 function remember(draft: Draft) { preferences.draft = draft }
@@ -111,7 +112,7 @@ function App() {
       warning(!!r.warn)
       return r
     } catch {
-      if (key) {
+      if (await confirmDisconnect() && key) {
         key = ''
         void relayRegistration?.unregister().catch(() => undefined)
         move('lost')

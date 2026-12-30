@@ -1,4 +1,4 @@
-import { restoreSelection, type Draft } from '../../src/web/reload.js'
+import { watchDeparture, restoreSelection, type Draft } from '../../src/web/reload.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -90,4 +90,18 @@ test('reload applies unsubmitted checks by ID without reselecting changed files'
   const restored = restoreSelection({ files },draft)
   assert.deepEqual(restored.files?.map(f=>[f.id,f.checked]),[['c',false],['a',false],['d',false]])
   assert.equal(files[1]!.checked,true)
+})
+
+test('a cancelled request cannot revoke the handoff when Safari starts a reload', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const page = new EventTarget()
+  const disconnected = watchDeparture(page)
+  const interrupted = disconnected()
+  page.dispatchEvent(new Event('pagehide'))
+  const lateFailure = disconnected()
+  const activeFailure = watchDeparture(new EventTarget())()
+  t.mock.timers.tick(1000)
+  assert.equal(await interrupted, false)
+  assert.equal(await lateFailure, false)
+  assert.equal(await activeFailure, true)
 })

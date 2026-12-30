@@ -21,3 +21,16 @@ export function restoreSelection(reply: Reply, draft: Draft): Reply {
     }))
   }
 }
+
+// Safari can reject an in-flight fetch before firing pagehide on reload.
+// Give the outgoing document time to hand off its key. Never replay the request.
+export function watchDeparture(page: EventTarget) {
+  let leaving = false
+  page.addEventListener('pagehide', event => {
+    if (!(event as PageTransitionEvent).persisted) leaving = true
+  })
+  return async function confirmDisconnect() {
+    await new Promise(resolve => setTimeout(resolve, 500))
+    return !leaving
+  }
+}

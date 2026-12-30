@@ -2,7 +2,7 @@ import type { Reason } from '../contracts/index.js'
 import { copy, type Language } from '../report/copy.js'
 
 const pairs = {
-  local: ['Local & offline', '本地离线运行'], home: ['Home','返回首页'],
+  local: ['Running locally', '仅在本机运行'], home: ['Home','返回首页'],
   title: ['16 coding styles.', '16 种风格，'], subtitle: ['Zero questions.', '0 道问题。'],
   intro: ['See how your selected AI coding sessions unfold, from the first message to the tools in the mix.', '开场一篇长文，还是边聊边补？从所选 AI 编程会话里，看看这段时间的协作风格。'],
   styleTitle: ['Explore collaboration style','查看协作风格'],
