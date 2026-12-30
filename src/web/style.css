@@ -16,7 +16,7 @@ a,summary{color:var(--deep);text-underline-offset:4px;font-weight:680}
 button,select,input{font:inherit;font-size:.92rem;color:inherit;max-width:100%;border:1px solid #d6ccbf;padding:10px 18px;border-radius:14px;background:var(--card)}
 button,select,summary,input[type=checkbox]{cursor:pointer}
 button{font-weight:670;transition:background .15s,transform .15s}
-button:hover:not(:disabled),button[aria-pressed=true]{background:#eee6fd;border-color:#8863d4;color:#502a9e}
+button:where(:not(.brand)):hover:not(:disabled),button[aria-pressed=true]{background:#eee6fd;border-color:#8863d4;color:#502a9e}
 button:active:not(:disabled){transform:translateY(2px)}
 button:disabled{opacity:.55;cursor:default}
 button.primary{background:#6942c4;color:white;border-color:#6942c4;box-shadow:0 3px 0 #4b2991}
