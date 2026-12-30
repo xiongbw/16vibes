@@ -292,3 +292,105 @@ test('large rows preserve complete validation and never skip an oversized rollba
   assert.equal(capped.sources.codex.damaged,1)
   assert.equal(capped.sessions,0)
 })
+
+test('client metadata and turn aborts preserve verified inputs', t => {
+  const cc = fixture(t,'claude-project',lines([project(1,marker),
+    {type:'last-prompt',sessionId:thread,lastPrompt:marker},
+    {type:'permission-mode',sessionId:thread,permissionMode:'default'}]))
+  const cx = fixture(t,'legacy',lines([header('legacy'),legacy(marker),
+    {type:'event_msg',timestamp:at,ordinal:2,payload:{type:'turn_aborted',reason:'interrupted'}}]))
+  assert.deepEqual([cc,cx].map(f => styleReport([f],run).sessions),[1,1])
+})
+
+test('request copies, client settings and queue removals are detached and cannot supply evidence', t => {
+  const rows = [
+    {type:'api-request',params:{},requestDigest:marker,shapeHash:marker},
+    {type:'api-request-blob',hash:marker,message:{role:'user',content:marker}},
+    {type:'api-request-shape',shape:{},shapeHash:marker},
+    ...[{type:'file-history-delta',messageId:id(1),backup:{}},{type:'mode',mode:'normal'},
+      {type:'cost-state',totalCostUSD:1},{type:'atis-latch',atis:''},
+      {type:'queue-operation',operation:'remove',reason:marker},
+      {type:'queue-operation',operation:'popAll'},
+      {type:'queue-operation',operation:'enqueue',content:[block(marker)]}]
+      .map(row => ({...row,sessionId:thread}))
+  ]
+  const report = (extra:object[]) => styleReport([fixture(t,'claude-project',lines([...extra,project(1,marker)]))],run)
+  const clean = report(rows)
+  assert.equal(clean.sessions,1)
+  assert.equal(clean.diagnostics!.claude.candidates,1)
+  assert.ok(!JSON.stringify(clean).includes(marker))
+  for (const change of [{uuid:id(1)},{sessionId:id(8)},{parentUuid:null},{forkedFrom:thread}])
+    for (const row of rows) assert.equal(report([{...row,...change}]).sessions,0)
+})
+
+test('aborts break rollback proof and reject conflicting scope or a disguised rollback', t => {
+  const event = (ordinal:number,type:string,extra:object) => ({type:'event_msg',timestamp:at,ordinal,payload:{type,...extra}})
+  const report = (extra:object,rollback=false) => styleReport([fixture(t,'legacy',lines([header('legacy'),
+    event(1,'turn_started',{turn_id:id(1)}),legacy(marker,2),
+    event(3,'turn_aborted',{turn_id:id(1),reason:'interrupted',...extra}),
+    ...(rollback ? [event(4,'thread_rolled_back',{num_turns:1})] : [])]))],run)
+  assert.equal(report({duration_ms:10}).sessions,1)
+  assert.equal(report({},true).sessions,0)
+  for (const change of [{thread_id:id(9)},{turn_id:id(2)},{turn_id:1},{num_turns:1},{reason:marker}])
+    assert.equal(report(change).sessions,0)
+})
+
+test('search and completion mirrors neither add pairs nor erase a proven tool minimum', t => {
+  const report = (n:number,broken=false,scoped=true) => {
+    const rows:unknown[] = [header('legacy'),...[1,2,3,4].map(i => legacy(marker,i))]
+    const add = (type:string,payload:object) => rows.push({type,timestamp:at,ordinal:rows.length,payload})
+    for (let i=0;i<n;i++) for (const type of ['function_call','function_call_output'])
+      add('response_item',{type,call_id:id(i)})
+    add('response_item',{type:'web_search_call'})
+    add('event_msg',{type:'item_completed',...(scoped && {thread_id:thread,turn_id:id(1)}),item:{type:'CommandExecution',id:id(1)}})
+    if (broken) add('response_item',{type:'function_call',call_id:id(10)})
+    return styleReport([fixture(t,'legacy',lines(rows))],run)
+  }
+  const unscoped = report(4,false,false)
+  assert.equal(unscoped.sessions,1)
+  assert.equal(unscoped.diagnostics!.codex.unscopedItem,1)
+  assert.equal(unscoped.axes[3]!.right,0)
+  const confirmed = report(4)
+  assert.equal(confirmed.axes[3]!.right,1)
+  assert.equal(confirmed.diagnostics!.codex.pairs,4)
+  assert.equal(confirmed.diagnostics!.codex.opaqueSearch,0)
+  const partial = report(3).diagnostics!.codex
+  assert.deepEqual([partial.opaque,partial.opaqueSearch,partial.opaqueCompletion,partial.pairs],[1,1,1,3])
+  for (const r of [report(0),report(3),report(4,true)]) assert.equal(r.axes[3]!.pole,'?')
+  assert.equal(report(3).axes[3]!.right,0)
+  assert.equal(report(4,true).axes[3]!.right,0)
+})
+
+test('category impact counts distinct files and eligible inputs once per overlapping category', t => {
+  const bad = {type:marker,message:{role:marker}}
+  const files = [1,2].map(n => fixture(t,'claude-project',lines([
+    project(1,marker),...(n===2 ? [project(2,marker)] : []),bad,bad,{type:'queue-operation',operation:marker,sessionId:thread}
+  ]).replaceAll(thread,id(500+n)),id(500+n)+'.jsonl'))
+  const report = styleReport([...files,files[0]!],run)
+  assert.equal(report.sessions,0)
+  assert.equal(report.diagnostics!.claude.withMessage,4)
+  for (const key of ['unknownEvent','withMessage','queueAction'] as const)
+    assert.deepEqual(report.impact!.claude[key],{files:2,inputs:3})
+  assert.deepEqual(styleReport(files,{...run,from:'2026-02-01'}).impact!.claude.withMessage,{files:2,inputs:0})
+  assert.equal(styleReport(files,{...run,limits:{readBytes:1}}).impact,undefined)
+  assert.ok(!JSON.stringify(report).includes(marker))
+})
+
+test('six selection windows keep request copies out of counts and preserve nine inputs before an abort', t => {
+  const cc = fixture(t,'claude-project',lines([project(1,marker),
+    {type:'api-request-blob',hash:marker,message:{role:'user',content:marker}},
+    {type:'permission-mode',sessionId:thread,permissionMode:null}]))
+  const cx = fixture(t,'legacy',lines([header('legacy'),
+    ...Array.from({length:9},(_,i)=>legacy(marker,i+1)),
+    {type:'event_msg',timestamp:at,ordinal:10,payload:{type:'turn_aborted',turn_id:null,reason:'interrupted'}}]))
+  for (const from of ['all','2025-12-01']) {
+    const single = [cc,cx].map(file=>styleReport([file],{...run,from}))
+    const mixed = styleReport([cc,cx],{...run,from})
+    assert.equal(mixed.sessions,2)
+    assert.deepEqual(mixed.diagnostics!.claude,single[0]!.diagnostics!.claude)
+    assert.deepEqual(mixed.diagnostics!.codex,single[1]!.diagnostics!.codex)
+    const {claude,codex} = mixed.diagnostics!
+    assert.deepEqual([claude.used,claude.requestBlob,claude.isolated,codex.used,codex.aborted],[1,1,1,9,1])
+    assert.ok(!JSON.stringify(mixed).includes(marker))
+  }
+})

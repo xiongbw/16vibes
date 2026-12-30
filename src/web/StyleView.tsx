@@ -6,7 +6,7 @@ import { diagnosticLabels, observations, prompts, reading, styleAxes, styleLines
 import { ShareCard } from './ShareCard.js'
 import { words } from './words.js'
 
-const coverageKeys = ['candidates','participating','eligible','used','short','opaque','incomplete','sparse'] as const
+const coverageKeys = ['candidates','participating','eligible','used','pairs','short','opaque','incomplete','sparse','opaqueSearch','opaqueCompletion','opaqueBlock','opaqueUndated'] as const
 
 type StyleProps = {
   data: StyleReport
@@ -132,13 +132,20 @@ export function StyleView({ data, lang, edit, live = false, portraits }: StylePr
           </p>
           {d && <details>
             <summary>{labels[k]} · {diagnosticLabels.details[language]}</summary>
-            {coverageKeys
-              .map(key => <small key={key}>{diagnosticLabels[key][language]} · {d[key]}</small>)}
+            {coverageKeys.filter(key => !key.startsWith('opaque') || key === 'opaque' || d[key])
+              .map(key => <small key={key}>{diagnosticLabels[key][language]} · {d[key]}
+                {data.impact?.[k][key] && <>　{diagnosticLabels.inputs[language]} · {data.impact[k][key].inputs}</>}
+              </small>)}
             <small>{diagnosticLabels.rows[language]}</small>
             {(Object.keys(d) as (keyof typeof d)[])
               .filter(key => !coverageKeys.some(k => k === key) && d[key])
               .sort((a,b) => d[b]-d[a])
-              .map(key => <small key={key}>{diagnosticLabels[key][language]} · {d[key]}</small>)}
+              .map(key => {
+                const affected = data.impact?.[k][key]
+                return <small key={key}>{diagnosticLabels[key][language]} · {d[key]}
+                  {affected && <>　{diagnosticLabels.files[language]} · {affected.files}　{diagnosticLabels.inputs[language]} · {affected.inputs}</>}
+                </small>
+              })}
           </details>}
           </div>
         })}

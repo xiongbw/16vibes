@@ -185,7 +185,7 @@ export class Codex {
         return
       }
       if (kind === 'web_search_call') {
-        r.opaqueTool = true
+        r.opaqueTool = 'searchActivity'
         if (p.action != null && !fields(p.action) || p.status != null && !(p.status instanceof Token)) return invalid(o)
         r.block('boundary')
         return
@@ -239,6 +239,18 @@ export class Codex {
       if (p.info != null && !fields(p.info) || p.rate_limits != null && !fields(p.rate_limits)) return invalid(o)
       return add(o, 'metadata')
     }
+    if (kind === 'turn_aborted') {
+      const reason = label(bytes,p.reason)
+      if (!reason || !['interrupted','replaced','review_ended','budget_limited'].includes(reason) ||
+          Object.keys(p).some(k => !['type','thread_id','turn_id','root_turn_id','client_turn_id','reason',
+            'error','started_at','completed_at','duration_ms'].includes(k)) ||
+          ['turn_id','root_turn_id','client_turn_id'].some(k => p[k] != null && !label(bytes,p[k])) ||
+          ['started_at','completed_at','duration_ms'].some(k => p[k] != null && !natural(p[k])) ||
+          p.error != null && !fields(p.error)) return invalid(o)
+      r.action = 'abort'
+      r.block('boundary')
+      return
+    }
     if (kind === 'thread_rolled_back') {
       r.action = 'rollback'
       if (!natural(p.num_turns) || !p.num_turns) return invalid(o)
@@ -266,7 +278,14 @@ export class Codex {
       if (!item || !itemType) return invalid(o)
       if (itemType !== 'UserMessage') {
         // A completed item can mirror a call. Its envelope alone cannot prove a pair.
-        if (['McpToolCall','ImageView','CommandExecution','FileChange'].includes(itemType)) r.opaqueTool = true
+        if (itemType === 'McpToolCall') r.opaqueTool = 'mcpItem'
+        if (itemType === 'ImageView') r.opaqueTool = 'imageItem'
+        if (itemType === 'CommandExecution') r.opaqueTool = 'executionItem'
+        if (itemType === 'FileChange') r.opaqueTool = 'fileItem'
+        if (itemType === 'FunctionCallOutput') r.opaqueTool = 'outputMirror'
+        // Older command/file mirrors can lack scope. Keep the tool vote
+        // open without dropping unrelated dialogue. Explicit conflicts fail above.
+        if (r.opaqueTool && (!turn || !p.thread_id || !label(bytes,item.id))) r.opaqueTool = 'unscopedItem'
         if (['Extension','ImageView','McpToolCall','ContextCompaction'].includes(itemType)) {
           if (!turn || label(bytes, p.thread_id) !== this.thread || !label(bytes, item.id)) return invalid(o)
           if (itemType === 'ContextCompaction') {

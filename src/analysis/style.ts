@@ -1,5 +1,6 @@
 import type { Observation, Run } from '../contracts/index.js'
-import { counters } from '../reader/diagnostics.js'
+import type { Row } from '../adapters/row.js'
+import { counters, type Counters } from '../reader/diagnostics.js'
 import { role } from '../reader/dialogue.js'
 import { scanStyle, type Input, type ScanProgress } from '../reader/index.js'
 import { noDialogue, verifiedGroups } from '../reader/verified.js'
@@ -8,10 +9,20 @@ import { aggregateStyle, sessionStyle } from '../scoring/style.js'
 function history() {
   const lengths: (number | undefined)[] = []
   const calls = new Set<number>()
-  let pairs = 0, uncertain = false, opaque = false
-  function record(o: Observation, length?: number, opaqueTool?: boolean) {
+  const activity = new Set<'opaqueSearch'|'opaqueCompletion'|'opaqueBlock'|'opaqueUndated'>()
+  let pairs = 0, uncertain = false, opaque = false, unknown = false
+  function record(o: Observation, length?: number, opaqueTool?: Row['opaqueTool']) {
     if (o.disposition !== 'candidate' && o.disposition !== 'context') return
-    if (opaqueTool || o.reasons.includes('unknown_block')) opaque = true
+    if (opaqueTool) {
+      opaque = true
+      if (!o.clock.day || opaqueTool === 'unscopedItem') unknown = true
+      activity.add(!o.clock.day ? 'opaqueUndated' : opaqueTool === 'searchActivity' ? 'opaqueSearch' :
+        opaqueTool === 'externalBlock' ? 'opaqueBlock' : 'opaqueCompletion')
+    }
+    if (o.reasons.includes('unknown_block')) {
+      unknown = true
+      activity.add('opaqueBlock')
+    }
     const k = role(o)
     if (k === 'U') lengths.push(length)
     if (k === 'C') calls.add(o.row)
@@ -24,10 +35,14 @@ function history() {
   return { record, finish() {
     const count = lengths.length
     const incomplete = uncertain || calls.size > 0
-    const code = sessionStyle(lengths, opaque || incomplete ? undefined : pairs)
-    const abstention = count < 4 ? 'short' : opaque ? 'opaque' : incomplete ? 'incomplete' :
+    // Search and completion envelopes may mirror existing pairs. They can
+    // disprove silence, but cannot reduce an independently proven lower bound.
+    const blocked = unknown || incomplete || (opaque && pairs < count)
+    const code = sessionStyle(lengths, blocked ? undefined : pairs)
+    const abstention = count < 4 ? 'short' : unknown ? 'opaque' : incomplete ? 'incomplete' :
+      opaque && blocked ? 'opaque' :
       code[3] === '?' ? 'sparse' : undefined
-    return { count, code, abstention } as const
+    return { count, code, abstention, pairs, activity } as const
   } }
 }
 
@@ -39,6 +54,8 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
   const outside = new Set<number>()
   const diagnostics = { claude:counters(), codex:counters() }
 
+  type Impact = Partial<Record<keyof Counters,{files:number, inputs:number}>>
+  const impact: Record<'claude'|'codex',Impact> = {claude:{},codex:{}}
   const parsed = new Map<number,ReturnType<typeof counters>>()
   let current = history()
   const batch = scanStyle(selection,run,{
@@ -52,6 +69,8 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
       if (o.disposition === 'candidate' && role(o) === 'U') diagnostics[o.source].eligible++
       if (o.reasons.includes('outside_window') && o.reasons.includes('unknown_origin') &&
           o.fragments.some(f => f.kind === 'text' && f.origin === 'native')) outside.add(o.file)
+      if (opaqueTool && o.clock.day && (o.disposition === 'context' || o.disposition === 'candidate'))
+        parsed.get(o.file)![opaqueTool]++
       current.record(o,length,opaqueTool)
     },
     member(file,group) {
@@ -74,7 +93,17 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
     if (file.reasons.includes('repeated_selection')) { tally.duplicate++; continue }
     const d = diagnostics[file.source]
     const fileCounts = parsed.get(file.file)!
-    for (const key of Object.keys(fileCounts) as (keyof typeof fileCounts)[]) d[key] += fileCounts[key]
+    const { count, code, abstention, pairs, activity } = results.get(file.file)!
+    const addCategory = (key:keyof Counters, rows = 1) => {
+      d[key] += rows
+      if (key === 'candidates') return
+      const affected = impact[file.source][key] ??= {files:0,inputs:0}
+      affected.files++
+      affected.inputs += count
+    }
+    for (const key of Object.keys(fileCounts) as (keyof Counters)[]) {
+      if (fileCounts[key]) addCategory(key,fileCounts[key])
+    }
     const group = verified.eligible(file)
     const member = members.get(file.file)
     const { rows, reasons } = file.coverage
@@ -90,7 +119,6 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
       tally.withheld++
       continue
     }
-    const { count, code, abstention } = results.get(file.file)!
     if (!count) {
       tally.empty++
       if (reasons.subagent && reasons.subagent + (reasons.metadata ?? 0) === rows.excluded && !rows.context &&
@@ -100,14 +128,16 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
     }
     d.participating += fileCounts.candidates
     d.used += count
-    if (abstention) d[abstention]++
+    d.pairs += pairs
+    if (abstention) addCategory(abstention)
+    if (abstention === 'opaque') for (const key of activity) addCategory(key)
     if (count === 1) tally.single++
     tally.contributing++
     votes.push({ source:file.source, code })
   }
   const changedFiles = batch.files.filter(f => f.reasons.includes('file_changed')).map(f => f.file)
   return { status, blocked: !verified, sources, sessions:votes.length, ...aggregateStyle(votes),
-    ...(verified && { diagnostics }),
+    ...(verified && { diagnostics, impact }),
     ...(changedFiles.length && { changed:true, changedFiles }) }
 }
 export type StyleReport = ReturnType<typeof styleReport>

@@ -131,7 +131,7 @@ function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: num
         if (!(e instanceof Gap)) throw e
         invalid(r.o, tail && ['invalid_json','invalid_utf8'].includes(e.reason) ? 'unparsed_tail' : e.reason)
       }
-      if (diagnostics) diagnose(diagnostics,r.o,data,bytes,r.opaqueTool)
+      if (diagnostics) diagnose(diagnostics,r.o,data,bytes,!!r.opaqueTool)
       if (tail) p.unterminated = true
       rows.push(r)
     })
@@ -157,7 +157,7 @@ interface Metrics {
   diagnostics?: (file: number) => Counters
   style?: true
   disputed?: Set<number>
-  record: (o: Observation, length: number | undefined, opaqueTool?: boolean) => void
+  record: (o: Observation, length: number | undefined, opaqueTool?: Row['opaqueTool']) => void
   member: (file: number, group: number | undefined) => void
 }
 

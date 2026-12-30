@@ -89,4 +89,9 @@ The [version checks](../../tests/integration/versions.test.ts) distinguish a kno
 
 ### Opaque Codex boundaries
 
-Validate the envelopes of world state, additional tools, applied thread settings and raw response completion. Treat completed Extension, ImageView and McpToolCall items as boundaries and ContextCompaction as a summary. Require matching thread and turn fields for those completed items. Never interpret nested data as inputs or tool returns. An aborted turn remains unsupported. The synthetic highlights regression covers intact scenes, broken adjacency, malformed records and scope mismatches.
+Validate the envelopes of world state, additional tools, applied thread settings and raw response completion. Treat completed Extension, ImageView and McpToolCall items as boundaries and ContextCompaction as a summary. Require matching thread and turn fields for those completed items. Never interpret nested data as inputs or tool returns. Recognize [Codex turn interruptions](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/protocol.rs#L4520-L4556) with known reasons and optional turn identity. An interruption neither withdraws inputs nor proves a completed turn. Clear rollback proof at this boundary. A conflicting active turn or rollback across the boundary still disqualifies the history. The synthetic highlights regression covers intact scenes, broken adjacency, malformed records and scope mismatches.
+
+
+### Detached Claude records
+
+Use the [community transcript field inventory](https://clawdipedia.cc/reference/transcript-format) as a source of synthetic test shapes. An API request blob can contain a message replica. Accept its detached envelope only, without using the body as a message or taking its identifier as a chain key. Check supplied session IDs even before the first dialogue row. Isolate defects in auxiliary values only after checking the envelope. Reject unexpected fields, including chain and fork keys. Unknown operations never establish a session. See the [synthetic coverage tests](../../tests/integration/style.test.ts).

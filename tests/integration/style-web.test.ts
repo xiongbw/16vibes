@@ -39,6 +39,7 @@ test('style consent is one-use, isolated and returns no message, path or individ
     result = await session.handle({action:'status'})
   }
   assert.deepEqual(result,{report:{status:'style',blocked:false,sessions:1,
+    impact:{claude:{},codex:{short:{files:1,inputs:1}}},
     diagnostics:{claude:counters(),codex:{...counters(),candidates:1,eligible:1,participating:1,used:1,short:1}},
     sources:{...sources(1),codex:{...sources(1).codex,single:1}},
     ...aggregateStyle([{source:'codex',code:'S???'}])}})
@@ -250,6 +251,7 @@ test('diagnostics are collapsed, localized and contain only fixed categories', a
     const html = renderToStaticMarkup(createElement(StyleView,{data,lang}))
     assert.ok(html.includes('<details><summary>Codex · '))
     assert.ok(html.includes(lang === 'en' ? 'Event payload issues · 1' : '事件载荷异常 · 1'))
+    assert.ok(html.includes(lang === 'en' ? 'Files · 1　Eligible inputs · 1' : '文件 · 1　合格输入 · 1'))
     assert.ok(!html.includes(marker))
   }
 })

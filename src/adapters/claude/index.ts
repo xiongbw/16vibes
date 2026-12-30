@@ -1,6 +1,19 @@
 import { fields, label, Token, type Fields } from '../../reader/json.js'
 import { add, exclude, invalid, unsupported, type Row } from '../row.js'
 
+// Only known, detached envelopes. Request blobs can contain an entire message
+// copy. Never descend into it, bind a parent or project a second input.
+const detached = new Map<string,string[]>([
+  ['api-request',['params','shapeHash','cacheControl','requestDigest','querySource','base','keep','tail','id']],
+  ['api-request-blob',['hash','message']],
+  ['api-request-shape',['shape','shapeHash']],
+  ['mode',['mode']], ['permission-mode',['permissionMode']], ['atis-latch',['atis']],
+  ['file-history-delta',['messageId','snapshotMessageId','backup','trackingPath']],
+  ['cost-state',['totalCostUSD','totalAPIDuration','totalAPIDurationWithoutRetries','totalToolDuration',
+    'totalDuration','totalLinesAdded','totalLinesRemoved','modelUsage','hasUnknownModelCost','startTime','modelCallCostUSD']],
+  ['file-history-snapshot',['messageId','snapshot','isSnapshotUpdate']], ['ai-title',['aiTitle']]
+])
+
 export class Claude {
   thread?: string
   private metadataThread?: string
@@ -11,27 +24,32 @@ export class Claude {
     const type = label(bytes, data.type)
     if (!type) return invalid(o)
     if (type === 'custom-title' || type === 'tag' || type === 'agent_metadata') return exclude(o, 'metadata')
-    if (type === 'file-history-snapshot' || type === 'ai-title') {
-      // Only detached metadata can be isolated. Never infer a session from it.
-      const keys = type === 'ai-title' ? ['type','sessionId','aiTitle','timestamp'] :
-        ['type','sessionId','messageId','snapshot','isSnapshotUpdate','timestamp']
-      if (Object.keys(data).some(k => !keys.includes(k))) return unsupported(o)
+    const keys = detached.get(type)
+    if (keys) {
+      if (Object.keys(data).some(k => !['type','sessionId','timestamp'].includes(k) && !keys.includes(k))) return unsupported(o)
+      if (!type.startsWith('api-request') && type !== 'file-history-snapshot' && type !== 'ai-title' &&
+          data.sessionId === undefined) return invalid(o)
       if (data.sessionId !== undefined) {
         const session = label(bytes,data.sessionId)
         if (!session || (this.thread && this.thread !== session) ||
             (this.metadataThread && this.metadataThread !== session)) return invalid(o)
         this.metadataThread = session
       }
-      if (type === 'ai-title' ? !(data.aiTitle instanceof Token) :
-        !fields(data.snapshot) || !label(bytes,data.messageId) || typeof data.isSnapshotUpdate !== 'boolean') {
-        add(o,'isolated_metadata')
-      }
+      const valid = type === 'api-request' ? fields(data.params) && (data.requestDigest || data.shapeHash) :
+        type === 'api-request-blob' ? data.hash instanceof Token && fields(data.message) :
+        type === 'api-request-shape' ? data.shapeHash instanceof Token && fields(data.shape) :
+        type === 'cost-state' ? typeof data.totalCostUSD === 'number' :
+        type === 'file-history-delta' ? label(bytes,data.messageId) && data.backup :
+        type === 'file-history-snapshot' ? fields(data.snapshot) && label(bytes,data.messageId) &&
+          typeof data.isSnapshotUpdate === 'boolean' : data[keys[0]!] instanceof Token
+      if (!valid) add(o,'isolated_metadata')
       return exclude(o,'metadata')
     }
     if (type === 'queue-operation' || type === 'last-prompt') {
       // These can repeat prompt text. Never decode it or establish a conversation from it.
       const session = label(bytes, data.sessionId)
-      if (!session || data.message !== undefined || data.uuid !== undefined || data.parentUuid !== undefined ||
+      if (!session || Object.keys(data).some(k => !['type','sessionId','timestamp','operation','content',
+          'commandUuid','deliveryId','reason','lastPrompt','leafUuid'].includes(k)) ||
           (this.thread && session !== this.thread) || (this.metadataThread && session !== this.metadataThread)) {
         return invalid(o)
       }
@@ -39,8 +57,9 @@ export class Claude {
         if (!(data.lastPrompt instanceof Token)) return invalid(o)
       } else {
         const operation = label(bytes, data.operation)
-        if (operation !== 'enqueue' && operation !== 'dequeue') return unsupported(o)
-        if (data.content !== undefined && !(data.content instanceof Token)) return invalid(o)
+        if (!operation || !['enqueue','dequeue','remove','popAll'].includes(operation)) return unsupported(o)
+        if (data.content !== undefined && !(data.content instanceof Token) &&
+            !(Array.isArray(data.content) && data.content.length && data.content.every(v => fields(v)))) return invalid(o)
       }
       this.metadataThread = session
       return exclude(o, 'metadata')
@@ -106,7 +125,7 @@ export class Claude {
       } else if (kind === 'image' || kind === 'document') r.block('boundary')
       else {
         // Tool-specific blocks outside the paired protocol cannot prove silence or a return.
-        if (kind && /(?:^|_)tool_(?:use|result)$/.test(kind)) r.opaqueTool = true
+        if (kind && /(?:^|_)tool_(?:use|result)$/.test(kind)) r.opaqueTool = 'externalBlock'
         r.block('unknown', undefined, 'unresolved')
       }
     }

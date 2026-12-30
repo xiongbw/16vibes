@@ -1,10 +1,20 @@
 import type { Observation } from '../contracts/index.js'
-import { fields, label, type Fields } from './json.js'
+import { fields, label, Token, type Fields } from './json.js'
 
 // Only fixed counters cross the reader boundary. Never key a report by a log value.
 export function counters() {
   return {
     candidates:0, eligible:0, participating:0, used:0,
+    requestCopy:0, requestShape:0, requestBlob:0, permission:0,
+    sessionMode:0, costState:0, flagState:0, historyDelta:0,
+    queueRemoval:0, queueBody:0, metadataLink:0, metadataShape:0,
+    promptIssue:0, queueAction:0, queueIssue:0, withMessage:0,
+    withChain:0, withSession:0, noSession:0, continuation:0,
+    bridge:0, aborted:0, abortIssue:0, rollbackIssue:0,
+    searchActivity:0, executionItem:0, fileItem:0, mcpItem:0,
+    unscopedItem:0, imageItem:0, externalBlock:0, outputMirror:0, badJson:0,
+    structureLimit:0, queueContent:0, queueScope:0, queueFields:0,
+    opaqueSearch:0, opaqueCompletion:0, opaqueBlock:0, opaqueUndated:0,
     snapshots:0, titles:0, reasoning:0, isolated:0, large:0, sizeLimit:0,
     unknownEvent:0, invalidShape:0, unknownBlock:0,
     snapshotIssue:0, attribution:0, summary:0, clientState:0, toolEvent:0, turnEvent:0,
@@ -12,10 +22,16 @@ export function counters() {
     queue:0, user:0, assistant:0, system:0, linked:0, unlinked:0,
     event:0, completed:0, response:0, header:0, other:0,
     toolBlock:0, inputBlock:0, otherBlock:0,
-    short:0, opaque:0, incomplete:0, sparse:0
+    pairs:0, short:0, opaque:0, incomplete:0, sparse:0
   }
 }
 export type Counters = ReturnType<typeof counters>
+
+const auxiliary = new Map<string,keyof Counters>([
+  ['api-request','requestCopy'], ['api-request-shape','requestShape'], ['api-request-blob','requestBlob'],
+  ['permission-mode','permission'], ['mode','sessionMode'], ['cost-state','costState'],
+  ['atis-latch','flagState'], ['file-history-delta','historyDelta']
+])
 
 export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buffer | null, opaqueTool?: boolean) {
   if (o.disposition === 'candidate') c.candidates++
@@ -25,6 +41,8 @@ export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buf
   const unknown = o.reasons.includes('unknown_event') || o.reasons.includes('unknown_record')
   if (invalid) c.invalidShape++
   if (unknown) c.unknownEvent++
+  if (o.reasons.some(r => r === 'invalid_json' || r === 'invalid_utf8' || r === 'unparsed_tail')) c.badJson++
+  if (o.reasons.includes('structure_limit')) c.structureLimit++
   if (!data || !bytes) {
     if (invalid) c.other++
     return
@@ -37,6 +55,36 @@ export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buf
     if (type === 'user' || label(bytes,fields(payload?.item)?.type) === 'UserMessage') c.inputBlock++
     else if (opaqueTool || o.fragments.some(f => f.kind === 'call' || f.kind === 'result')) c.toolBlock++
     else c.otherBlock++
+  }
+  if (o.source === 'claude') {
+    const category = auxiliary.get(type ?? '')
+    if (category) {
+      c[category]++
+      if (invalid || unknown) {
+        if ('uuid' in data || 'parentUuid' in data || ('message' in data && type !== 'api-request-blob')) c.metadataLink++
+        else c.metadataShape++
+      }
+    }
+    if (type === 'queue-operation') {
+      const op = label(bytes,data.operation)
+      if (op === 'remove' || op === 'popAll') c.queueRemoval++
+      if (Array.isArray(data.content)) c.queueBody++
+      if (invalid) {
+        c.queueIssue++
+        if (!label(bytes,data.sessionId)) c.queueScope++
+        else if (data.content !== undefined && !(data.content instanceof Token) &&
+            !(Array.isArray(data.content) && data.content.length && data.content.every(v => fields(v)))) c.queueContent++
+        else c.queueFields++
+      }
+      if (unknown) c.queueAction++
+    }
+    if ((invalid || unknown) && type === 'last-prompt') c.promptIssue++
+  } else if (type === 'event_msg') {
+    if (kind === 'turn_aborted') {
+      if (invalid || unknown) c.abortIssue++
+      else if (o.disposition === 'context') c.aborted++
+    }
+    if (kind === 'thread_rolled_back' && (invalid || unknown)) c.rollbackIssue++
   }
   if (invalid || unknown) {
     if (o.source === 'claude') {
@@ -53,8 +101,19 @@ export function diagnose(c: Counters, o: Observation, data?: Fields, bytes?: Buf
       else if (type === 'user') c.user++
       else if (type === 'assistant') c.assistant++
       else if (type === 'system' || type === 'progress' || type === 'attachment') c.system++
-      else if ('uuid' in data || 'parentUuid' in data || 'message' in data) c.linked++
-      else c.unlinked++
+      else if (type === 'bridge-session') c.bridge++
+      else if (type && ['continued-in','continued-from','content-replacement'].includes(type)) c.continuation++
+      else if (!auxiliary.has(type ?? '')) {
+        if ('uuid' in data || 'parentUuid' in data || 'message' in data) {
+          c.linked++
+          if ('message' in data) c.withMessage++
+          else c.withChain++
+        } else {
+          c.unlinked++
+          if ('sessionId' in data) c.withSession++
+          else c.noSession++
+        }
+      }
     } else if (kind && ['exec_command_begin','exec_command_end','mcp_tool_call_begin','mcp_tool_call_end',
       'image_generation_call','local_shell_call','tool_search_call','tool_search_output'].includes(kind)) c.toolEvent++
     else if (kind && ['turn_aborted','thread_rolled_back','turn_started','turn_complete','task_started','task_complete'].includes(kind)) c.turnEvent++

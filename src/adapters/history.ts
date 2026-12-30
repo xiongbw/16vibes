@@ -74,7 +74,13 @@ function turns(rows: Row[], asOf: number) {
       if (!anchors.has(r.turn)) anchors.set(r.turn, r)
       r.link('turn', anchors.get(r.turn))
     }
-    if (r.action === 'rollback') {
+    if (r.action === 'abort') {
+      // Interruption is neither a withdrawal nor proof of a completed turn.
+      if (active && r.turn && r.turn !== active[0]?.turn) add(o,'ambiguous_history')
+      stack.length = 0
+      active = undefined
+      lastEnd = -1
+    } else if (r.action === 'rollback') {
       if (o.clock.write !== undefined && o.clock.write > asOf) continue
       if (!r.rollback || active || r.rollback > stack.length || lastEnd !== i - 1 ||
           o.clock.write === undefined || o.reasons.includes('order_uncertain')) {

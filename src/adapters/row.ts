@@ -28,11 +28,11 @@ export class Row {
   readonly bodies = new Map<number, Token>()
   readonly calls = new Map<number, string>()
   readonly ranges = new Map<number, [number, number][]>()
-  opaqueTool?: true
+  opaqueTool?: 'searchActivity' | 'executionItem' | 'fileItem' | 'mcpItem' | 'imageItem' | 'externalBlock' | 'outputMirror' | 'unscopedItem'
   key?: string
   parent?: string
   turn?: string
-  action?: 'start' | 'end' | 'input' | 'rollback'
+  action?: 'start' | 'end' | 'input' | 'abort' | 'rollback'
   rollback?: number
   base?: { id: string; end: number; offset: number } | null
   forked = false
