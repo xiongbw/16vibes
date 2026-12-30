@@ -10,7 +10,8 @@ import { calendar, instant } from './calendar.js'
 import { Budget, digest, Extent, Stop } from './extent.js'
 import type { Review } from './review.js'
 import { identity } from './identity.js'
-import { fields, Gap, label, parse } from './json.js'
+import { diagnose, type Counters } from './diagnostics.js'
+import { fields, Gap, label, parse, type Fields } from './json.js'
 
 export type ScanProgress =
   | { stage: 'checking' | 'verifying'; file: number; total: number }
@@ -95,7 +96,7 @@ function inventory(p: Pending, input: Input, budget: Budget, probe: Budget) {
   probe.releaseGroup()
 }
 
-function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: number, dispute?: (thread: string) => void) {
+function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: number, dispute?: (thread: string) => void, diagnostics?: Counters) {
   const { result, rows } = p
   const adapter = input.source === 'claude' ? new Claude() : new Codex()
   result.profile = adapter.profile
@@ -106,9 +107,10 @@ function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: num
     p.extent ??= new Extent(input.path, budget, input.reviewed)
     let appended = p.extent.scan((bytes, offset, tail) => {
       const r = new Row(result.file, rows.length + 1, input.source, adapter.profile, offset, bytes?.length ?? 0, budget)
+      let data: Fields | undefined
       try {
         if (!bytes) throw new Gap('size_limit')
-        const data = fields(parse(bytes, budget.limits, offset === 0))
+        data = fields(parse(bytes, budget.limits, offset === 0))
         if (!data) throw new Gap('invalid_shape')
         r.signature = digest(bytes)
         r.identity = identity(input.source, data, bytes)
@@ -129,6 +131,7 @@ function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: num
         if (!(e instanceof Gap)) throw e
         invalid(r.o, tail && ['invalid_json','invalid_utf8'].includes(e.reason) ? 'unparsed_tail' : e.reason)
       }
+      if (diagnostics) diagnose(diagnostics,r.o,data,bytes,r.opaqueTool)
       if (tail) p.unterminated = true
       rows.push(r)
     })
@@ -151,6 +154,7 @@ function read(p: Pending, input: Input, budget: Budget, hooks: Hooks, total: num
 }
 
 interface Metrics {
+  diagnostics?: (file: number) => Counters
   style?: true
   disputed?: Set<number>
   record: (o: Observation, length: number | undefined, opaqueTool?: boolean) => void
@@ -314,7 +318,7 @@ function batch(selection: readonly Input[], run: Run, hooks: Hooks, grouped: boo
             const related = groups.get(input.source + ':' + thread)
             if (related) metrics?.disputed?.add(related[0]!.result.file)
           }
-          read(p, input, budget, hooks, total, metrics ? dispute : undefined)
+          read(p, input, budget, hooks, total, metrics ? dispute : undefined, metrics?.diagnostics?.(p.result.file))
           if (metrics && p.rollout && p.rollout.thread !== p.thread) {
             dispute(p.rollout.thread)
             if (p.thread) dispute(p.thread)

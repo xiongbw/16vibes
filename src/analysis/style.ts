@@ -1,4 +1,5 @@
 import type { Observation, Run } from '../contracts/index.js'
+import { counters } from '../reader/diagnostics.js'
 import { role } from '../reader/dialogue.js'
 import { scanStyle, type Input, type ScanProgress } from '../reader/index.js'
 import { noDialogue, verifiedGroups } from '../reader/verified.js'
@@ -7,10 +8,10 @@ import { aggregateStyle, sessionStyle } from '../scoring/style.js'
 function history() {
   const lengths: (number | undefined)[] = []
   const calls = new Set<number>()
-  let pairs = 0, uncertain = false
+  let pairs = 0, uncertain = false, opaque = false
   function record(o: Observation, length?: number, opaqueTool?: boolean) {
     if (o.disposition !== 'candidate' && o.disposition !== 'context') return
-    if (opaqueTool) uncertain = true
+    if (opaqueTool || o.reasons.includes('unknown_block')) opaque = true
     const k = role(o)
     if (k === 'U') lengths.push(length)
     if (k === 'C') calls.add(o.row)
@@ -20,21 +21,35 @@ function history() {
       else pairs++
     } else if (o.fragments.some(f => f.kind === 'call' || f.kind === 'result')) uncertain = true
   }
-  return { record, count: () => lengths.length, finish: () => lengths.length ?
-    sessionStyle(lengths, uncertain || calls.size ? undefined : pairs) : undefined }
+  return { record, finish() {
+    const count = lengths.length
+    const incomplete = uncertain || calls.size > 0
+    const code = sessionStyle(lengths, opaque || incomplete ? undefined : pairs)
+    const abstention = count < 4 ? 'short' : opaque ? 'opaque' : incomplete ? 'incomplete' :
+      code[3] === '?' ? 'sparse' : undefined
+    return { count, code, abstention } as const
+  } }
 }
 
 export function styleReport(selection: readonly Input[], run: Run, progress?: (p: ScanProgress) => void) {
   const disputed = new Set<number>()
   const members = new Map<number,number | undefined>()
   const repeated = new Set<number>(), groups = new Set<number>()
-  const codes = new Map<number,string>()
-  const outside = new Set<number>(), single = new Set<number>()
+  const results = new Map<number,ReturnType<ReturnType<typeof history>['finish']>>()
+  const outside = new Set<number>()
+  const diagnostics = { claude:counters(), codex:counters() }
 
+  const parsed = new Map<number,ReturnType<typeof counters>>()
   let current = history()
   const batch = scanStyle(selection,run,{
     disputed,
+    diagnostics(file) {
+      const d = counters()
+      parsed.set(file,d)
+      return d
+    },
     record(o,length,opaqueTool) {
+      if (o.disposition === 'candidate' && role(o) === 'U') diagnostics[o.source].eligible++
       if (o.reasons.includes('outside_window') && o.reasons.includes('unknown_origin') &&
           o.fragments.some(f => f.kind === 'text' && f.origin === 'native')) outside.add(o.file)
       current.record(o,length,opaqueTool)
@@ -43,9 +58,7 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
       members.set(file,group)
       if (group && groups.has(group)) repeated.add(group)
       if (group) groups.add(group)
-      const code = current.finish()
-      if (code) codes.set(file,code)
-      if (current.count() === 1) single.add(file)
+      results.set(file,current.finish())
       current = history()
     }
   },progress)
@@ -59,6 +72,9 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
     const tally = sources[file.source]
     tally.selected++
     if (file.reasons.includes('repeated_selection')) { tally.duplicate++; continue }
+    const d = diagnostics[file.source]
+    const fileCounts = parsed.get(file.file)!
+    for (const key of Object.keys(fileCounts) as (keyof typeof fileCounts)[]) d[key] += fileCounts[key]
     const group = verified.eligible(file)
     const member = members.get(file.file)
     const { rows, reasons } = file.coverage
@@ -74,20 +90,24 @@ export function styleReport(selection: readonly Input[], run: Run, progress?: (p
       tally.withheld++
       continue
     }
-    const code = codes.get(file.file)
-    if (!code) {
+    const { count, code, abstention } = results.get(file.file)!
+    if (!count) {
       tally.empty++
-      if (rows.excluded && reasons.subagent === rows.excluded && !rows.context &&
+      if (reasons.subagent && reasons.subagent + (reasons.metadata ?? 0) === rows.excluded && !rows.context &&
           !rows.candidate && !rows.duplicate) tally.subagent++
       else if (outside.has(file.file)) tally.outside++
       continue
     }
-    if (single.has(file.file)) tally.single++
+    d.participating += fileCounts.candidates
+    d.used += count
+    if (abstention) d[abstention]++
+    if (count === 1) tally.single++
     tally.contributing++
     votes.push({ source:file.source, code })
   }
   const changedFiles = batch.files.filter(f => f.reasons.includes('file_changed')).map(f => f.file)
   return { status, blocked: !verified, sources, sessions:votes.length, ...aggregateStyle(votes),
+    ...(verified && { diagnostics }),
     ...(changedFiles.length && { changed:true, changedFiles }) }
 }
 export type StyleReport = ReturnType<typeof styleReport>

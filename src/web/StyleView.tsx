@@ -2,9 +2,11 @@ import type { StyleReport } from '../analysis/style.js'
 import type { Language } from '../report/copy.js'
 import { dimensions } from '../scoring/style.js'
 import { Character, stylePortrait } from './Character.js'
-import { observations, prompts, reading, styleAxes, styleLines, styleNames, styleText } from './styleCopy.js'
+import { diagnosticLabels, observations, prompts, reading, styleAxes, styleLines, styleNames, styleText } from './styleCopy.js'
 import { ShareCard } from './ShareCard.js'
 import { words } from './words.js'
+
+const coverageKeys = ['candidates','participating','eligible','used','short','opaque','incomplete','sparse'] as const
 
 type StyleProps = {
   data: StyleReport
@@ -116,7 +118,8 @@ export function StyleView({ data, lang, edit, live = false, portraits }: StylePr
         </small>
         {clients.map(k => {
           const c = sources[k]
-          return <p key={k}><strong>{labels[k]}</strong> · {t.selected} {c.selected}<br/>
+          const d = data.diagnostics?.[k]
+          return <div key={k}><p><strong>{labels[k]}</strong> · {t.selected} {c.selected}<br/>
             {t.sessions} {c.contributing}
             {!!c.single && <> · {t.single} {c.single}</>}
             {!!c.withheld && <><br/>{t.withheld} {c.withheld}</>}
@@ -125,8 +128,19 @@ export function StyleView({ data, lang, edit, live = false, portraits }: StylePr
             {!!c.duplicate && <><br/>{t.duplicate} {c.duplicate}</>}
             {!!c.empty && <><br/>{t.emptyFile} {c.empty}</>}
             {!!c.outside && <small>{t.outside} · {c.outside}</small>}
-            {!!c.subagent && <small>{t.subagent} · {c.subagent}</small>}
+            {!!c.subagent && <small>{t.subagent} · {c.subagent}　{diagnosticLabels.subagent[language]}</small>}
           </p>
+          {d && <details>
+            <summary>{labels[k]} · {diagnosticLabels.details[language]}</summary>
+            {coverageKeys
+              .map(key => <small key={key}>{diagnosticLabels[key][language]} · {d[key]}</small>)}
+            <small>{diagnosticLabels.rows[language]}</small>
+            {(Object.keys(d) as (keyof typeof d)[])
+              .filter(key => !coverageKeys.some(k => k === key) && d[key])
+              .sort((a,b) => d[b]-d[a])
+              .map(key => <small key={key}>{diagnosticLabels[key][language]} · {d[key]}</small>)}
+          </details>}
+          </div>
         })}
         {!!withheld && <small>{t.note}</small>}
         <small>{t.caveat}</small>

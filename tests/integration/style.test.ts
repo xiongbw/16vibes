@@ -224,3 +224,71 @@ test('Windows CRLF and a single initial UTF-8 BOM preserve votes and verified of
     assert.equal(styleReport([broken],run).sources[broken.source].damaged,1)
   }
 })
+
+test('style retains verified inputs around auxiliary envelopes and large tool results', t => {
+  const samples = [
+    fixture(t,'claude-project',lines([project(1,marker),{type:'file-history-snapshot',messageId:id(1),snapshot:{},isSnapshotUpdate:false}])),
+    fixture(t,'legacy',lines([header('legacy'),legacy(marker),{type:'event_msg',timestamp:at,ordinal:2,payload:{type:'agent_reasoning',text:marker}}])),
+    fixture(t,'legacy',lines([header('legacy'),legacy(marker),{type:'response_item',timestamp:at,ordinal:2,payload:{type:'function_call_output',call_id:id(9),output:'x'.repeat(5*1024**2)}}]))
+  ]
+  assert.deepEqual(samples.map(file => styleReport([file],run).sessions),[1,1,1])
+})
+
+test('structural diagnostics never echo unknown labels and distinguish blocked inputs from unknown blocks', t => {
+  const a = fixture(t,'claude-project',lines([project(1,marker),{type:marker}, {type:'user',message:marker}]))
+  const b = fixture(t,'claude-project',lines([project(1,marker),project(2,[{type:marker}],'assistant')])
+    .replaceAll(thread,id(55)),id(55)+'.jsonl')
+  const report = styleReport([a,b],run)
+  const d = report.diagnostics!.claude
+  assert.deepEqual([d.unknownEvent,d.unlinked,d.invalidShape,d.user,d.unknownBlock,d.otherBlock],[1,1,1,1,1,1])
+  assert.deepEqual([d.candidates,d.eligible,d.used,report.sessions],[2,2,1,1])
+  assert.ok(!JSON.stringify(report).includes(marker))
+  assert.equal(styleReport([a,b],{...run,limits:{readBytes:1}}).diagnostics,undefined)
+})
+
+test('only detached auxiliary defects are isolated and thread conflicts still veto', t => {
+  const snapshot = {type:'file-history-snapshot',snapshot:null,sessionId:thread}
+  const cc = (extra:object) => fixture(t,'claude-project',lines([extra,project(1,marker)]))
+  const clean = styleReport([cc(snapshot)],run)
+  assert.equal(clean.diagnostics!.claude.isolated,1)
+  assert.equal(clean.sessions,1)
+  for (const change of [{uuid:id(2)},{sessionId:id(3)},{message:{}},{parentUuid:null}])
+    assert.equal(styleReport([cc({...snapshot,...change})],run).sessions,0)
+  const sub = fixture(t,'claude-project',lines([snapshot,{...project(1,marker),isSidechain:true}]))
+  assert.equal(styleReport([sub],run).sources.claude.subagent,1)
+  const codex = (change:object) => fixture(t,'legacy',lines([header('legacy'),legacy(marker),
+    {type:'event_msg',timestamp:at,ordinal:2,payload:{type:'agent_reasoning',...change}}]))
+  assert.equal(styleReport([codex({text:1})],run).diagnostics!.codex.isolated,1)
+  for (const change of [{thread_id:id(8)},{turn_id:1},{type:marker},{type:'thread_rolled_back',num_turns:1}])
+    assert.equal(styleReport([codex(change)],run).sessions,0)
+})
+
+test('tool abstentions partition open votes and only count contributing histories', t => {
+  const inputs = [1,2,3,4].map(i => legacy(marker,i))
+  const call = (type:string,ordinal=5) => ({type:'response_item',timestamp:at,ordinal,payload:{type,call_id:id(3)}})
+  const files = [[inputs[0]], [...inputs,call('web_search_call')], [...inputs,call('function_call')],
+    [...inputs,call('function_call'),call('function_call_output',6)],inputs,[...inputs,call(marker)]]
+    .map((rows,i) => fixture(t,'legacy',lines([header('legacy'),...rows]).replaceAll(thread,id(20+i)),id(20+i)+'.jsonl'))
+  const report = styleReport(files,run)
+  const d = report.diagnostics!.codex
+  assert.deepEqual([d.short,d.opaque,d.incomplete,d.sparse],[1,1,1,1])
+  assert.deepEqual([d.candidates,d.participating,d.eligible,d.used],[21,17,21,17])
+  assert.equal(report.axes[3]!.left,1)
+  assert.equal(report.sessions,5)
+  assert.equal(report.sources.codex.withheld,1)
+  assert.equal(d.response,1)
+  assert.deepEqual(styleReport(files.reverse(),run),report)
+})
+
+test('large rows preserve complete validation and never skip an oversized rollback', t => {
+  const padding = 'x'.repeat(5*1024**2)
+  const row = {type:'event_msg',timestamp:at,ordinal:2,payload:{type:'thread_rolled_back',num_turns:1,padding}}
+  const file = fixture(t,'legacy',lines([header('legacy'),legacy(marker),row]))
+  const report = styleReport([file],run)
+  assert.equal(report.diagnostics!.codex.large,1)
+  assert.equal(report.sources.codex.uncertain,1)
+  const capped = styleReport([file],{...run,limits:{lineBytes:4096}})
+  assert.equal(capped.diagnostics!.codex.sizeLimit,1)
+  assert.equal(capped.sources.codex.damaged,1)
+  assert.equal(capped.sessions,0)
+})

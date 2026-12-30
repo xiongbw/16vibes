@@ -1,3 +1,4 @@
+import { counters } from '../../src/reader/diagnostics.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { realpathSync } from 'node:fs'
@@ -37,7 +38,9 @@ test('style consent is one-use, isolated and returns no message, path or individ
     await new Promise(resolve => setTimeout(resolve,10))
     result = await session.handle({action:'status'})
   }
-  assert.deepEqual(result,{report:{status:'style',blocked:false,sessions:1,sources:{...sources(1),codex:{...sources(1).codex,single:1}},
+  assert.deepEqual(result,{report:{status:'style',blocked:false,sessions:1,
+    diagnostics:{claude:counters(),codex:{...counters(),candidates:1,eligible:1,participating:1,used:1,short:1}},
+    sources:{...sources(1),codex:{...sources(1).codex,single:1}},
     ...aggregateStyle([{source:'codex',code:'S???'}])}})
   await session.handle({action:'edit'})
   await assert.rejects(session.handle(start))
@@ -236,4 +239,17 @@ test('review, edit and reconnect preserve client selection without replaying a g
   await assert.rejects(session.handle({action:'startStyle',grant:review.grant!}))
   await session.handle({action:'home'})
   assert.deepEqual(await session.handle({action:'status'}),{files:[]})
+})
+
+test('diagnostics are collapsed, localized and contain only fixed categories', async t => {
+  const { styleReport } = await import('../../src/analysis/style.js')
+  const file = fixture(t,'legacy',lines([header('legacy'),legacy(marker),
+    {type:'event_msg',timestamp:'2026-01-10T11:00:00Z',payload:{type:marker}}]))
+  const data = styleReport([file],run)
+  for (const lang of ['en','zh-CN'] as const) {
+    const html = renderToStaticMarkup(createElement(StyleView,{data,lang}))
+    assert.ok(html.includes('<details><summary>Codex · '))
+    assert.ok(html.includes(lang === 'en' ? 'Event payload issues · 1' : '事件载荷异常 · 1'))
+    assert.ok(!html.includes(marker))
+  }
 })
