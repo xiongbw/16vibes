@@ -21,7 +21,8 @@ const samples = __STYLE_SAMPLES__
 const style = document.createElement('style')
 style.textContent = css
 document.head.append(style)
-let key = location.hash.slice(1)
+let key = /^#[a-f0-9]{64}$/.test(location.hash) ? location.hash.slice(1) : ''
+const missingKey = !key
 history.replaceState(null, '', '/')
 // Reopening the launch link in the same tab can be a fragment-only navigation.
 window.addEventListener('hashchange', () => {
@@ -35,7 +36,7 @@ type View = 'home' | 'demo' | 'scope' | 'job' | 'result' | 'lost' | 'done'
 
 function App() {
   const [lang, language] = useState<Language>(initialLang)
-  const [view, show] = useState<View>('home')
+  const [view, show] = useState<View>(missingKey ? 'lost' : 'home')
   const [mode, setMode] = useState<'style'|'highlights'|'coverage'>('coverage')
   const highlights = mode === 'highlights'
   const [reply, set] = useState<Reply>({})
@@ -65,6 +66,7 @@ function App() {
   function move(next: View, result: Reply = {}) {
     if (!key && next !== 'lost' && next !== 'done') return
     if (next === 'home') setMode('coverage')
+    if (result.mode) setMode(result.mode)
     if (result.report) setMode(result.report.status === 'style' || result.report.status === 'highlights' ? result.report.status : 'coverage')
     set(result); show(next); window.scrollTo(0,0)
   }
@@ -154,7 +156,14 @@ function App() {
       setTimeout(() => URL.revokeObjectURL(link.href),30000)
     } catch { window.alert(t.failed) } finally { root.unmount() }
   }
-  if (view === 'done' || view === 'lost') return <main><section><h2>16Vibes</h2><p>{t[view]}</p></section></main>
+  if (view === 'done') return <main><section><h2>16Vibes</h2><p>{t.done}</p></section></main>
+  if (view === 'lost') return <main className="scope"><section>
+    <div className="eyebrow">16Vibes</div>
+    <h2>{missingKey ? t.missingKey : t.lost}</h2>
+    {missingKey && <p>{t.volatile}</p>}
+    <p>{t.reconnect}</p><p>{t.restart}</p>
+    <button onClick={changeLanguage}>{lang === 'en' ? '简体中文' : 'English'}</button>
+  </section></main>
   const p = reply.progress
   return <>
     <header><button className="brand" onClick={() => reset('home')}><i className="brand-mark" aria-hidden="true"/>16Vibes</button>

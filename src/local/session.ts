@@ -11,11 +11,12 @@ import { resolveDates, type Dates } from './scope.js'
 
 export type Action =
   | { action: 'remove'; source: Source }
-  | { action: 'find'; source: Source; kind: Location; recursive: boolean; terminal: boolean }
+  | { action: 'find'; mode?: Scope['purpose']; source: Source; kind: Location; recursive: boolean; terminal: boolean }
   | { action: 'review' | 'reviewHighlights' | 'reviewStyle'; ids: string[]; dates: Dates }
   | { action: 'start' | 'startHighlights' | 'startStyle'; grant: string }
   | { action: 'status' | 'cancel' | 'home' | 'exit' | 'edit' | 'touch' | 'ping' }
 export type Reply = {
+  mode?: Scope['purpose']
   files?: Candidate[]
   dates?: Dates
   repeated?: number
@@ -36,12 +37,14 @@ export class Session {
   private result: Reply | undefined
   private runner = new AnalysisRunner()
   private fallback = ''
+  private mode: Scope['purpose'] | undefined
   private dates: Dates | undefined
   constructor(private locations = roots(), private pick: Picker = picker, private now = Date.now) {}
 
   clear() {
     this.current?.abort()
     this.scope = this.result = this.progress = this.dates = undefined
+    this.mode = undefined
     this.entries = []
     this.fallback = ''
   }
@@ -52,6 +55,7 @@ export class Session {
     const { kind, source, recursive, terminal } = a
     if ((source !== 'claude' && source !== 'codex') || !['standard','files','folder'].includes(kind) ||
         typeof recursive !== 'boolean' || typeof terminal !== 'boolean' || (recursive && kind !== 'folder')) throw Error()
+    if (a.mode !== undefined && a.mode !== 'style' && a.mode !== 'highlights' && a.mode !== 'coverage') throw Error()
     const route = source + kind + recursive
     if (terminal && this.fallback !== route) throw Error()
     this.fallback = ''
@@ -85,6 +89,7 @@ export class Session {
         }
       }
       if (this.entries.length + additions.length > 4096) return { error: 'limit' }
+      this.mode = a.mode
       this.entries = this.entries.map(e => replacements.get(e) ?? e).concat(additions)
       return { ...this.list(), selected,
         repeated: found.entries.length - additions.length - selected.length,
@@ -100,7 +105,7 @@ export class Session {
     if (a.action === 'touch' || a.action === 'ping') return {}
     if (a.action === 'status') {
       if (this.progress) return { progress: this.progress }
-      return this.result ?? (this.current ? { error: 'busy' } : this.list())
+      return this.result ?? (this.current ? { error: 'busy' } : { ...this.list(), ...(this.mode && { mode:this.mode }) })
     }
     if (this.current) return { error: 'busy' }
     const scope = this.scope

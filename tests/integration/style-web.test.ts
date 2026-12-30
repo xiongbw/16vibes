@@ -213,3 +213,27 @@ test('file checks, dates and insufficient votes give distinct bilingual recovery
     assert.ok(low.includes(en ? 'Minimum votes excluding open sessions on this dimension · 3' : '该维度所需明确票数 · 3'))
   }
 })
+
+test('review, edit and reconnect preserve client selection without replaying a grant', async t => {
+  const claude = [1,2,3,4,5].map(n=>fixture(t,'claude-project','{',n+'.jsonl'))
+  const codex = fixture(t,'legacy',lines([header('legacy'),legacy(marker)]))
+  let files = claude
+  const session = new Session({claude:'',codex:''},async()=>files.map(f=>realpathSync(f.path)),()=>run.asOf)
+  t.after(()=>session.clear())
+  const find = {action:'find',mode:'style',kind:'files',recursive:false,terminal:false} as const
+  const first = await session.handle({...find,source:'claude'})
+  const ids = first.files!.slice(1).map(f=>f.id)
+  const review = await session.handle({action:'reviewStyle',ids,dates:{period:'all',zone:'UTC',from:'all',through:'2026-02-28'}})
+  await session.handle({action:'edit'})
+  files = [codex]
+  await session.handle({...find,source:'codex'})
+  const status = await session.handle({action:'status'})
+  assert.equal(status.mode,'style')
+  assert.equal(status.grant,undefined)
+  assert.equal(status.report,undefined)
+  assert.deepEqual(status.files!.filter(f=>f.source==='claude' && f.checked).map(f=>f.id),ids)
+  assert.equal(status.files!.filter(f=>f.source==='codex' && f.checked).length,1)
+  await assert.rejects(session.handle({action:'startStyle',grant:review.grant!}))
+  await session.handle({action:'home'})
+  assert.deepEqual(await session.handle({action:'status'}),{files:[]})
+})

@@ -40,7 +40,7 @@ export async function serve(session = new Session(), lifetime = { disconnect: 90
       if (ended) return reject()
       const a = JSON.parse(Buffer.concat(chunks).toString()) as Action
       if (!a || typeof a.action !== 'string' || Object.keys(a).some(k =>
-        !['action','source','kind','recursive','replace','terminal','ids','dates','grant'].includes(k))) return reject()
+        !['action','mode','source','kind','recursive','replace','terminal','ids','dates','grant'].includes(k))) return reject()
       lastSeen = Date.now()
       if (a.action !== 'status' && a.action !== 'ping') activity = lastSeen
       const reply: Reply = await session.handle(a)

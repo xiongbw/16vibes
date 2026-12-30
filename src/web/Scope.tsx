@@ -127,7 +127,7 @@ export function Scope({ styleMode, highlights, lang, initial, request, advance }
     resetPicker()
   }
   async function find(source: Source, kind: Find['kind'], terminal = false) {
-    const a: Find = { action: 'find', source, kind, recursive: kind === 'folder' && recursive, terminal }
+    const a: Find = { action: 'find', mode:styleMode ? 'style' : highlights ? 'highlights' : 'coverage', source, kind, recursive: kind === 'folder' && recursive, terminal }
     wait(source); notify(undefined); offer(undefined)
     const reply = await request(a)
     wait(undefined)
