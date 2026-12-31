@@ -1,9 +1,10 @@
+import { windowsFolder } from './windowsFolder.js'
 import { execFile } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { join } from 'node:path'
 
 export type Pick = { kind: 'files' | 'folder'; terminal: boolean }
-export type Picker = (options: Pick, signal: AbortSignal) => Promise<string[] | null>
+export type Picker = (options: Pick, signal: AbortSignal) => Promise<string[] | null | 'pickerTimeout'>
 
 // Fixed programs only. No transcript name or browser string goes into a script.
 export function dialog(platform: string, folder: boolean) {
@@ -16,6 +17,8 @@ export function dialog(platform: string, folder: boolean) {
       'panel.canChooseFiles = ' + !folder, 'panel.canChooseDirectories = ' + folder,
       'panel.allowsMultipleSelection = ' + !folder,
       'panel.collectionBehavior = $.NSWindowCollectionBehaviorMoveToActiveSpace | $.NSWindowCollectionBehaviorFullScreenAuxiliary',
+      'panel.message = /^(zh)/i.test(ObjC.unwrap($.NSLocale.preferredLanguages.firstObject))',
+      '  ? "按 Command + Shift + G 粘贴路径" : "Press Command + Shift + G to paste a path"',
       'app.activateIgnoringOtherApps(true)',
       'const response = Number(panel.runModal)', 'const paths = []',
       'if (response !== 0) {',
@@ -30,11 +33,11 @@ export function dialog(platform: string, folder: boolean) {
   if (platform === 'win32') {
     const script = [
       "$ErrorActionPreference='Stop'", '[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)',
-      'Add-Type -AssemblyName System.Windows.Forms',
-      folder ? '$d=New-Object Windows.Forms.FolderBrowserDialog; $d.ShowNewFolderButton=$false'
-        : '$d=New-Object Windows.Forms.OpenFileDialog; $d.Multiselect=$true; $d.DereferenceLinks=$false',
-      'if ($d.ShowDialog() -eq "OK") { ConvertTo-Json -Compress -InputObject @(' +
-        (folder ? '$d.SelectedPath' : '$d.FileNames') + ') } else { "[]" }'
+      folder ? windowsFolder : [
+        'Add-Type -AssemblyName System.Windows.Forms',
+        '$d=New-Object Windows.Forms.OpenFileDialog; $d.Multiselect=$true; $d.DereferenceLinks=$false',
+        'if ($d.ShowDialog() -eq "OK") { ConvertTo-Json -Compress -InputObject @($d.FileNames) } else { "[]" }'
+      ].join('; ')
     ].join('; ')
     return { file: join(process.env.SystemRoot || 'C:\\Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe'),
       args: ['-NoProfile', '-NonInteractive', '-STA', '-Command', script] }
@@ -61,7 +64,11 @@ export async function terminalPaths(stdin: NodeJS.ReadableStream, stdout: NodeJS
       // Ctrl+D closes readline without answering its pending question.
       input.once('close', () => resolve([]))
       input.once('SIGINT', () => { input.close(); process.emit('SIGINT', 'SIGINT') })
-      input.question('Absolute path · 绝对路径 (Enter to cancel / 回车取消) > ', path => resolve(path ? [path] : []))
+      input.question('Absolute path · 绝对路径 (Enter to cancel / 回车取消) > ', line => {
+        // Explorer's Copy as path wraps the path in quotes. Never evaluate shell syntax.
+        const path = line.replace(/^"(.+)"$/, '$1').replace(/^'(.+)'$/, '$1')
+        resolve(path ? [path] : [])
+      })
     })
   } finally { input.close(); stdin.pause() }
 }
@@ -73,13 +80,15 @@ export const picker: Picker = async ({ kind, terminal }, signal) => {
   }
   const command = dialog(process.platform, kind === 'folder')
   if (!command) return null
+  const deadline = AbortSignal.timeout(5 * 60_000)
+  const stop = AbortSignal.any([signal, deadline])
   return new Promise(resolve => {
-    execFile(command.file, command.args, { signal, timeout: 120000, windowsHide: true, maxBuffer: 256 * 1024 },
+    execFile(command.file, command.args, { signal: stop, windowsHide: true, maxBuffer: 256 * 1024 },
       (err, stdout) => {
-        if (err) return resolve(null)
+        if (err) return resolve(deadline.aborted && !signal.aborted ? 'pickerTimeout' : null)
         try {
           const paths: unknown = JSON.parse(stdout)
-          resolve(Array.isArray(paths) && paths.every(p => typeof p === 'string') ? paths : null)
+          resolve(Array.isArray(paths) && paths.every(p => typeof p === 'string' && p.length > 0) ? paths : null)
         } catch { resolve(null) }
       })
   })

@@ -479,3 +479,9 @@ Amend 0115 and 0116 for browsers that ignore the extended lifetime option. Use a
 The [browser](../algorithm/report-validation.md#browser-workflow) opens only record selection and style analysis. Keep synthetic galleries, HTML snapshots, developer checks and highlights for tests. Keep the four-direction requirement for sharing and all verification rules. Preserve the character layout and label cards with the scope of the result. Collapse secondary details while keeping consent, failures and recovery visible.
 
 Home clears the current analysis. Remove the exit screen and browser shutdown control. Keep terminal interruption, authenticated service shutdown, disconnect and idle expiry. The message-only relay may leave a static registration after tab closure. Never store session state there.
+
+## 0119 · Accepted · Simplify manual path selection and share cards
+
+Amend 0080 to offer interactive terminal input alongside the [system picker](../architecture/overview.md#manual-selection) for deep locations. Accept one absolute path per prompt outside the browser. Distinguish a five-minute native timeout from cancellation and failure, preserving prior selections.
+
+Amend 0118 to keep selection context in the report and remove the scope caption and flanking rules from the [character card](../algorithm/record-style.md#character-card) in both languages. Retain the character, brand, domain and sample marking.

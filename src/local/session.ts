@@ -28,7 +28,7 @@ export type Reply = {
   progress?: Progress
   report?: Report
   warn?: boolean
-  error?: 'busy' | 'invalid' | 'limit' | 'oversize' | 'unavailable' | 'terminal' | 'failed' | 'cancelled' | 'changed'
+  error?: 'busy' | 'invalid' | 'limit' | 'oversize' | 'unavailable' | 'pickerTimeout' | 'terminal' | 'failed' | 'cancelled' | 'changed'
 }
 type Scope = { purpose: 'coverage' | 'highlights' | 'style'; grant: string; ids: string[]; dates: Dates; run: ReturnType<typeof resolveDates> }
 export class Session {
@@ -39,7 +39,6 @@ export class Session {
   private progress: Progress | undefined
   private result: Reply | undefined
   private runner = new AnalysisRunner()
-  private fallback = ''
   private mode: Scope['purpose'] | undefined
   private dates: Dates | undefined
   constructor(private locations = roots(), private pick: Picker = picker, private now = Date.now) {}
@@ -50,7 +49,6 @@ export class Session {
     this.mode = undefined
     this.retry.clear()
     this.entries = []
-    this.fallback = ''
   }
   private list() {
     return { files: this.entries.map(e => e.meta), ...(this.dates ? { dates: this.dates } : {}) }
@@ -59,18 +57,14 @@ export class Session {
     const { kind, source, recursive, terminal } = a
     if ((source !== 'claude' && source !== 'codex') || !['standard','files','folder'].includes(kind) ||
         typeof recursive !== 'boolean' || typeof terminal !== 'boolean' || (recursive && kind !== 'folder')) throw Error()
+    if (terminal && kind === 'standard') throw Error()
     if (a.mode !== undefined && a.mode !== 'style' && a.mode !== 'highlights' && a.mode !== 'coverage') throw Error()
-    const route = source + kind + recursive
-    if (terminal && this.fallback !== route) throw Error()
-    this.fallback = ''
     const task = this.current = new AbortController()
     try {
       const paths = kind === 'standard' ? [this.locations[source]] : await this.pick({ kind, terminal }, task.signal)
       task.signal.throwIfAborted()
-      if (!paths) {
-        if (!terminal) this.fallback = route
-        return { error: terminal ? 'terminal' : 'unavailable' }
-      }
+      if (paths === 'pickerTimeout') return { error: 'pickerTimeout' }
+      if (!paths) return { error: terminal ? 'terminal' : 'unavailable' }
       if (!paths.length) return { error: 'cancelled' }
       const found = await discover(source, kind, paths, recursive, task.signal)
       task.signal.throwIfAborted()
@@ -143,7 +137,6 @@ export class Session {
     if (this.result) throw Error()
     if (a.action === 'remove') {
       if (a.source !== 'claude' && a.source !== 'codex') throw Error()
-      this.fallback = ''
       this.entries = this.entries.filter(e => e.meta.source !== a.source)
       return this.list()
     }

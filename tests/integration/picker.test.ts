@@ -11,10 +11,10 @@ test('terminal EOF, cancellation and retry settle without retaining input listen
   controller.abort()
   assert.deepEqual(await pending, [])
   const path = 'C:\\示例 文件\\demo.jsonl'
-  for (const line of ['', path]) {
+  for (const line of ['', path, '"'+path+'"', "'"+path+"'"]) {
     const retry = terminalPaths(input, prompt, new AbortController().signal)
     input.write(line + '\r\n')
-    assert.deepEqual(await retry, line ? [line] : [])
+    assert.deepEqual(await retry, line ? [path] : [])
   }
   const last = terminalPaths(input, prompt, new AbortController().signal)
   input.end()

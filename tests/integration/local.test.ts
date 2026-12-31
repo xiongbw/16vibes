@@ -77,7 +77,7 @@ test('Mac picker distinguishes cancellation from a confirmed selection without U
       }
       return JSON.parse(runInNewContext(script, {
         ObjC: { import() {}, unwrap: (value:string) => value },
-        $: { NSApplication:{ sharedApplication:app }, NSOpenPanel:{ openPanel:panel } }
+        $: { NSLocale:{preferredLanguages:{firstObject:'zh-CN'}}, NSApplication:{ sharedApplication:app }, NSOpenPanel:{ openPanel:panel } }
       }))
     }
     const paths = folder ? ['/synthetic/文件夹 B'] : ['/synthetic/a.jsonl','/synthetic/b.jsonl']
@@ -88,7 +88,7 @@ test('Mac picker distinguishes cancellation from a confirmed selection without U
   }
 })
 
-test('fixed picker commands, explicit fallback, cancellation, one-use grants and rollover', async t => {
+test('fixed picker commands, direct terminal entry, cancellation, one-use grants and rollover', async t => {
   for (const platform of ['darwin','linux','win32']) for (const folder of [true,false]) {
     const command = dialog(platform, folder)!
     assert.ok(command.file && command.args.length)
@@ -99,13 +99,12 @@ test('fixed picker commands, explicit fallback, cancellation, one-use grants and
   const session = new Session(roots, async p => p.terminal ? [file] : p.kind === 'files' ? null : [], () => now)
   const manual = { ...find, kind: 'files' } as const
   const terminal = { ...manual, terminal: true }
-  await assert.rejects(session.handle(terminal))
-  assert.equal((await session.handle(manual)).error, 'unavailable')
+  await assert.rejects(session.handle({ ...find, terminal:true }))
   const { files } = await session.handle(terminal)
   assert.equal(files!.length, 1)
+  assert.equal((await session.handle(manual)).error, 'unavailable')
   assert.equal((await session.handle({ ...find, kind: 'folder' })).error, 'cancelled')
   assert.deepEqual((await session.handle({ action: 'status' })).files, files)
-  await assert.rejects(session.handle(terminal))
   const ids = files!.map(f => f.id)
   const a = { action: 'review', ids, dates } as const
   await assert.rejects(session.handle({ ...a, ids: [file] }))
@@ -455,4 +454,25 @@ test('rescan refreshes only prior selections of the same identity and never repl
   await assert.rejects(session.handle({action:'startStyle',grant}))
   await assert.rejects(review(ids))
   assert.equal((await analyze((await review([refreshed[0]!.id])).grant!)).sessions,1)
+})
+
+test('timeouts preserve reviewed files and a user abort takes precedence', async t => {
+  const { roots, file } = tree(t)
+  const manual = { ...find, kind: 'folder' } as const
+  const session = new Session(roots, async p => p.terminal ? [file] : 'pickerTimeout')
+  const { files } = await session.handle({ ...find, kind:'files', terminal:true })
+  assert.equal(files!.length, 1)
+  assert.deepEqual(await session.handle(manual), {error:'pickerTimeout'})
+  assert.deepEqual((await session.handle({action:'status'})).files,files)
+  const pending = session.handle(manual)
+  await session.handle({action:'cancel'})
+  assert.deepEqual(await pending, {error:'cancelled'})
+  assert.deepEqual((await session.handle({action:'status'})).files,files)
+})
+
+test('Windows folder selection uses the shell dialog and handles cancellation separately', () => {
+  const script = dialog('win32',true)!.args.at(-1)!
+  assert.match(script, /pickFolders = 0x20/)
+  assert.match(script, /0x800704C7/)
+  assert.doesNotMatch(script, /New-Object Windows.Forms.FolderBrowserDialog/)
 })

@@ -80,8 +80,7 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
   const active = tools.filter(s => sources[s])
   const [manual, showManual] = useState<Source>()
   const [recursive, include] = useState(false)
-  const [finding, wait] = useState<{ source: Source; picker?: boolean }>()
-  const [fallback, offer] = useState<Find>()
+  const [finding, wait] = useState<{ source: Source; picker?: boolean; terminal?: boolean }>()
   const [warning, notify] = useState<keyof typeof t>()
   const [rescanned, setRescanned] = useState(initial.rescanned)
   const [dates, update] = useState(() => localDates(initial.dates))
@@ -125,7 +124,7 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
     setFiles(files.map(f => selected.has(f) ? { ...f, checked } : f))
   }
   function resetPicker(target?: Source) {
-    showManual(target); include(false); offer(undefined)
+    showManual(target); include(false); notify(undefined)
   }
   async function remove(source: Source) {
     wait({ source })
@@ -141,7 +140,7 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
   }
   async function find(source: Source, kind: Find['kind'], terminal = false) {
     const a: Find = { action: 'find', mode:styleMode ? 'style' : highlights ? 'highlights' : 'coverage', source, kind, recursive: kind === 'folder' && recursive, terminal }
-    wait({ source, picker: kind !== 'standard' && !terminal }); notify(undefined); offer(undefined)
+    wait({ source, terminal, picker: kind !== 'standard' && !terminal }); notify(undefined)
     const reply = await request(a)
     wait(undefined)
     if (reply.error === 'cancelled') {
@@ -149,8 +148,9 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
       return
     }
     const status: Discovery = {}
-    if (reply.error === 'unavailable') { offer(a); return }
-    else if (reply.error) status.warning = reply.error
+    if (reply.error === 'unavailable') return notify('unavailablePicker')
+    if (reply.error === 'pickerTimeout' || reply.error === 'terminal') return notify(reply.error)
+    if (reply.error) status.warning = reply.error
     else if (reply.files) {
       const previous = new Map(files.map(f => [f.id,f]))
       if (!reply.files.some(f => !previous.has(f.id)) && !reply.selected?.length) {
@@ -187,7 +187,8 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
         <span aria-hidden="true">{sources[s] && '✓'}</span>
       </button>)}
     </fieldset>
-    {finding && <p role="status">{tool(finding.source)} · {finding.picker ? t.pickerHint : t.loading} <button onClick={() => request({ action: 'cancel' })}>{t.cancel}</button></p>}
+    {warning && <p role="alert">{t[warning]}</p>}
+    {finding && <p role="status">{tool(finding.source)} · {finding.terminal ? t.terminalHint : finding.picker ? t.pickerHint : t.loading} <button onClick={() => request({ action: 'cancel' })}>{t.cancel}</button></p>}
     {active.length > 0 && <fieldset disabled={starting || !!finding}>
       <div className="eyebrow">02 · {t.scope}</div>
       {files.length > 0 && <>
@@ -227,10 +228,17 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
               <button onClick={() => find(source,'files')}>{t.addFiles}</button>
               <div className="folder-choice">
                 <button onClick={() => find(source,'folder')}>{t.addFolder}</button>
-                <label><input type="checkbox" checked={recursive} onChange={e => { include(e.target.checked); offer(undefined) }}/>{t.recursive}</label>
+                <label><input type="checkbox" checked={recursive} onChange={e => { include(e.target.checked) }}/>{t.recursive}</label>
               </div>
             </div>
-            {fallback && <p>{t.unavailablePicker} <button onClick={() => find(source,fallback.kind,true)}>{t.fallback}</button></p>}
+            <details>
+              <summary>{t.pastePath}</summary>
+              <p>{t.pathHint}</p>
+              <div className="actions">
+                <button onClick={() => find(source,'files',true)}>{t.filePath}</button>
+                <button onClick={() => find(source,'folder',true)}>{t.folderPath}</button>
+              </div>
+            </details>
           </div>}
           {warning && <p role="status">{t[warning]}</p>}
           {!warning && !open && groups.every(g => !g.rows.length) && <p role="status">{t.noSessions}</p>}
@@ -257,7 +265,6 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
       <p>{t.consent}</p>
       <details className="read-details"><summary>{t.readDetails}</summary><p>{t.metadata} {t.safe} {t.scopeNote}</p>{styleMode && <p>{t.styleNote}</p>}</details>
       {!styleMode && <p className="notice">{t.experiment}</p>}
-      {warning && <p role="alert">{t[warning]}</p>}
       {overLimit && <div className="scope-blocked">
         <strong id="scope-limit-reason">{t.cannotStart} · {excess}</strong>
         <button onClick={() => {

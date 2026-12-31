@@ -110,9 +110,5 @@ export async function drawComic(c: CanvasRenderingContext2D, code: StyleCode, la
   c.restore()
   c.restore()
   const [en,zh] = styleNames[code]
-  label(code+' · '+(lang==='en'?en:zh+' / '+en),540,1220,english?79:67,992,ink,3)
-  label(t.scope,540,1300,39,710,ink,1)
-  c.fillStyle = ink
-  c.fillRect(72,1283,94,5)
-  c.fillRect(914,1283,94,5)
+  label(code+' · '+(lang==='en'?en:zh+' / '+en),540,1250,english?79:67,992,ink,3)
 }

@@ -31,7 +31,7 @@ function Preview({code,lang,sample}: Card) {
   return <div className="share-preview">
     <img src={png} alt={[sample ? t.sample : '',code,styleNames[code][lang==='en'?0:1],
       ...jokes[code][lang==='en'?0:1],
-      ...captions[code][lang==='en'?0:1].slice(0,2),t.scope,cardDomain].join(' ')}/>
+      ...captions[code][lang==='en'?0:1].slice(0,2),cardDomain].join(' ')}/>
     <a href={png} download={'16Vibes-'+(sample?'sample-':'')+code+'.png'}>{t.save}</a>
   </div>
 }
