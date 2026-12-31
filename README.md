@@ -44,3 +44,9 @@ These results are for fun and describe only the selected records. Automation, pa
 Use invented examples. Do not send session files, screenshots, transcript text, paths, launch links, credentials or personal reports with feedback.
 
 [简体中文](README.zh-CN.md) · [Documentation](docs/README.md)
+
+## License and sharing
+
+Original code and documentation use the [MIT License](LICENSE). [Artwork and brand terms](ASSETS.md#english) cover the illustrations, logos and sample images. You can share, crop and translate your own card, including in sponsored videos, without extra credit or approval.
+
+You can create and share noncommercial fan art and memes for free. Credit the characters to 16Vibes and make clear the work is unofficial.

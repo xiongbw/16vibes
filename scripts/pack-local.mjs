@@ -3,20 +3,23 @@ import { chmodSync, copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync, wri
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const { name, engines } = JSON.parse(readFileSync('package.json', 'utf8'))
-const version = '0.0.0-local'
+const { name, engines, license, version: releaseVersion } = JSON.parse(readFileSync('package.json', 'utf8'))
+const candidate = process.argv[2] === '--candidate'
+const version = candidate ? releaseVersion : '0.0.0-local'
 const stage = mkdtempSync(join(tmpdir(), '16vibes-pack-'))
 try {
   // Compile only the launcher, its worker and their imports in an empty directory.
   execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.local.json', '--outDir', stage], { stdio: 'inherit' })
   cpSync('dist/web', join(stage, 'web'), { recursive: true })
-  copyFileSync('THIRD_PARTY_NOTICES.md', join(stage, 'THIRD_PARTY_NOTICES.md'))
+  for (const file of ['LICENSE', 'ASSETS.md', 'THIRD_PARTY_NOTICES.md']) {
+    copyFileSync(file, join(stage, file))
+  }
   const entry = 'src/local/launch.js'
   const bin = join(stage, entry)
   writeFileSync(bin, '#!/usr/bin/env node\n' + readFileSync(bin, 'utf8'))
   chmodSync(bin, 0o755)
   writeFileSync(join(stage, 'package.json'), JSON.stringify({
-    name, version, private: true, license: 'UNLICENSED',
+    name, version, private: !candidate, license,
     engines, type: 'module', bin: { [name]: entry }
   }, null, 2))
   const args = ['pack', '--offline', '--ignore-scripts']

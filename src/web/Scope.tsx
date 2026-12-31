@@ -8,7 +8,6 @@ import type { Action, Reply } from '../local/session.js'
 import { periods, resolveDates, type Dates } from '../local/scope.js'
 import { coverageLimits, maxSelectionBytes } from '../reader/limits.js'
 import { DateRange } from './DateRange.js'
-import { SourceLogo } from './SourceLogo.js'
 import { words } from './words.js'
 
 type Props = { restoredSources?: Source[] | undefined; remember?: (draft: Draft) => void; styleMode?: boolean; highlights?: boolean; lang: Language; initial: Reply; request: (a: Action) => Promise<Reply>; advance: (r: Reply) => void }
@@ -183,7 +182,7 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
     <fieldset className="source-cards" aria-labelledby="sources-title" disabled={starting}>
       {tools.map(s => <button key={s} aria-pressed={!!sources[s]} aria-disabled={!!finding}
         onClick={() => !finding && (sources[s] ? remove(s) : find(s,'standard'))}>
-        <SourceLogo source={s}/>{tool(s)}
+        {tool(s)}
         <span aria-hidden="true">{sources[s] && '✓'}</span>
       </button>)}
     </fieldset>
@@ -214,7 +213,7 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
         const open = manual === source
         return <div className="source-files" role="group" aria-labelledby={source} key={source}>
           <div className="source-head">
-            <h3 id={source}><SourceLogo source={source}/>{tool(source)}</h3>
+            <h3 id={source}>{tool(source)}</h3>
             <button aria-expanded={open} aria-label={t.addLocal + ' · ' + tool(source)}
               onClick={() => resetPicker(open ? undefined : source)}>
               <span aria-hidden="true">{open ? '−' : '+'}</span> {t.addLocal}
