@@ -32,6 +32,24 @@ function text(r: Row, token: Value | undefined, elements: Value | undefined) {
   }
 }
 
+// A trigger describes the start only. A later steer can have a different origin.
+function startSignal(bytes: Buffer, turn: string, value: Value | undefined): NonNullable<Observation['codexStart']> {
+  if (value == null) return { signal: 'missing' }
+  const a = fields(value)
+  const inner = label(bytes, a?.turn_id)
+  if (!a || !inner) return { signal: 'unreadable' }
+  if (inner !== turn) return { signal: 'conflict' }
+  const trigger = label(bytes, a.turn_trigger)
+  if (a.turn_trigger != null && !trigger ||
+      a.parent_turn_id != null && !label(bytes, a.parent_turn_id) ||
+      a.initiating_agent_path != null && !label(bytes, a.initiating_agent_path)) {
+    return { signal: 'unreadable' }
+  }
+  const signal = trigger === 'exec' ? 'exec' : trigger === 'automation_heartbeat_scheduled' ? 'heartbeat'
+    : trigger ? 'other' : 'unset'
+  return { signal, lineage: a.parent_turn_id != null || a.initiating_agent_path != null }
+}
+
 export class Codex {
   thread?: string
   profile: Profile = 'unknown'
@@ -54,7 +72,7 @@ export class Codex {
     if (!thread || !version) return invalid(o)
     this.thread = thread
     if (mode === 'legacy' || mode === 'paginated') this.profile = mode
-    else if (p.history_mode === undefined && ['0.104.0', '0.180.0'].includes(version)
+    else if (p.history_mode === undefined && ['0.104.0', '0.120.0', '0.180.0'].includes(version)
       && p.timestamp instanceof Token && p.originator instanceof Token && p.cwd instanceof Token) {
       this.profile = 'legacy'
     } else return unsupported(o, 'unsupported_mode')
@@ -62,7 +80,9 @@ export class Codex {
     const src = label(bytes, p.source)
     const category = label(bytes, p.thread_source)
     this.subagent = fields(p.source)?.subagent != null || src === 'subagent' || category === 'subagent'
-      || p.parent_thread_id != null || p.subagent_history_start_ordinal != null || p.agent_role != null
+      || p.parent_thread_id != null || p.subagent_history_start_ordinal != null
+      || p.agent_role != null || p.agent_type != null
+      || p.agent_path != null || p.agent_nickname != null
     if (this.subagent) return exclude(o, 'subagent')
     this.channel = src === 'exec' || src === 'mcp' || fields(p.source)?.internal != null
       || (p.thread_source != null && category !== 'user') ? 'automated'
@@ -72,9 +92,16 @@ export class Codex {
     if (this.fork && label(bytes, p.forked_from_id) && natural(p.forked_from_ordinal_exclusive)) {
       this.cutoff = p.forked_from_ordinal_exclusive
     }
+    r.forked = this.fork
+    if (p.history_base != null) {
+      const base = fields(p.history_base)
+      const id = label(bytes, base?.thread_id)
+      r.base = id && natural(base?.end_ordinal_exclusive) && natural(base?.end_byte_offset)
+        ? { id, end:base.end_ordinal_exclusive, offset:base.end_byte_offset } : null
+    }
     if (this.fork || p.history_base != null) {
       r.link('inheritance')
-      add(o, 'missing_parent')
+      if (p.history_base == null) add(o, 'missing_parent')
     }
   }
 
@@ -128,12 +155,51 @@ export class Codex {
       return add(o, 'summary')
     }
     if (type === 'turn_context') return
+    // Auxiliary envelopes are opaque boundaries. Never project their contents
+    // as dialogue or join adjacent scenes across them.
+    if (type === 'world_state') {
+      if (typeof p.full !== 'boolean' || !fields(p.state)) return invalid(o)
+      r.block('boundary')
+      return
+    }
+    // Only event and response payloads require a nested discriminator.
+    // Accounting records can occur inside a turn. Keep their physical
+    // ordinal and turn constraint without projecting any text or totals.
+    if (type === 'token_usage_record' || type === 'dynamic_tools_updated') {
+      if (label(bytes, p.thread_id) !== this.thread) return invalid(o)
+      if (type === 'dynamic_tools_updated') {
+        if (!Array.isArray(p.tools)) return invalid(o)
+      } else {
+        const turn = label(bytes, p.turn_id)
+        if (!turn || !fields(p.usage) || !fields(p.turn_token_usage) || !fields(p.thread_token_usage)) return invalid(o)
+        r.turn = turn
+      }
+      return add(o, 'metadata')
+    }
+    if (type !== 'event_msg' && type !== 'response_item') return unsupported(o, 'unknown_record')
     if (!kind) return invalid(o)
     if (type === 'response_item') {
-      if (kind === 'function_call' || kind === 'function_call_output') {
+      if (kind === 'additional_tools') {
+        if (!label(bytes, p.id) || !Array.isArray(p.tools)) return invalid(o)
+        r.block('boundary')
+        return
+      }
+      if (kind === 'web_search_call') {
+        r.opaqueTool = 'searchActivity'
+        if (p.action != null && !fields(p.action) || p.status != null && !(p.status instanceof Token)) return invalid(o)
+        r.block('boundary')
+        return
+      }
+      const custom = kind === 'custom_tool_call' || kind === 'custom_tool_call_output'
+      if (custom || kind === 'function_call' || kind === 'function_call_output') {
         const call = label(bytes, p.call_id)
-        r.block(kind === 'function_call' ? 'call' : 'result')
-        if (call) r.calls.set(0, call)
+        const output = kind.endsWith('_output')
+        if (custom && (!call || (output
+          ? !(p.output instanceof Token) && !Array.isArray(p.output)
+          : !(p.name instanceof Token) || !(p.input instanceof Token)))) return invalid(o)
+        r.block(output ? 'result' : 'call')
+        // A function result cannot establish a return for a custom tool.
+        if (call) r.calls.set(0, (custom ? 'custom:' : 'function:') + call)
         else add(o, 'missing_call')
         return
       }
@@ -153,9 +219,38 @@ export class Codex {
       }
       return
     }
-    if (type !== 'event_msg') return unsupported(o)
     const turn = label(bytes, p.turn_id)
     if (turn) r.turn = turn
+    if (kind === 'agent_reasoning' || kind === 'agent_reasoning_raw_content') {
+      if (p.turn_id !== undefined && !turn || Object.keys(p).some(k =>
+        !['type','text','thread_id','turn_id'].includes(k))) return invalid(o)
+      if (!(p.text instanceof Token)) add(o,'isolated_metadata')
+      r.block('generated')
+      return
+    }
+    if (kind === 'thread_settings_applied' || kind === 'raw_response_completed') {
+      if (kind === 'thread_settings_applied'
+        ? label(bytes, p.thread_id) !== this.thread || !fields(p.thread_settings)
+        : !label(bytes, p.response_id)) return invalid(o)
+      r.block('boundary')
+      return
+    }
+    if (kind === 'token_count') {
+      if (p.info != null && !fields(p.info) || p.rate_limits != null && !fields(p.rate_limits)) return invalid(o)
+      return add(o, 'metadata')
+    }
+    if (kind === 'turn_aborted') {
+      const reason = label(bytes,p.reason)
+      if (!reason || !['interrupted','replaced','review_ended','budget_limited'].includes(reason) ||
+          Object.keys(p).some(k => !['type','thread_id','turn_id','root_turn_id','client_turn_id','reason',
+            'error','started_at','completed_at','duration_ms'].includes(k)) ||
+          ['turn_id','root_turn_id','client_turn_id'].some(k => p[k] != null && !label(bytes,p[k])) ||
+          ['started_at','completed_at','duration_ms'].some(k => p[k] != null && !natural(p[k])) ||
+          p.error != null && !fields(p.error)) return invalid(o)
+      r.action = 'abort'
+      r.block('boundary')
+      return
+    }
     if (kind === 'thread_rolled_back') {
       r.action = 'rollback'
       if (!natural(p.num_turns) || !p.num_turns) return invalid(o)
@@ -165,6 +260,7 @@ export class Codex {
     if (['task_started', 'turn_started', 'task_complete', 'turn_complete'].includes(kind)) {
       if (!turn) return invalid(o)
       r.action = kind.endsWith('started') ? 'start' : 'end'
+      if (r.action === 'start') o.codexStart = startSignal(bytes, turn, p.turn_attribution)
       return
     }
     if (kind === 'agent_message') {
@@ -181,6 +277,24 @@ export class Codex {
     } else if (kind === 'item_completed') {
       if (!item || !itemType) return invalid(o)
       if (itemType !== 'UserMessage') {
+        // A completed item can mirror a call. Its envelope alone cannot prove a pair.
+        if (itemType === 'McpToolCall') r.opaqueTool = 'mcpItem'
+        if (itemType === 'ImageView') r.opaqueTool = 'imageItem'
+        if (itemType === 'CommandExecution') r.opaqueTool = 'executionItem'
+        if (itemType === 'FileChange') r.opaqueTool = 'fileItem'
+        if (itemType === 'FunctionCallOutput') r.opaqueTool = 'outputMirror'
+        // Older command/file mirrors can lack scope. Keep the tool vote
+        // open without dropping unrelated dialogue. Explicit conflicts fail above.
+        if (r.opaqueTool && (!turn || !p.thread_id || !label(bytes,item.id))) r.opaqueTool = 'unscopedItem'
+        if (['Extension','ImageView','McpToolCall','ContextCompaction'].includes(itemType)) {
+          if (!turn || label(bytes, p.thread_id) !== this.thread || !label(bytes, item.id)) return invalid(o)
+          if (itemType === 'ContextCompaction') {
+            r.block('summary')
+            return add(o, 'summary')
+          }
+          r.block('boundary')
+          return
+        }
         if (itemType === 'AgentMessage' && Array.isArray(item.content)) {
           for (const b of item.content) {
             const token = fields(b)?.text

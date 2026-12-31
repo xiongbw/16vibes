@@ -3,7 +3,7 @@ import test, { type TestContext } from 'node:test'
 import type { Observation } from '../../src/contracts/index.js'
 import { scan } from '../../src/reader/index.js'
 import { Token } from '../../src/reader/json.js'
-import { block, event, fixture, header, id, legacy, lines, marker, page, project, run, thread, view,
+import { at, block, event, fixture, header, id, legacy, lines, marker, page, project, run, thread, view,
   type Format } from '../fixtures/sessions.js'
 
 function inspect(t: TestContext, format: Format, rows: unknown[]) {
@@ -155,4 +155,23 @@ test('disputed, foreign and withdrawn message bodies stay undecoded', t => {
   inspect(t, 'paginated', [pag, assistant(id(99))])
   inspect(t, 'paginated', [pag, a, { ...a, ordinal: 3, metadata: { inherited_user_message: true } }])
   assert.deepEqual(decoded, [])
+})
+
+test('Codex custom tools link only within their family and never expose bodies', t => {
+  for (const format of ['legacy','paginated'] as const) {
+    const response = (ordinal: number, type: string, extra = {}) => ({
+      type:'response_item', timestamp:at, ordinal, payload:{ type, call_id:'same', ...extra }
+    })
+    const call = response(1,'custom_tool_call',{name:marker,input:marker})
+    const { observations, texts } = inspect(t,format,[header(format),call,
+      response(2,'function_call'),response(3,'custom_tool_call_output',{output:[{type:'input_text',text:marker}]}),
+      response(4,'function_call_output'),response(5,'web_search_call',{action:{type:'search',query:marker}}),
+      response(6,'custom_tool_call_output',{output:42}),response(7,'custom_tool_call'),
+      response(8,'web_search_call',{action:42}),response(9,'unknown_call')])
+    assert.deepEqual(texts,[])
+    assert.equal(observations[3]?.links[0]?.target?.row,2)
+    assert.equal(observations[4]?.links[0]?.target?.row,3)
+    assert.equal(observations[5]?.fragments[0]?.kind,'boundary')
+    assert.deepEqual(observations.slice(6).map(o => o.disposition),['invalid','invalid','invalid','unsupported'])
+  }
 })

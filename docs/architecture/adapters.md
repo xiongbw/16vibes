@@ -11,8 +11,9 @@ Start with one pnpm package. Compile strict TypeScript to ESM with a project-loc
 | `src/contracts/` | Observation, verification, coverage and evidence types, with no platform imports |
 | `src/reader/` | Selected files, byte limits, record framing, file verification and optional bounded decoding |
 | `src/adapters/claude/`, `src/adapters/codex/` | Format recognition, structural validation, ordered fragments and native relationships |
-| `src/analysis/` | Planned for shared extraction. Use retained history from the adapters, attribute choices, group goals and grade evidence |
-| `src/scoring/` | Planned pure [scoring rules](../algorithm/scoring.md) over finalized evidence |
+| `src/analysis/` | [Candidate admission and synthetic fact resolution](../algorithm/report-validation.md#resolution). Automatic attribution and goal recognition remain unverified |
+| `src/scoring/` | Pure [scoring rules](../algorithm/scoring.md) over finalized evidence |
+| `src/cli.ts`, `src/report/` | Explicit local selections, isolated demonstrations, localized text and structured output |
 | `tests/fixtures/`, `tests/expected/` | Invented input generators and independently written expectations |
 | `tests/integration/` | Offline reader, adapter, cross-source, privacy and interruption tests |
 
@@ -38,11 +39,11 @@ Keep only the bounded state needed for verification and extraction. Defer access
 - Preserve the original event, original write, copy or unknown time basis with any available instant. A copy time cannot provide an evidence date.
 - Fragment kinds include text, structured answer, assistant output, tool call, tool result, generated context, summary, non-text boundary and unknown. Preserve position, origin cues and valid source spans. Do not flatten across boundaries.
 - The shared extractor records the basis for direct or presumed user attribution, known non-user origin or unresolved origin. Only attributable choices can proceed. Keep this basis separate from evidence strength. See [mixed messages](overview.md#mixed-messages-and-user-attribution).
-- A finalized behavior event carries a choice reference, contributing observation references, goal and independence information, axis, pole, grade, evidence date, date basis, attribution basis and reasons. Source adapters assign none of the personality labels.
+- A finalized behavior event carries a choice reference, contributing observation references, distinct surviving goal groups, an independent support source, optional session provenance, axis, pole, grade, evidence date, date basis, attribution basis and reasons. Source adapters assign none of the personality labels.
 
 ## Coverage and diagnostics
 
-Assign each processed row one primary disposition from `candidate`, `context`, `excluded`, `duplicate`, `invalid` or `unsupported`. A mixed row with candidate text can also have excluded fragments. Count files, rows, fragments and choices separately. Keep provisional row counts from rejected files distinguishable from accepted coverage. Never count unread input as processed.
+Assign each processed row one primary disposition from `candidate`, `context`, `excluded`, `duplicate`, `invalid` or `unsupported`. A mixed row with candidate text can also have excluded fragments. Count files, rows, fragments and choices separately. The internal `invalid` total counts unprocessed records. Preserve specific parsing, tail, field and limit reasons. An unknown record type is unsupported. Metadata can be excluded or serve as structural context. Keep provisional row counts from rejected files distinguishable from accepted coverage. Never count unread input as processed.
 
 Use fixed reason codes with a scope and optional run-local references. Multiple reasons can describe the same unit. Initial examples follow.
 
@@ -50,8 +51,10 @@ Use fixed reason codes with a scope and optional run-local references. Multiple 
 | --- | --- |
 | File | `unreadable`, `unused_sibling`, `unsupported_compression`, `decode_failed`, `decoded_limit`, `file_changed`, `verification_failed` |
 | Row | `invalid_json`, `invalid_utf8`, `duplicate_key`, `unparsed_tail`, `size_limit`, `depth_limit`, `structure_limit`, `unknown_event`, `unsupported_mode` |
-| Fragment or link | `unknown_origin`, `unlinked_view`, `missing_parent`, `identity_conflict`, `order_uncertain`, `withdrawn`, `date_unresolved` |
+| Fragment or link | `unknown_origin`, `unlinked_view`, `missing_parent`, `identity_conflict`, `order_uncertain`, `withdrawn`, `unresolved_version`, `date_unresolved` |
 | Batch | `run_limit`, `incomplete_verification` |
+
+A `run_limit` interruption may carry a `limit` field identifying the exhausted budget (`files`, `readBytes` or `units`). Leave it absent if the cause is unknown. No provisional evidence survives an interruption.
 
 ## First fixture suite
 
@@ -64,3 +67,13 @@ Generate temporary JSONL during tests and clean it up after each run. Keep the r
 | Codex paginated rollout | Recognized metadata and completed user item with ordered blocks | Non-text boundary, conflicting item identity, missing original, malformed tail |
 
 For every profile include a verified complete last row without a newline, a failing file verification and an interrupted batch. Assert exact references, dispositions, retained fragments, order, time basis, reasons and terminal counts. Repeat with synthetic sensitive markers and check diagnostics for leaks. Run the [paired controls](../algorithm/cases.md#paired-source-acceptance) independently of format-specific assertions.
+
+### Codex tool responses
+
+For [Codex response items](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/models.rs), link custom tool calls and outputs separately from function calls, even when their call IDs coincide. Check custom input and output envelopes without decoding or exposing tool content. A web search call is a boundary without a paired return. Unknown variants still interrupt verification.
+
+### Codex start diagnostics
+
+For supported Codex profiles, project optional [turn attribution](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/protocol/src/turn_input.rs#L131-L153) on task_started and turn_started records only. Match the nested turn ID against the outer ID before interpreting the trigger. Count exec, scheduled heartbeat, other trigger, missing attribution, unset trigger, conflicting ID and unreadable projection separately. An ill-shaped or over-budget field used by this projection leaves the underlying start intact. Parent or initiating-agent presence is an overlapping count. Never export native IDs, agent paths or arbitrary trigger strings.
+
+Count dated, in-window retained starts per verified file after history resolution. Skip uncertain order and ambiguous history. The unit is a start record, independent of input count. No start means no signal. [Steering](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/app-server-protocol/src/protocol/v2/turn.rs#L180-L193) can add input without changing the original trigger. Keep candidate selection, exclusions, author admission and scoring independent of these diagnostics.

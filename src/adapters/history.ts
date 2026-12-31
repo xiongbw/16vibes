@@ -1,9 +1,15 @@
 import { add, calls, exclude, type Row } from './row.js'
+import { recoverVersions } from './codex/versions.js'
+import type { rolloutName } from './codex/filename.js'
 import { chains } from './claude/index.js'
 
 export interface History {
   thread: string | undefined
   rows: Row[]
+  rollout?: NonNullable<ReturnType<typeof rolloutName>>
+  expected?: number
+  unchecked?: boolean
+  unterminated?: boolean
 }
 
 function identities(rows: Row[]) {
@@ -68,7 +74,13 @@ function turns(rows: Row[], asOf: number) {
       if (!anchors.has(r.turn)) anchors.set(r.turn, r)
       r.link('turn', anchors.get(r.turn))
     }
-    if (r.action === 'rollback') {
+    if (r.action === 'abort') {
+      // Interruption is neither a withdrawal nor proof of a completed turn.
+      if (active && r.turn && r.turn !== active[0]?.turn) add(o,'ambiguous_history')
+      stack.length = 0
+      active = undefined
+      lastEnd = -1
+    } else if (r.action === 'rollback') {
       if (o.clock.write !== undefined && o.clock.write > asOf) continue
       if (!r.rollback || active || r.rollback > stack.length || lastEnd !== i - 1 ||
           o.clock.write === undefined || o.reasons.includes('order_uncertain')) {
@@ -89,6 +101,16 @@ function turns(rows: Row[], asOf: number) {
       || o.reasons.some(reason => ['identity_conflict','order_uncertain','inherited','summary'].includes(reason))) {
       stack.length = 0
       active = undefined
+    } else if (!active && lastEnd === i - 1 && r.base && o.disposition === 'context' &&
+        o.links.some(link => link.kind === 'inheritance' && link.state === 'confirmed')) {
+      // The resolver already verified this header against the retained prefix.
+      // It introduces no user turn and cannot bridge a missing turn boundary.
+      lastEnd = i
+    } else if (!active && o.reasons.includes('metadata') && lastEnd === i - 1 &&
+        (!r.turn || r.turn === stack.at(-1)?.[0]?.turn)) {
+      // Verified accounting after a turn is not a new turn. Ordinal gaps
+      // and conflicting turn IDs must still prevent a rollback across it.
+      lastEnd = i
     } else if (r.action === 'start') {
       if (active || lastEnd !== i - 1) stack.length = 0
       active = [r]
@@ -113,7 +135,7 @@ function turns(rows: Row[], asOf: number) {
 
 export function resolve(files: History[], asOf: number) {
   const threads = new Map<string, Row[][]>()
-  for (const { thread, rows } of files) {
+  for (const { thread, rows } of recoverVersions(files, asOf)) {
     if (!thread || !rows.length) continue
     identities(rows)
     const source = rows[0]!.o.source

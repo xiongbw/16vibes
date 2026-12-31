@@ -6,6 +6,7 @@ export type Limits = {
   lineBytes: number; depth: number; values: number
   files: number; readBytes: number; units: number
 }
+export type RunLimit = 'files' | 'readBytes' | 'units'
 export type Run = {
   asOf: number
   zone?: string
@@ -18,12 +19,14 @@ export type Reason =
   | 'unreadable' | 'out_of_scope' | 'unused_sibling' | 'unsupported_compression'
   | 'file_changed' | 'verification_failed' | 'empty_file' | 'repeated_selection'
   | 'invalid_json' | 'invalid_utf8' | 'unparsed_tail' | 'duplicate_key' | 'invalid_shape'
-  | 'size_limit' | 'depth_limit' | 'structure_limit' | 'unknown_event' | 'unsupported_mode'
+  | 'size_limit' | 'depth_limit' | 'structure_limit' | 'unknown_event' | 'unknown_record' | 'unsupported_mode' | 'metadata'
   | 'missing_header' | 'unknown_origin' | 'automation' | 'subagent' | 'generated' | 'summary'
+  | 'version_unchecked' | 'version_incomplete' | 'version_header' | 'version_fork'
+  | 'version_conflict' | 'version_branch' | 'version_order' | 'version_offset' | 'version_record'
   | 'unlinked_view' | 'inherited' | 'missing_parent' | 'missing_call' | 'order_uncertain'
-  | 'identity_conflict' | 'repeated_identity' | 'withdrawn' | 'ambiguous_history'
+  | 'identity_conflict' | 'repeated_identity' | 'withdrawn' | 'ambiguous_history' | 'unresolved_version'
   | 'date_unresolved' | 'outside_window' | 'write_fallback' | 'invalid_span'
-  | 'unknown_block' | 'mixed_origin' | 'run_limit' | 'incomplete_verification'
+  | 'isolated_metadata' | 'unknown_block' | 'mixed_origin' | 'run_limit' | 'incomplete_verification'
 export type Ref = { file: number; row: number }
 export type Link = {
   kind: 'parent' | 'call' | 'turn' | 'duplicate' | 'withdrawal' | 'inheritance' | 'view' | 'answer'
@@ -47,6 +50,8 @@ export type Clock = {
   start?: number
   completion?: number
 }
+export type StartSignal = 'exec' | 'heartbeat' | 'missing' | 'unset' | 'other' | 'conflict' | 'unreadable'
+export type StartCounts = Record<StartSignal | 'lineage', number>
 export type Observation = Ref & {
   type: 'observation'
   source: Source
@@ -55,6 +60,7 @@ export type Observation = Ref & {
   clock: Clock
   ordinal?: number
   inputOrder?: number
+  codexStart?: { signal: StartSignal; lineage?: boolean }
   channel?: 'cli' | 'vscode' | 'automated' | 'unknown'
   fragments: Fragment[]
   links: Link[]
@@ -76,13 +82,17 @@ export type FileResult = {
   coverage: Coverage
   reasons: Reason[]
 }
+export const axes = ['PV', 'CT', 'DB', 'SA'] as const
+export type Axis = typeof axes[number]
+export type Direction = { axis: 'PV'; pole: 'P' | 'V' } | { axis: 'CT'; pole: 'C' | 'T' }
+  | { axis: 'DB'; pole: 'D' | 'B' } | { axis: 'SA'; pole: 'S' | 'A' }
 export type BehaviorEvent = {
-  choice: number; refs: Ref[]; goal: number; independence: number
-  direction: { axis: 'PV'; pole: 'P' | 'V' } | { axis: 'CT'; pole: 'C' | 'T' }
-    | { axis: 'DB'; pole: 'D' | 'B' } | { axis: 'SA'; pole: 'S' | 'A' }
+  choice: number; refs: Ref[]; goals: number[]; independence: number
+  session?: number
+  direction: Direction
   grade: 'strong' | 'medium'
   day: string; basis: 'event' | 'write'; attribution: 'direct' | 'presumed'
-  reasons: Reason[]
+  reasons: ('reaffirmed' | 'uncertain_group' | 'shared' | 'write_fallback')[]
 }
 export type BatchResult = {
   type: 'batch_result'
@@ -90,6 +100,6 @@ export type BatchResult = {
   files: FileResult[]
   coverage: Coverage
 } & (
-  | { status: 'interrupted'; reason: 'run_limit' | 'incomplete_verification'; action: 'narrow_selection' | 'retry' }
+  | { status: 'interrupted'; reason: 'run_limit' | 'incomplete_verification'; limit?: RunLimit; action: 'narrow_selection' | 'retry' }
   | { status: 'complete'; evidence: BehaviorEvent[] }
 )
