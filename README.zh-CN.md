@@ -6,13 +6,17 @@
 
 ![建筑师、掌柜、捉虫大师和氛围法师](docs/design/classic-lineup.png)
 
+[English](README.md) · [项目文档](docs/README.md) · [官网源码](site/README.md)
+
 ## 快速开始
 
 当前实验版从源码运行，尚无可安装的发行版。
 
-在源码目录首次运行时，使用 Node.js 22.20.0 和 pnpm 11.22.0 安装依赖并构建。已缓存依赖时可在安装命令中加上 `--offline`。
+首次运行需安装 Node.js 22.20.0 和 pnpm 11.22.0。已缓存依赖时可在安装命令中加上 `--offline`。
 
 ```sh
+git clone https://github.com/xiongbw/16vibes
+cd 16vibes
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
 pnpm start
@@ -29,6 +33,8 @@ pnpm start
 
 ## 常见问题
 
+- **目录太深？** Windows 在选择器地址栏粘贴路径，Mac 在选择窗口按 **⌘⇧G**。也可以展开「在启动终端粘贴路径」，选择文件或文件夹，再到终端粘贴绝对路径。
+
 - **没有结果？** 展开「查看文件去向」。不支持的记录或无法核实的版本关系可能导致整组会话被排除。如果记录在时段外，可点击「调整文件或日期」。每次重试都需要重新确认。
 - **文件太多？** 每次最多选择 256 个文件，合计不超过 1 GiB。缩短日期范围不会减少扫描量。额外核验仍可能超出[处理上限](docs/algorithm/report-validation.md#coverage-capacity)。
 - **页面断开了？** 在原标签页刷新有机会恢复进度，不会自动重新分析。服务仍在运行时，可重新打开终端中的完整专用链接。服务已停止时，请重新执行 `pnpm start`。继续前请核对选择。
@@ -43,10 +49,10 @@ pnpm start
 
 请使用虚构数据。反馈时请勿发送会话文件、截图、正文、路径、启动链接、凭据或个人报告。
 
-[English](README.md) · [项目文档](docs/README.md)
-
 ## 许可与分享
 
 原创代码和文档采用 [MIT 许可](LICENSE)。角色插画、标志和示例图片适用[素材与品牌使用说明](ASSETS.md#简体中文)。自己生成的卡片可以直接转发、裁剪、翻译，也可以放进有赞助的视频，无需另行申请或额外署名。
 
 欢迎创作并免费分享非商业同人图和表情包，请注明「角色来自 16Vibes」并标明是同人作品。
+
+[第三方声明](THIRD_PARTY_NOTICES.md) · [参与贡献](CONTRIBUTING.md)

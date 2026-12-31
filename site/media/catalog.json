@@ -1,0 +1,216 @@
+{
+  "styleNames": {
+    "SFED": [
+      "The Minimalist",
+      "极简策划师"
+    ],
+    "SFET": [
+      "Lightning Commander",
+      "闪电指挥官"
+    ],
+    "SFVD": [
+      "Flash Fiction Writer",
+      "闪小说家"
+    ],
+    "SFVT": [
+      "Quick Cut Editor",
+      "快剪师"
+    ],
+    "SBED": [
+      "Postcard Poet",
+      "明信片诗人"
+    ],
+    "SBET": [
+      "Pocket Mechanic",
+      "口袋机械师"
+    ],
+    "SBVD": [
+      "Plot Twister",
+      "反转编剧"
+    ],
+    "SBVT": [
+      "Spark Maker",
+      "火花制造师"
+    ],
+    "LFED": [
+      "Opening Narrator",
+      "开篇旁白"
+    ],
+    "LFET": [
+      "Orchestra Conductor",
+      "乐团指挥"
+    ],
+    "LFVD": [
+      "Jazz Soloist",
+      "爵士独奏家"
+    ],
+    "LFVT": [
+      "Studio Mixer",
+      "录音棚混音师"
+    ],
+    "LBED": [
+      "Serial Novelist",
+      "连载小说家"
+    ],
+    "LBET": [
+      "Clockmaker",
+      "钟表匠"
+    ],
+    "LBVD": [
+      "Improv Storyteller",
+      "即兴说书人"
+    ],
+    "LBVT": [
+      "Film Director",
+      "片场总导演"
+    ]
+  },
+  "styleLines": {
+    "SFED": [
+      "A big opening, then a few lines in step.",
+      "开场把长话说完，后面几句像排好队的小纸条。"
+    ],
+    "SFET": [
+      "One big cue, a few small signals, and the tools are in motion.",
+      "开头一声令下，接着几个短拍，工具就忙开了。"
+    ],
+    "SFVD": [
+      "A whole world in the first paragraph. A twist in the next few lines.",
+      "第一段铺开世界，短短几句，长短还有转折。"
+    ],
+    "SFVT": [
+      "A big opening, a handful of jump cuts and a busy editing desk.",
+      "开篇一个长镜头，后面长短切换，剪辑台也没闲着。"
+    ],
+    "SBED": [
+      "A tiny greeting on the front. The story fits neatly on the back.",
+      "正面打个招呼，背面把故事写得整整齐齐。"
+    ],
+    "SBET": [
+      "A small opening, a few measured turns and a very full toolbox.",
+      "开头轻轻拧一下，接着一圈又一圈，工具箱里挺热闹。"
+    ],
+    "SBVD": [
+      "A small opening, then a few twists of varying lengths.",
+      "开头像个伏笔，后面几句忽长忽短，自带反转。"
+    ],
+    "SBVT": [
+      "A small spark, a burst of detail and a flurry of tools.",
+      "一点火星，几句长短交错的补充，工具跟着登场。"
+    ],
+    "LFED": [
+      "The opening gets a whole page. The conversation settles into a steady beat.",
+      "开篇就占了一整页，后面的对话慢慢走成了齐步。"
+    ],
+    "LFET": [
+      "A full-length overture. Follow-ups keep the beat while the tools play along.",
+      "序曲铺得很长，后续输入稳稳打拍，工具也有自己的声部。"
+    ],
+    "LFVD": [
+      "A long opening theme, then a solo that keeps changing the beat.",
+      "长长的主题奏完，后面一会儿长音，一会儿短促切分。"
+    ],
+    "LFVT": [
+      "A big intro, shifting phrases and a mixing desk full of tool activity.",
+      "前奏拉满，长句短句轮流上场，工具在调音台上忙个不停。"
+    ],
+    "LBED": [
+      "A short teaser opens a long series of evenly sized chapters.",
+      "预告只有一小段，后面却连载了许多篇幅相近的章节。"
+    ],
+    "LBET": [
+      "A small first click, then a long run of steady ticks and turning gears.",
+      "开头轻轻一响，之后滴答声和工具齿轮一起转了好久。"
+    ],
+    "LBVD": [
+      "A short opening grows into a long series of short and long lines.",
+      "开场只留一句引子，往后有长篇铺陈，也有短句停顿。"
+    ],
+    "LBVT": [
+      "A small opening cue sets up a long shoot with close-ups, wide shots and a busy crew.",
+      "开场口令很短，后面却是一场长戏，远景、特写和工具组轮番上阵。"
+    ]
+  },
+  "styleAxes": {
+    "en": [
+      [
+        "Session span",
+        "Short",
+        "Long",
+        "Short: 1–4 eligible inputs. Long: 8 or more. With 5–7 the span stays open."
+      ],
+      [
+        "Input distribution",
+        "Front-loaded",
+        "Back-loaded",
+        "Compare the first input with the median length of the rest. One must be at least twice the other. Requires 3 inputs."
+      ],
+      [
+        "Follow-up rhythm",
+        "Even",
+        "Varied",
+        "After the first input, over half of neighboring lengths differ by a factor of at most 1.5 or at least 3. Requires 4 inputs."
+      ],
+      [
+        "Tool events",
+        "Dialogue",
+        "Tools",
+        "No recorded calls or at least as many matched calls as inputs. Requires 4 inputs. Searches and completion mirrors add no pairs. Incomplete matches stay open."
+      ]
+    ],
+    "zh-CN": [
+      [
+        "会话篇幅",
+        "短篇",
+        "长篇",
+        "时段内有 1–4 条合格输入为短篇，至少 8 条为长篇，5–7 条暂不判定。"
+      ],
+      [
+        "信息分布",
+        "前置",
+        "后展",
+        "比较时段内首条合格输入的长度与后续长度中位数，一方至少为另一方的 2 倍。至少需要 3 条输入。"
+      ],
+      [
+        "表达节奏",
+        "匀拍",
+        "变拍",
+        "跳过首条，比较后续相邻输入的长短。过半长短比不超过 1.5 倍为匀拍，过半达到 3 倍为变拍。至少需要 4 条输入。"
+      ],
+      [
+        "工具参与",
+        "对话场",
+        "工具场",
+        "未记录到工具调用，或已配对的调用次数至少等于输入数。至少需要 4 条输入，搜索和完成项镜像不增加配对数，配对不完整时留空。"
+      ]
+    ]
+  },
+  "dimensions": [
+    [
+      "S",
+      "L"
+    ],
+    [
+      "F",
+      "B"
+    ],
+    [
+      "E",
+      "V"
+    ],
+    [
+      "D",
+      "T"
+    ]
+  ],
+  "conductor": [
+    [
+      "Others write code.",
+      "You conduct a symphony!"
+    ],
+    [
+      "别人都在敲代码，",
+      "你在指挥交响乐！"
+    ]
+  ]
+}
