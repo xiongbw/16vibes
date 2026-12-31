@@ -485,3 +485,7 @@ Home clears the current analysis. Remove the exit screen and browser shutdown co
 Amend 0080 to offer interactive terminal input alongside the [system picker](../architecture/overview.md#manual-selection) for deep locations. Accept one absolute path per prompt outside the browser. Distinguish a five-minute native timeout from cancellation and failure, preserving prior selections.
 
 Amend 0118 to keep selection context in the report and remove the scope caption and flanking rules from the [character card](../algorithm/record-style.md#character-card) in both languages. Retain the character, brand, domain and sample marking.
+
+## 0120 · Accepted · Build the public homepage as static files
+
+Apply decision 0004 to the [Classic homepage](../design/design-system.md#classic-website). Build both languages from reviewed website assets. Refresh portraits, localized definitions and synthetic images separately from the product. Use `https://16vibes.com` as the canonical origin and `16vibes.com` as plain text on character cards. Prepare the site for Git-backed Cloudflare Pages with only the static directory as output. The [static output](../../site/README.md#static-output) must work without local service access, transcripts, telemetry or credentials. Keep domain and package release state independent. Give visitors a sample to explore before the package becomes available. Let them copy the command for later while showing availability separately in the hero and start guide.

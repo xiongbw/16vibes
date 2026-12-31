@@ -6,13 +6,17 @@ Explore the coding style in your selected Claude Code and Codex sessions. 16Vibe
 
 ![The Architect, the CEO, the Debugger and the Vibe Wizard](docs/design/classic-lineup.png)
 
+[简体中文](README.zh-CN.md) · [Documentation](docs/README.md) · [Website source](site/README.md)
+
 ## Quick start
 
 The experimental browser app runs from source. There is no packaged release yet.
 
-From a checkout, install and build once with Node.js 22.20.0 and pnpm 11.22.0. Add `--offline` to the install command when dependencies are cached.
+Clone the repository and build once with Node.js 22.20.0 and pnpm 11.22.0. Add `--offline` to the install command when dependencies are cached.
 
 ```sh
+git clone https://github.com/xiongbw/16vibes
+cd 16vibes
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
 pnpm start
@@ -29,6 +33,8 @@ pnpm start
 
 ## Common questions
 
+- **Deep folder?** Paste its path in the Windows address bar or press **⌘⇧G** in the Mac dialog. You can also choose **Paste a path in the launch terminal** and enter one absolute path there.
+
 - **No result?** Expand **File breakdown**. Unsupported records or uncertain versions can exclude an entire history. If records are outside the period, choose **Adjust files or dates**. Each retry needs confirmation.
 - **Too many files?** Select up to 256 files totaling at most 1 GiB. Shortening the period does not reduce the scan size. Additional checks may still exceed [resource limits](docs/algorithm/report-validation.md#coverage-capacity).
 - **Lost the page?** A same-tab reload can restore the view without starting another analysis. If needed, reopen the full private terminal link while the service is still running. Otherwise restart with `pnpm start`. Review your choices before continuing.
@@ -43,10 +49,10 @@ These results are for fun and describe only the selected records. Automation, pa
 
 Use invented examples. Do not send session files, screenshots, transcript text, paths, launch links, credentials or personal reports with feedback.
 
-[简体中文](README.zh-CN.md) · [Documentation](docs/README.md)
-
 ## License and sharing
 
 Original code and documentation use the [MIT License](LICENSE). [Artwork and brand terms](ASSETS.md#english) cover the illustrations, logos and sample images. You can share, crop and translate your own card, including in sponsored videos, without extra credit or approval.
 
 You can create and share noncommercial fan art and memes for free. Credit the characters to 16Vibes and make clear the work is unofficial.
+
+[Third-party notices](THIRD_PARTY_NOTICES.md) · [Contributing](CONTRIBUTING.md)
