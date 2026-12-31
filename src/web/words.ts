@@ -75,6 +75,8 @@ const pairs = {
   dateLabel: ['Period','日期范围'], year: ['Past year','过去一年'], all: ['All dates','全部日期'], custom: ['Custom','自定义'],
   '7': ['Last 7 days','最近 7 天'], '30': ['Last 30 days','最近 30 天'], '90': ['Last 90 days','最近 90 天'],
   loading: ['Waiting for selection or checking metadata…','等待选择或检查元数据中…'],
+  pickerHint: ['Check the system dialog. If it doesn’t appear, cancel and try again.', '请在系统窗口中选择。若窗口未出现，可点「取消」后重试。'],
+  pickerCancelled: ['Selection cancelled. Your file list is unchanged.', '已取消选择，文件列表保持不变。'],
   checking: ['Checking file','检查文件'], verifying: ['Verifying file','核验文件'], resolving: ['Resolving history','核对会话关系'],
   evaluating: ['Analyzing sessions','分析会话'], reporting: ['Preparing report','生成报告'], cancel: ['Cancel','取消'],
   fallback: ['Enter a path in the launch terminal','在启动终端输入路径'], terminal: ['No interactive terminal available. Restart in a terminal.','没有交互式终端，请在终端中重新启动。'],

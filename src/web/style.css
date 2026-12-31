@@ -112,7 +112,7 @@ details:last-child{padding-bottom:0}
 .source-cards button{display:flex;position:relative;align-items:center;justify-content:center;gap:12px;padding:22px 32px;font-size:1.16rem;letter-spacing:-.02em;border-radius:18px}
 .source-cards button:hover:not(:disabled){background:#fffefa;border-color:var(--accent)}
 .source-cards button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#faf6ff;color:var(--deep)}
-.source-cards [aria-disabled=true]{cursor:progress}
+.source-cards [aria-disabled=true]{cursor:default}
 .source-cards span{position:absolute;right:12px;top:12px;width:19px;height:19px;border:1px solid #b8aea2;border-radius:6px;font-size:14px;line-height:17px}
 .source-cards [aria-pressed=true] span{background:var(--accent);color:white;border-color:var(--accent)}
 .source-files{border:1px solid var(--line);border-radius:18px;background:var(--card);margin-top:16px;padding:0 18px 6px}

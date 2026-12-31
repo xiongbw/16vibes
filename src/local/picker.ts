@@ -9,11 +9,19 @@ export type Picker = (options: Pick, signal: AbortSignal) => Promise<string[] | 
 export function dialog(platform: string, folder: boolean) {
   if (platform === 'darwin') {
     const script = [
-      "ObjC.import('AppKit')", '$.NSApplication.sharedApplication.activateIgnoringOtherApps(true)',
+      "ObjC.import('AppKit')", 'const app = $.NSApplication.sharedApplication',
+      // The command-line host has no app window. Let the panel join the browser's Space.
+      'app.setActivationPolicy($.NSApplicationActivationPolicyAccessory)',
       'const panel = $.NSOpenPanel.openPanel', 'panel.resolvesAliases = false',
       'panel.canChooseFiles = ' + !folder, 'panel.canChooseDirectories = ' + folder,
       'panel.allowsMultipleSelection = ' + !folder,
-      'const paths = []', 'if (panel.runModal === 1) {', '  const urls = panel.URLs',
+      'panel.collectionBehavior = $.NSWindowCollectionBehaviorMoveToActiveSpace | $.NSWindowCollectionBehaviorFullScreenAuxiliary',
+      'app.activateIgnoringOtherApps(true)',
+      'const response = Number(panel.runModal)', 'const paths = []',
+      'if (response !== 0) {',
+      '  if (response !== 1) throw Error("Unexpected panel response")',
+      '  const urls = panel.URLs',
+      '  if (!urls.count) throw Error("Missing selection")',
       '  for (let i = 0; i < urls.count; i++) paths.push(ObjC.unwrap(urls.objectAtIndex(i).path))',
       '}', 'JSON.stringify(paths)'
     ].join('\n')

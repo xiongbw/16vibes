@@ -1,5 +1,6 @@
 import test, { type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
+import { runInNewContext } from 'node:vm'
 import { join } from 'node:path'
 import { readFileSync, appendFileSync, linkSync, utimesSync, realpathSync, mkdirSync, truncateSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
 import { setTimeout as pause } from 'node:timers/promises'
@@ -62,6 +63,28 @@ test('reviewed input rejects leaf, parent, hard link and in-place changes before
     assert.equal(result.status, 'complete')
     assert.equal(result.files[0]!.status, 'rejected')
     assert.equal(result.files[0]!.coverage.rows.candidate, 0)
+  }
+})
+
+test('Mac picker distinguishes cancellation from a confirmed selection without URLs', () => {
+  const app = { setActivationPolicy() {}, activateIgnoringOtherApps() {} }
+  for (const folder of [true,false]) {
+    const script = dialog('darwin',folder)!.args.at(-1)!
+    const runPanel = (response: number, paths: string[]) => {
+      const panel = {
+        runModal: response,
+        URLs: { count:paths.length, objectAtIndex: (i:number) => ({ path:paths[i] }) }
+      }
+      return JSON.parse(runInNewContext(script, {
+        ObjC: { import() {}, unwrap: (value:string) => value },
+        $: { NSApplication:{ sharedApplication:app }, NSOpenPanel:{ openPanel:panel } }
+      }))
+    }
+    const paths = folder ? ['/synthetic/文件夹 B'] : ['/synthetic/a.jsonl','/synthetic/b.jsonl']
+    assert.deepEqual(runPanel(1,paths),paths)
+    assert.deepEqual(runPanel(0,paths),[])
+    assert.throws(() => runPanel(1,[]))
+    assert.throws(() => runPanel(-1,paths))
   }
 })
 

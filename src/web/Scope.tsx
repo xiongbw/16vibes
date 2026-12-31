@@ -80,7 +80,7 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
   const active = tools.filter(s => sources[s])
   const [manual, showManual] = useState<Source>()
   const [recursive, include] = useState(false)
-  const [finding, wait] = useState<Source>()
+  const [finding, wait] = useState<{ source: Source; picker?: boolean }>()
   const [fallback, offer] = useState<Find>()
   const [warning, notify] = useState<keyof typeof t>()
   const [rescanned, setRescanned] = useState(initial.rescanned)
@@ -128,7 +128,7 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
     showManual(target); include(false); offer(undefined)
   }
   async function remove(source: Source) {
-    wait(source)
+    wait({ source })
     const reply = await request({ action: 'remove', source })
     wait(undefined)
     if (!reply.files) return notify('failed')
@@ -141,10 +141,13 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
   }
   async function find(source: Source, kind: Find['kind'], terminal = false) {
     const a: Find = { action: 'find', mode:styleMode ? 'style' : highlights ? 'highlights' : 'coverage', source, kind, recursive: kind === 'folder' && recursive, terminal }
-    wait(source); notify(undefined); offer(undefined)
+    wait({ source, picker: kind !== 'standard' && !terminal }); notify(undefined); offer(undefined)
     const reply = await request(a)
     wait(undefined)
-    if (reply.error === 'cancelled') return
+    if (reply.error === 'cancelled') {
+      if (kind !== 'standard') notify('pickerCancelled')
+      return
+    }
     const status: Discovery = {}
     if (reply.error === 'unavailable') { offer(a); return }
     else if (reply.error) status.warning = reply.error
@@ -184,7 +187,7 @@ export function Scope({ restoredSources, remember, styleMode, highlights, lang, 
         <span aria-hidden="true">{sources[s] && '✓'}</span>
       </button>)}
     </fieldset>
-    {finding && <p role="status">{tool(finding)} · {t.loading} <button onClick={() => request({ action: 'cancel' })}>{t.cancel}</button></p>}
+    {finding && <p role="status">{tool(finding.source)} · {finding.picker ? t.pickerHint : t.loading} <button onClick={() => request({ action: 'cancel' })}>{t.cancel}</button></p>}
     {active.length > 0 && <fieldset disabled={starting || !!finding}>
       <div className="eyebrow">02 · {t.scope}</div>
       {files.length > 0 && <>
