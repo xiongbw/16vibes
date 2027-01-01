@@ -16,7 +16,7 @@ With Node.js 22.20.0 or later, run the [published app](https://www.npmjs.com/pac
 npx 16vibes
 ```
 
-Keep the terminal open while using the app. If asked to install `16vibes`, confirm to continue. Run the same command next time.
+If asked to install `16vibes`, confirm to continue. Keep the terminal open. If the browser does not open automatically, open the link shown in the terminal on this computer. Keep the link private. Run the same command next time.
 
 1. Choose **Explore collaboration style**. Select Codex, Claude Code (experimental) or both. Only names and metadata are checked at this point. If nothing appears, use **Add local files** under the tool.
 2. Expand a group to review individual files. Check the selection and dates (last 90 days by default). For **Custom**, pick both dates on the calendar. **All dates** removes the lower bound.
