@@ -1,7 +1,7 @@
 export const en = {
   title: '16Vibes — What’s your coding vibe?',
   description: 'Discover your AI coding style in selected Claude Code and Codex sessions. Meet 16 characters, explore a sample report and see what stays on your computer.',
-  skip: 'Skip to content', nav: 'Main menu', language: '简体中文',
+  skip: 'Skip to content', nav: 'Main menu', language: 'Language',
   characters: 'Characters', how: 'How it works', demo: 'Sample report', faq: 'FAQ',
   eyebrow: '16 characters. No quiz.',
   titleStart: 'What’s your coding', emphasis: 'vibe?',
@@ -47,7 +47,7 @@ export const en = {
 export const zh = {
   title: '16Vibes — 和 AI 写代码，你是哪一派？',
   description: '从你选择的 Claude Code 和 Codex 会话中，看看你和 AI 写代码的协作风格。认识 16个角色，翻翻示例报告，了解本地分析如何保护隐私。',
-  skip: '跳到正文', nav: '主导航', language: 'English',
+  skip: '跳到正文', nav: '主导航', language: '语言',
   characters: '角色图鉴', how: '怎么玩', demo: '示例报告', faq: '常见问题',
   eyebrow: '16个角色，不用答题。',
   titleStart: '和 AI 写代码，', emphasis: '你是哪一派？',

@@ -84,7 +84,8 @@ window.addEventListener('hashchange', () => {
   if (!key) location.reload()
   else history.replaceState(null, '', '/')
 })
-const initialLang = navigator.language.startsWith('zh') ? 'zh-CN' : 'en'
+const locale = new Intl.Locale(navigator.language)
+const initialLang = locale.language === 'zh' && locale.maximize().script === 'Hans' ? 'zh-CN' : 'en'
 clipboard()
 type View = 'resetting' | 'restoring' | 'home' | 'scope' | 'job' | 'result' | 'lost'
 
@@ -180,15 +181,24 @@ function App() {
     return () => { active = false }
   },[style])
   const report = style && <StyleView portraits={portraits} live data={style} lang={lang} edit={edit} rescan={() => edit(true)}/>
-  function changeLanguage() {
+  function changeLanguage(next: Language) {
     const anchor = [...document.querySelectorAll('#report section, #report article, #report .audit')].reverse()
       .find(el => el.getBoundingClientRect().top < 90)
     const offset = anchor?.getBoundingClientRect().top
-    const next = lang === 'en' ? 'zh-CN' : 'en'
     preferences.language = next
     flushSync(() => language(next))
     if (anchor && offset !== undefined) window.scrollBy(0,anchor.getBoundingClientRect().top - offset)
   }
+  const picker = <label className="locale-picker">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2 12h20"/>
+    </svg>
+    <select aria-label={lang === 'en' ? 'Language' : '语言'} value={lang}
+      onChange={event => changeLanguage(event.target.value as Language)}>
+      <option lang="en" value="en">English</option>
+      <option lang="zh-CN" value="zh-CN">简体中文</option>
+    </select>
+  </label>
   if (view === 'restoring' || view === 'resetting') return <main className="check-progress" aria-busy="true">
     <i className="brand-mark" aria-hidden="true"/>
     {reply.error === 'busy' && <><p role="status">{t.loading}</p>
@@ -200,13 +210,13 @@ function App() {
     <h2>{missingKey ? t.missingKey : t.lost}</h2>
     <p>{t.restart}</p>
     <details><summary>{t.recoveryHelp}</summary><p>{t.reconnect}</p></details>
-    <button onClick={changeLanguage}>{lang === 'en' ? '简体中文' : 'English'}</button>
+    {picker}
   </section></main>
   const p = reply.progress
   return <>
     <header><button className="brand" onClick={home}><i className="brand-mark" aria-hidden="true"/>16Vibes</button>
       <nav>{view !== 'home' && <button onClick={home}>{t.home}</button>}
-        <button onClick={changeLanguage}>{lang === 'en' ? '简体中文' : 'English'}</button></nav>
+        {picker}</nav>
     </header>
     {warn && <button className="warn" onClick={() => request({action:'touch'})}>{t.idle}</button>}
     {view === 'home' && <main><div className="hero">

@@ -2,11 +2,11 @@ let visibility
 let switching = false
 
 async function switchLanguage(event) {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  event.preventDefault()
   if (switching) return
+  const select = event.currentTarget
+  const url = select.value
+  select.disabled = true
   switching = true
-  const url = event.currentTarget.href
   try {
     const response = await fetch(url)
     if (!response.ok) throw Error('Translation unavailable')
@@ -45,7 +45,7 @@ async function switchLanguage(event) {
 }
 
 function initPage() {
-  document.querySelector('.language').onclick = switchLanguage
+  document.querySelector('.language').onchange = switchLanguage
   const menu = document.querySelector('.menu')
   const nav = document.querySelector('nav')
   function showMenu(open) {
