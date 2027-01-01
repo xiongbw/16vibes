@@ -1,6 +1,6 @@
 # 16Vibes documentation
 
-The [local browser](algorithm/report-validation.md#browser-workflow) describes collaboration in selected records. The [adapters](architecture/adapter-validation.md), scoring and report views have offline synthetic tests. The CLI also supports synthetic personal profiles. There is no packaged release yet.
+The [local browser](algorithm/report-validation.md#browser-workflow) describes collaboration in selected records. The [adapters](architecture/adapter-validation.md), scoring and report views have offline synthetic tests. The CLI also supports synthetic personal profiles. Run the [published browser app](https://www.npmjs.com/package/16vibes) with `npx 16vibes` on Node.js 22.20.0 or later.
 
 - [Glossary](../GLOSSARY.md) distinguishes sessions, goals, steps and behavior events.
 - [Architecture](architecture/overview.md) defines the initial input scope and explains how source records become a profile.

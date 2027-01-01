@@ -10,7 +10,15 @@ Explore the coding style in your selected Claude Code and Codex sessions. 16Vibe
 
 ## Quick start
 
-The experimental browser app runs from source. There is no packaged release yet.
+With Node.js 22.20.0 or later, run the [published app](https://www.npmjs.com/package/16vibes) in a terminal:
+
+```sh
+npx 16vibes
+```
+
+Keep the terminal open while using the app. If asked to install `16vibes`, confirm to continue. Run the same command next time.
+
+### Run from source
 
 Clone the repository and build once with Node.js 22.20.0 and pnpm 11.22.0. Add `--offline` to the install command when dependencies are cached.
 
