@@ -10,7 +10,7 @@ const { styleNames, styleLines, styleAxes, dimensions, conductor } =
   JSON.parse(readFileSync(join(media,'catalog.json'),'utf8'))
 const codes = Object.keys(styleNames)
 const lineup = ['SFED', 'SFET', 'LFET', 'LFVD']
-const released = process.env.SITE_RELEASE === 'published'
+const released = process.env.SITE_RELEASE !== 'prerelease'
 const origin = 'https://16vibes.com'
 const production = process.env.SITE_PRODUCTION === '1'
 

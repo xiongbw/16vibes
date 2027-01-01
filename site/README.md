@@ -7,7 +7,7 @@ The [design guide](../docs/design/design-system.md) sets the palette, character 
 From the repository root with Node 22.20 or newer, run:
 
 ```sh
-SITE_RELEASE=published node site/build.mjs
+node site/build.mjs
 node site/tools/build-check.mjs
 python3 -m http.server 4238 -b 127.0.0.1 -d site/dist
 ```
@@ -20,7 +20,7 @@ With the preview running, use a second terminal for `node site/tools/check.mjs h
 
 Serve only `site/dist` at the origin root. The build recreates this directory and copies explicit filenames. It ships static HTML, CSS, browser JavaScript, the favicon, 16 portraits, six public PNGs and routing/indexing files. The application server, analysis code, renderer, fixture data, tests and source catalog stay outside the output. There are no runtime dependencies, Functions, analytics or session APIs.
 
-The canonical pages are `https://16vibes.com/en/` and `https://16vibes.com/zh/`. The root uses English as its static fallback and canonical. It sends browsers whose primary language resolves to Simplified Chinese to /zh/ while retaining query parameters and the fragment. Explicit /en/ and /zh/ links override detection. The local app uses the same script rule on a fresh launch and keeps manual choices in memory during reload. The two pages link to each other via hreflang with English as x-default. Each has localized Open Graph and Twitter metadata and a 1200 × 630 image. A normal language switch updates content and metadata in place and preserves the reading position. A top-level 404 page handles unknown paths.
+The canonical pages are `https://16vibes.com/en/` and `https://16vibes.com/zh/`. The root falls back to English and uses /en/ as its canonical URL. It sends browsers whose primary language resolves to Simplified Chinese to /zh/ while retaining query parameters and the fragment. Explicit /en/ and /zh/ links override detection. The website selects its own language independently of the installed app. The two pages link to each other via hreflang with English as x-default. Each has localized Open Graph and Twitter metadata and a 1200 × 630 image. A normal language switch updates content and metadata in place and preserves the reading position. A top-level 404 page handles unknown paths.
 
 ## Cloudflare Pages with GitHub
 
@@ -39,7 +39,14 @@ Keep the [build settings](https://developers.cloudflare.com/pages/configuration/
 
 - Default builds ask crawlers to stay out through robots.txt, HTML noindex and a Pages response header. Canonical and social URLs always use the public origin. Leave `SITE_PRODUCTION` unset for local and branch previews.
 - Set `SITE_PRODUCTION=1` only for the approved public build. It enables crawling and generates `/sitemap.xml` with the two canonical URLs. Verify HTTPS for the apex, redirects from www and the production pages.dev hostname, the 404 status, both cards and search directives on the final host.
-- Set `SITE_RELEASE=published` in both environments for the published npm command. Omit it only to simulate the pre-release notice.
+- The default build shows the published command. Explicit SITE_RELEASE=published also works. Use SITE_RELEASE=prerelease only to reproduce the historical notice.
+
+### First deployment and verification
+
+1. Verify the reviewed site commit is on GitHub and select the Pages Git integration. Saving the project starts the first deployment. Keep indexing disabled until the custom host passes review. The production branch already serves a public Pages address at this point.
+2. On the generated host, test both language URLs, the copy button, the sample images and a missing path. Check for a 404 status and the noindex response header. Confirm the build log uses the reviewed commit and only uploads the static output.
+3. In Pages, choose [Custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/) and add 16vibes.com. Verify active HTTPS first. Configure [Bulk Redirects](https://developers.cloudflare.com/pages/how-to/redirect-to-custom-domain/) for the production Pages hostname and www if enabled. Keep paths and query strings, and leave branch preview hosts accessible.
+4. After approval, enable indexing in production only and rebuild. Check the final response headers, crawler rules, both sitemap URLs and localized social previews. Keep the previous deployment available for [rollback](https://developers.cloudflare.com/pages/configuration/rollbacks/).
 
 ## Refresh public artwork
 

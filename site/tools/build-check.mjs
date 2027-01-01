@@ -22,8 +22,16 @@ try {
   const assets = ['index.html','zh/index.html','en/index.html','404.html','robots.txt',
     'style.css','site.js','favicon.svg',...art.map(code=>'art/'+code.toLowerCase()+'.webp'),...samples]
   writeFileSync(join(temp,'media','unrelated.txt'),'must stay private')
+  // A new Pages project starts with a working command and indexing disabled.
+  execFileSync(process.execPath,['build.mjs'],{cwd:temp,env:{}})
+  for (const folder of ['','en','zh']) {
+    const html = read(join(folder,'index.html'))
+    assert.match(html,/noindex/)
+    assert.match(html,/<code>npx 16vibes<\/code>/)
+    assert.doesNotMatch(html,/not yet released|not available yet|尚未发布|发布后/i)
+  }
   for (const production of [true,false]) for (const published of [true,false]) {
-    const env = { SITE_RELEASE:published ? 'published':'', SITE_PRODUCTION:production ? '1':'' }
+    const env = { SITE_RELEASE:published ? 'published':'prerelease', SITE_PRODUCTION:production ? '1':'' }
     execFileSync(process.execPath,['build.mjs'],{cwd:temp,env})
     const files = readdirSync(out,{recursive:true,withFileTypes:true})
       .filter(entry=>!entry.isDirectory()).map(entry=>relative(out,join(entry.parentPath,entry.name)).split(sep).join('/'))
