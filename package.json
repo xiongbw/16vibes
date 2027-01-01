@@ -1,6 +1,26 @@
 {
   "name": "16vibes-workspace",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "description": "Discover your AI coding style with local analysis of Codex and Claude Code sessions.",
+  "homepage": "https://16vibes.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiongbw/16vibes.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xiongbw/16vibes/issues"
+  },
+  "keywords": [
+    "16vibes",
+    "codex",
+    "claude-code",
+    "ai-coding",
+    "vibe-coding",
+    "coding-style",
+    "local-first",
+    "privacy",
+    "cli"
+  ],
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
