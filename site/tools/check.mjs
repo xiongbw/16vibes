@@ -8,6 +8,77 @@ const origin = new URL(process.argv[2]).origin
 if (!origin.startsWith('http://127.0.0.1:')) throw Error('Pass a local preview URL')
 const browser = await chromium.launch({channel:'chrome', chromiumSandbox:true})
 const failures = []
+
+async function checkMobileMenu(path) {
+  const phone = await browser.newPage({
+    viewport:{width:390,height:844}, isMobile:true, hasTouch:true, reducedMotion:'reduce'
+  })
+  phone.setDefaultTimeout(5000)
+  const menu = phone.locator('.menu')
+  const nav = phone.locator('nav')
+  const first = nav.locator('a').first()
+  const github = nav.locator('.git')
+  const repo = 'https://github.com/xiongbw/16vibes'
+  // Intercept the first navigation of the new tab too.
+  await phone.context().route('**/*', route => {
+    const url = route.request().url()
+    if (url.startsWith(origin+'/')) return route.continue()
+    if (url === repo) return route.fulfill({contentType:'text/html',body:'GitHub'})
+    failures.push(url)
+    return route.abort()
+  })
+  phone.on('pageerror', error => failures.push(error.message))
+  async function checkMenu(open) {
+    assert.equal(await menu.getAttribute('aria-expanded'), String(open))
+    assert.equal(await nav.isVisible(), open)
+  }
+  try {
+    const home = origin+'/'+path+'/'
+    for (const hash of ['#demo','#characters','#how','#faq',null]) {
+      await phone.goto(home)
+      await menu.tap()
+      await checkMenu(true)
+      assert.ok(await first.evaluate(link => link === document.activeElement))
+      const link = hash ? nav.locator('a[href="'+hash+'"]') : github
+      // Reproduce Safari moving focus to BODY before the link receives its click.
+      await link.evaluate(anchor => {
+        anchor.addEventListener('pointerdown', () => document.body.focus(), {once:true})
+      })
+      if (hash) {
+        await link.tap()
+        await phone.waitForURL(home+hash)
+        await phone.waitForFunction(id => {
+          const box = document.getElementById(id).getBoundingClientRect()
+          return scrollY > 0 && box.top < innerHeight && box.bottom > 0
+        }, hash.slice(1))
+      } else {
+        const [popup] = await Promise.all([phone.waitForEvent('popup'), link.tap()])
+        await popup.waitForURL(repo)
+        await popup.close()
+        assert.equal(phone.url(),home)
+      }
+      await checkMenu(false)
+    }
+    await menu.tap()
+    await phone.locator('.hero code').tap()
+    await checkMenu(false)
+    await menu.focus()
+    await phone.keyboard.press('Enter')
+    await checkMenu(true)
+    await phone.keyboard.press('Tab')
+    assert.ok(await nav.locator('a').nth(1).evaluate(link => link === document.activeElement))
+    await phone.keyboard.press('Escape')
+    await checkMenu(false)
+    assert.ok(await menu.evaluate(button => button === document.activeElement))
+    await phone.keyboard.press('Space')
+    await phone.keyboard.press('Shift+Tab')
+    await checkMenu(false)
+    assert.ok(await phone.locator('.brand').evaluate(link => link === document.activeElement))
+  } finally {
+    await phone.close()
+  }
+}
+
 try {
   const page = await browser.newPage({reducedMotion:'reduce'})
   // Test the write without touching the operator's clipboard.
@@ -41,6 +112,7 @@ try {
     await probe.close()
   }
   for (const [path,lang] of [['zh','zh-CN'],['en','en']]) {
+    await checkMobileMenu(path)
     for (const width of [320,360,390,661,768,860,1024,1280,1440]) {
       await page.setViewportSize({width,height:width===1440 ? 960 : 844})
       await page.goto(origin+'/'+path+'/')
