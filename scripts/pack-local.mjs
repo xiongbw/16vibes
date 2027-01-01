@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 // Keep the private checkout distinct so npx resolves the published executable.
 const name = '16vibes'
-const { engines, license, version: releaseVersion } = JSON.parse(readFileSync('package.json', 'utf8'))
+const { description, homepage, repository, bugs, keywords, engines, license, version: releaseVersion } = JSON.parse(readFileSync('package.json', 'utf8'))
 const candidate = process.argv[2] === '--candidate'
 const version = candidate ? releaseVersion : '0.0.0-local'
 const stage = mkdtempSync(join(tmpdir(), '16vibes-pack-'))
@@ -13,6 +13,7 @@ try {
   // Compile only the launcher, its worker and their imports in an empty directory.
   execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.local.json', '--outDir', stage], { stdio: 'inherit' })
   cpSync('dist/web', join(stage, 'web'), { recursive: true })
+  copyFileSync('scripts/npm-readme.md', join(stage, 'README.md'))
   for (const file of ['LICENSE', 'ASSETS.md', 'THIRD_PARTY_NOTICES.md']) {
     copyFileSync(file, join(stage, file))
   }
@@ -22,6 +23,7 @@ try {
   chmodSync(bin, 0o755)
   writeFileSync(join(stage, 'package.json'), JSON.stringify({
     name, version, private: !candidate, license,
+    description, homepage, repository, bugs, keywords,
     engines, type: 'module', bin: { [name]: entry }
   }, null, 2))
   const args = ['pack', '--offline', '--ignore-scripts']
