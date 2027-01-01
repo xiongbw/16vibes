@@ -57,9 +57,10 @@ function initPage() {
     if (nav.classList.contains('open')) nav.firstElementChild.focus()
   }
   nav.addEventListener('focusout', event => {
-    if (event.relatedTarget && !nav.contains(event.relatedTarget) && event.relatedTarget !== menu) {
-      showMenu(false)
-    }
+    // Safari can focus the body mid-tap. Keep the link visible until click.
+    const next = event.relatedTarget
+    if (!next || next === document.body || next === menu || nav.contains(next)) return
+    showMenu(false)
   })
   document.onclick = event => {
     if (!menu.contains(event.target)) showMenu(false)
