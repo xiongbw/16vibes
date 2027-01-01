@@ -27,6 +27,19 @@ try {
     if (response.status() >= 400) failures.push(response.url())
   })
   page.setDefaultTimeout(5000)
+  for (const locale of ['zh-CN','zh-SG','zh-Hans','zh-TW','zh-Hant','zh-HK','en-US','ja-JP']) {
+    const probe = await browser.newPage({locale})
+    const simplified = ['zh-CN','zh-SG','zh-Hans'].includes(locale)
+    await probe.goto(origin+'/?test=1#faq')
+    if (simplified) await probe.waitForURL('**/zh/?test=1#faq')
+    assert.equal(await probe.locator('html').getAttribute('lang'), simplified ? 'zh-CN' : 'en')
+    assert.equal(await probe.locator('.language').inputValue(),simplified ? '/zh/' : '/en/')
+    assert.equal(new URL(probe.url()).search + new URL(probe.url()).hash, '?test=1#faq')
+    const explicit = simplified ? '/en/' : '/zh/'
+    await probe.goto(origin+explicit)
+    assert.equal(await probe.locator('.language').inputValue(),explicit)
+    await probe.close()
+  }
   for (const [path,lang] of [['zh','zh-CN'],['en','en']]) {
     for (const width of [320,360,390,661,768,860,1024,1280,1440]) {
       await page.setViewportSize({width,height:width===1440 ? 960 : 844})
@@ -102,7 +115,7 @@ try {
       })
       const originalTitle = await page.title()
       for (const locale of [lang==='en' ? 'zh-CN' : 'en', lang]) {
-        await page.locator('.language').click()
+        await page.locator('.language').selectOption(locale === 'en' ? '/en/' : '/zh/')
         await page.waitForFunction(value => document.documentElement.lang === value, locale)
         assert.ok(await page.evaluate(() => window.samePage && scrollY === 8 && !location.hash))
         assert.equal(await page.locator('details[open]').count(),1)

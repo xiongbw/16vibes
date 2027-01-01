@@ -10,7 +10,7 @@ const { styleNames, styleLines, styleAxes, dimensions, conductor } =
   JSON.parse(readFileSync(join(media,'catalog.json'),'utf8'))
 const codes = Object.keys(styleNames)
 const lineup = ['SFED', 'SFET', 'LFET', 'LFVD']
-const released = process.env.SITE_RELEASE === 'published'
+const released = process.env.SITE_RELEASE !== 'prerelease'
 const origin = 'https://16vibes.com'
 const production = process.env.SITE_PRODUCTION === '1'
 
@@ -42,7 +42,6 @@ const routes = { en:'/en/', 'zh-CN':'/zh/' }
 function page(lang, t) {
   const english = lang === 'en'
   const index = english ? 0 : 1
-  const other = english ? 'zh-CN' : 'en'
   const name = code => styleNames[code][index]
   const portrait = (code, hero) => `<img src="/art/${code.toLowerCase()}.webp" alt="" ${hero ? 'fetchpriority="high"' : 'loading="lazy"'}>`
   function figure(code, hero) {
@@ -106,7 +105,12 @@ ${production ? '' : '<meta name="robots" content="noindex, nofollow">'}
     ${repo}
   </nav>
   <div class="tools">
-    <a class="language" lang="${other}" hreflang="${other}" href="${routes[other]}">${icon('globe')}${t.language}</a>
+    <label class="locale-picker">${icon('globe')}
+      <select class="language" aria-label="${t.language}">
+        <option lang="en" value="${routes.en}"${english ? ' selected' : ''}>English</option>
+        <option lang="zh-CN" value="${routes['zh-CN']}"${english ? '' : ' selected'}>简体中文</option>
+      </select>
+    </label>
     ${repo}
     <button class="menu" aria-controls="nav" aria-expanded="false" aria-label="${t.menu}">${icon('menu')}</button>
   </div>
@@ -190,7 +194,16 @@ for (const [lang,copy] of [['en',en],['zh-CN',zh]]) {
   mkdirSync(folder,{recursive:true})
   const html = page(lang,copy)
   writeFileSync(join(folder,'index.html'),html)
-  if (lang === 'en') writeFileSync(join(out,'index.html'),html)
+  if (lang === 'en') {
+    // Only the neutral entry point negotiates. Shared locale URLs always win.
+    const detect = `<script>
+const locale = new Intl.Locale(navigator.language)
+if (locale.language === 'zh' && locale.maximize().script === 'Hans') {
+  location.replace('/zh/' + location.search + location.hash)
+}
+</script>`
+    writeFileSync(join(out,'index.html'),html.replace('</head>',detect+'\n</head>'))
+  }
 }
 
 writeFileSync(join(out,'404.html'), `<!doctype html>

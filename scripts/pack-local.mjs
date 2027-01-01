@@ -3,7 +3,9 @@ import { chmodSync, copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync, wri
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const { name, engines, license, version: releaseVersion } = JSON.parse(readFileSync('package.json', 'utf8'))
+// Keep the private checkout distinct so npx resolves the published executable.
+const name = '16vibes'
+const { engines, license, version: releaseVersion } = JSON.parse(readFileSync('package.json', 'utf8'))
 const candidate = process.argv[2] === '--candidate'
 const version = candidate ? releaseVersion : '0.0.0-local'
 const stage = mkdtempSync(join(tmpdir(), '16vibes-pack-'))
