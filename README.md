@@ -1,12 +1,24 @@
-# 16Vibes
+<p align="center">
+  <a href="https://16vibes.com/en/">
+    <img src="site/media/samples/en-social.png" alt="16Vibes: What's your coding vibe? Four illustrated AI coding characters" width="860">
+  </a>
+</p>
 
-**16 coding styles. Zero questions.**
+<h1 align="center">16Vibes</h1>
 
-Explore the coding style in your selected Claude Code and Codex sessions. 16Vibes runs locally without an account or a model API key.
+<p align="center"><strong>16 coding styles. Zero questions.</strong></p>
+<p align="center">Think MBTI for AI coding, without the questionnaire.<br>Discover how you collaborate with AI from your selected Codex and Claude Code sessions.</p>
 
-![The Architect, the CEO, the Debugger and the Vibe Wizard](docs/design/classic-lineup.png)
+<p align="center">
+  <a href="https://16vibes.com/en/"><strong>Website</strong></a> ·
+  <a href="https://16vibes.com/en/#demo"><strong>View demo</strong></a> ·
+  <a href="https://github.com/xiongbw/16vibes"><strong>⭐ Star</strong></a> ·
+  <a href="https://www.npmjs.com/package/16vibes">npm</a> ·
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="docs/README.md">Documentation</a>
+</p>
 
-[简体中文](README.zh-CN.md) · [Documentation](docs/README.md) · [Website source](site/README.md)
+<p align="center"><strong>Local-first · No account · No model API key · No chat uploads</strong></p>
 
 ## Quick start
 
@@ -15,6 +27,74 @@ With Node.js 22.20.0 or later, run the [published app](https://www.npmjs.com/pac
 ```sh
 npx 16vibes
 ```
+
+Select your local sessions and confirm to get a style report. Claude Code support is experimental.
+
+## What will your AI coding style look like?
+
+<table>
+  <tr>
+    <td align="center" width="56%">
+      <a href="site/media/samples/en-card.png"><img src="site/media/samples/en-card.png" width="350" alt="Sample LFET Orchestra Conductor share card"></a><br>
+      <strong>One character. One punchline.</strong><br>Share a card when all four dimensions are resolved.
+    </td>
+    <td align="center" width="44%">
+      <a href="site/media/samples/en-report.png"><img src="site/media/samples/en-report.png" width="215" alt="Synthetic example of the 16Vibes collaboration style report"></a><br>
+      <strong>See the evidence.</strong><br>Inspect votes, coverage and collaboration suggestions.
+    </td>
+  </tr>
+</table>
+
+The LFET Orchestra Conductor above is a synthetic example, not a real person's report. [Explore the interactive character gallery](https://16vibes.com/en/#characters).
+
+<details>
+<summary>Meet all 16 characters</summary>
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="site/media/art/sfed.webp" height="112" alt="The Minimalist"><br><strong>The Minimalist</strong><br><code>SFED</code></td>
+    <td align="center" width="25%"><img src="site/media/art/sfet.webp" height="112" alt="Lightning Commander"><br><strong>Lightning Commander</strong><br><code>SFET</code></td>
+    <td align="center" width="25%"><img src="site/media/art/sfvd.webp" height="112" alt="Flash Fiction Writer"><br><strong>Flash Fiction Writer</strong><br><code>SFVD</code></td>
+    <td align="center" width="25%"><img src="site/media/art/sfvt.webp" height="112" alt="Quick Cut Editor"><br><strong>Quick Cut Editor</strong><br><code>SFVT</code></td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><img src="site/media/art/sbed.webp" height="112" alt="Postcard Poet"><br><strong>Postcard Poet</strong><br><code>SBED</code></td>
+    <td align="center" width="25%"><img src="site/media/art/sbet.webp" height="112" alt="Pocket Mechanic"><br><strong>Pocket Mechanic</strong><br><code>SBET</code></td>
+    <td align="center" width="25%"><img src="site/media/art/sbvd.webp" height="112" alt="Plot Twister"><br><strong>Plot Twister</strong><br><code>SBVD</code></td>
+    <td align="center" width="25%"><img src="site/media/art/sbvt.webp" height="112" alt="Spark Maker"><br><strong>Spark Maker</strong><br><code>SBVT</code></td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><img src="site/media/art/lfed.webp" height="112" alt="Opening Narrator"><br><strong>Opening Narrator</strong><br><code>LFED</code></td>
+    <td align="center" width="25%"><img src="site/media/art/lfet.webp" height="112" alt="Orchestra Conductor"><br><strong>Orchestra Conductor</strong><br><code>LFET</code></td>
+    <td align="center" width="25%"><img src="site/media/art/lfvd.webp" height="112" alt="Jazz Soloist"><br><strong>Jazz Soloist</strong><br><code>LFVD</code></td>
+    <td align="center" width="25%"><img src="site/media/art/lfvt.webp" height="112" alt="Studio Mixer"><br><strong>Studio Mixer</strong><br><code>LFVT</code></td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><img src="site/media/art/lbed.webp" height="112" alt="Serial Novelist"><br><strong>Serial Novelist</strong><br><code>LBED</code></td>
+    <td align="center" width="25%"><img src="site/media/art/lbet.webp" height="112" alt="Clockmaker"><br><strong>Clockmaker</strong><br><code>LBET</code></td>
+    <td align="center" width="25%"><img src="site/media/art/lbvd.webp" height="112" alt="Improv Storyteller"><br><strong>Improv Storyteller</strong><br><code>LBVD</code></td>
+    <td align="center" width="25%"><img src="site/media/art/lbvt.webp" height="112" alt="Film Director"><br><strong>Film Director</strong><br><code>LBVT</code></td>
+  </tr>
+</table>
+
+</details>
+
+## How it works
+
+16Vibes measures four patterns across your verified, selected sessions:
+
+| Dimension | What it describes |
+| --- | --- |
+| Span (S / L) | How many inputs you send in a session |
+| Distribution (F / B) | Whether more detail appears up front or in follow-ups |
+| Rhythm (E / V) | Whether follow-up message lengths stay even or vary |
+| Tool activity (D / T) | Whether tool calls are absent or frequent in the observed records |
+
+These are descriptive, rule-based patterns, not a scientific personality test. A character unlocks only when all four dimensions are resolved.
+
+Your chosen sessions are parsed and scored locally. Once installed, the app works offline. The website shows samples only. It does not read your session history.
+
+## Using the local app
 
 If asked to install `16vibes`, confirm to continue. Keep the terminal open. If the browser does not open automatically, open the link shown in the terminal on this computer. Keep the link private. Run the same command next time.
 
@@ -53,6 +133,14 @@ pnpm start
 
 **To reopen**, run `pnpm start` in the project directory. Keep the terminal open. If the browser does not open automatically, open the private link shown in the terminal on this computer. Do not share it. Run `pnpm build` again after updating the source.
 
+## Build 16Vibes together
+
+If you enjoy this project, a Star would mean a lot to me and motivate me to keep building! ⭐
+
+[Star the project](https://github.com/xiongbw/16vibes) · [Share an idea or report an issue](https://github.com/xiongbw/16vibes/issues) · [Contributing](CONTRIBUTING.md)
+
+Share your own exported character card if you'd like. Claude Code support is still experimental; compatibility feedback using synthetic examples is especially welcome.
+
 ## Contributing safely
 
 Use invented examples. Do not send session files, screenshots, transcript text, paths, launch links, credentials or personal reports with feedback.
@@ -63,4 +151,4 @@ Original code and documentation use the [MIT License](LICENSE). [Artwork and bra
 
 You can create and share noncommercial fan art and memes for free. Credit the characters to 16Vibes and make clear the work is unofficial.
 
-[Third-party notices](THIRD_PARTY_NOTICES.md) · [Contributing](CONTRIBUTING.md)
+[Third-party notices](THIRD_PARTY_NOTICES.md) · [Website source](site/README.md) · [Contributing](CONTRIBUTING.md)
